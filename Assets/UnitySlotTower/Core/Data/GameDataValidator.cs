@@ -49,6 +49,8 @@ namespace UnitySlotTower.Core.Data
             ColumnRule.Float("boss_damage_rate", 0, 10),
             ColumnRule.Float("line_hit_rate", 0, 1),
             ColumnRule.Float("line_gap_seconds", 0, 10),
+            ColumnRule.Float("reel_line_seconds", 0, 10),
+            ColumnRule.Float("align_turn_tail_seconds", 0, 10),
             ColumnRule.Int("showcase_coins", 1, 1000),
         };
 

@@ -136,6 +136,23 @@ namespace UnitySlotTower.Core.Battle
             }
         }
 
+        /// <summary>
+        /// 揃いのターン（spec 017 FR-001・D-08）: 戦闘中だけ、出目の効果の発動待ちを進める（<see cref="Battlefield.AdvanceEffectDelays"/>）。
+        /// 効果で倒した敵のドロップを回収し、敵がいなくなって出現も終わっていればステージを終える。開始の演出の時間は進めない。
+        /// </summary>
+        public void AdvanceEffectDelays(int steps)
+        {
+            for (var i = 0; i < steps && Phase == WavePhase.Fighting; i++)
+            {
+                Field.AdvanceEffectDelays(1);
+                CollectDrops();
+                if (Field.IsCleared)
+                {
+                    End();
+                }
+            }
+        }
+
         private void CollectDrops()
         {
             var coins = Field.DroppedCoins;

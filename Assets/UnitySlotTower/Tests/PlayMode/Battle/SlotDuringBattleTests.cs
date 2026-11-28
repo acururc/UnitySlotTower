@@ -158,6 +158,13 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             for (var spin = 0; spin < 3; spin++)
             {
+                // 揃いのターン（spec 017）が終わるまでレバーは効かない。
+                var turnUntil = Time.realtimeSinceStartup + 10f;
+                while (_battle.IsAlignTurn && Time.realtimeSinceStartup < turnUntil)
+                {
+                    yield return null;
+                }
+
                 var coinsBefore = _cabinet.Wallet.Coins;
                 yield return Tap(Key.Space);
                 Assert.That((_cabinet.IsSpinning, coinsBefore - _cabinet.Wallet.Coins), Is.EqualTo((true, 1)),

@@ -8,9 +8,9 @@ using UnitySlotTower.Slot;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// 揃った時の演出（FR-044、plan 17.6、T366）。筐体が揃いを通知したら中段の3つの図柄を光らせ、そこから光の玉を効果の行き先
+    /// 揃った時の演出（FR-044、plan 17.6、T366）。筐体が揃いを通知したら揃ったラインの3つの図柄から光の玉を効果の行き先
     /// （色7 → その職のスキルゲージ、バー → 攻撃力の倍率、コイン → 所持金の倍率）へ飛ばし、着いたら行き先を一瞬大きくする。
-    /// ハズレでは出さない（筐体が通知しない）。見た目だけで、戦闘とレバーは止めない。時間は戦闘の時間（Time.deltaTime）で進むので、
+    /// 図柄の光と拡大は spec 017 でリールの上の演出（<see cref="ReelSweepEffect"/>）に移した。ハズレでは出さない（筐体が通知しない）。時間は Time.deltaTime で進むので、
     /// 一時停止中は止まり、倍速では速くなる。UI Canvas いっぱいの透明な層に置き、光と玉はこの層の子に作って使い回す。
     /// </summary>
     public sealed class SlotAlignEffect : MonoBehaviour
@@ -21,8 +21,6 @@ namespace UnitySlotTower.Battle
         [SerializeField] private UnitBarIcon[] icons;
         [Tooltip("光と玉の絵（丸）。")]
         [SerializeField] private Sprite glowSprite;
-        [Tooltip("二重・三重の揃いで、2本目以降の光をこれだけずつ大きくする（spec 011 FR-012）。")]
-        [SerializeField] private float multiHitGlowStep = 0.35f;
         [Tooltip("図柄の順（赤7・青7・緑7・黄7・バー・コイン）の光の色。")]
         [SerializeField] private Color[] symbolColors =
         {
@@ -33,11 +31,6 @@ namespace UnitySlotTower.Battle
             new Color(1f, 1f, 1f),
             new Color(1f, 0.85f, 0.3f),
         };
-        [Tooltip("図柄の光の長さ（秒）。")]
-        [SerializeField, Min(0.05f)] private float glowSeconds = 0.45f;
-        [Tooltip("図柄の光の一番明るいときの不透明度（図柄が透けて見えるように）と、図柄を大きくする倍率。")]
-        [SerializeField, Range(0f, 1f)] private float glowAlpha = 0.45f;
-        [SerializeField, Min(1f)] private float symbolPulse = 1.25f;
         [Tooltip("玉が飛び始めるまで（秒）。")]
         [SerializeField, Min(0f)] private float flyDelay = 0.12f;
         [Tooltip("玉が行き先まで飛ぶ時間（秒）。")]
@@ -106,40 +99,26 @@ namespace UnitySlotTower.Battle
         {
             _playing++;
             var color = symbolColors[(int)symbol % symbolColors.Length];
-            var glows = new Image[SlotMachine.ReelCount];
             var orbs = new Image[SlotMachine.ReelCount];
             var from = new Vector2[SlotMachine.ReelCount];
             var cells = new RectTransform[SlotMachine.ReelCount];
             var cellHeight = 0f;
             try
             {
-                for (var i = 0; i < glows.Length; i++)
+                for (var i = 0; i < orbs.Length; i++)
                 {
                     cells[i] = cabinet.ReelCell(i, cabinet.LastAlignedRow);
                     var cell = LocalRect(cells[i]);
                     from[i] = cell.center;
                     cellHeight = cell.height;
-                    // 二重・三重は光を大きくする（spec 011 FR-012、仮の演出）。
-                    var multi = 1f + multiHitGlowStep * Mathf.Max(0, cabinet.LastAlignedIndex - 1);
-                    glows[i] = Take(color, cell.center, Vector2.one * Mathf.Max(cell.width, cell.height) * 1.2f * multi);
                 }
 
                 var to = target != null ? LocalRect(target).center : Vector2.zero;
-                var total = Mathf.Max(glowSeconds, target != null ? flyDelay + flySeconds : 0f);
+                var total = target != null ? flyDelay + flySeconds : 0f;
                 var orbsShown = false;
                 var token = destroyCancellationToken;
                 for (var t = 0f; t < total; t += Time.deltaTime)
                 {
-                    // 図柄の光: すぐ明るくなり、ふくらみながら消える。図柄そのものも一瞬大きくする。
-                    var g = Mathf.Clamp01(t / glowSeconds);
-                    var k = g < 1f ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(g)) : 0f;
-                    for (var i = 0; i < glows.Length; i++)
-                    {
-                        SetAlpha(glows[i], color, glowAlpha * k);
-                        glows[i].rectTransform.localScale = Vector3.one * (0.9f + 0.3f * g);
-                        cells[i].localScale = Vector3.one * (1f + (symbolPulse - 1f) * k);
-                    }
-
                     if (target != null && t >= flyDelay)
                     {
                         if (!orbsShown)
@@ -167,7 +146,6 @@ namespace UnitySlotTower.Battle
                     await Awaitable.NextFrameAsync(token);
                 }
 
-                Release(glows);
                 Release(orbs);
                 if (target != null)
                 {
@@ -180,14 +158,6 @@ namespace UnitySlotTower.Battle
             }
             finally
             {
-                foreach (var cell in cells)
-                {
-                    if (cell != null)
-                    {
-                        cell.localScale = Vector3.one;
-                    }
-                }
-
                 _playing--;
             }
         }
@@ -272,12 +242,6 @@ namespace UnitySlotTower.Battle
                     image.gameObject.SetActive(false);
                 }
             }
-        }
-
-        private static void SetAlpha(Image image, Color color, float alpha)
-        {
-            color.a *= alpha;
-            image.color = color;
         }
     }
 }

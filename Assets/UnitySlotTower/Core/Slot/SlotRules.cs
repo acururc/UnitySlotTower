@@ -61,6 +61,12 @@ namespace UnitySlotTower.Core.Slot
         /// <summary>二重・三重のとき、揃ったラインの通知をずらす秒数（spec 011 FR-012、表示の時間）。</summary>
         public double LineGapSeconds { get; private set; }
 
+        /// <summary>揃ったライン1本ぶんのリールの上の演出の秒数（spec 017 FR-003、表示の時間）。盤面の演出はリールの段の後に始まる。</summary>
+        public double ReelLineSeconds { get; private set; }
+
+        /// <summary>揃いのターンで、効果が入りきってから戦闘を再開するまでの余韻の秒数（spec 017 FR-001）。</summary>
+        public double AlignTurnTailSeconds { get; private set; }
+
         /// <summary>ステージ1の見せ場で補うコインの枚数（spec 011 FR-031）。</summary>
         public int ShowcaseCoins { get; private set; }
 
@@ -90,6 +96,8 @@ namespace UnitySlotTower.Core.Slot
                 BossDamageRate = values.GetDouble("boss_damage_rate"),
                 LineHitRate = values.GetDouble("line_hit_rate"),
                 LineGapSeconds = values.GetDouble("line_gap_seconds"),
+                ReelLineSeconds = values.GetDouble("reel_line_seconds"),
+                AlignTurnTailSeconds = values.GetDouble("align_turn_tail_seconds"),
                 ShowcaseCoins = values.GetInt("showcase_coins"),
             };
         }

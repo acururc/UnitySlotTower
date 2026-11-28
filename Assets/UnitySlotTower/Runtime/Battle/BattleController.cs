@@ -55,6 +55,14 @@ namespace UnitySlotTower.Battle
         /// <summary>ヒットストップ中（戦闘の時間が進まない、spec 003 D-05）。</summary>
         public bool IsHitStopping => _hitStopLeft > 0f;
 
+        private float _alignTailLeft;
+
+        /// <summary>
+        /// 揃いのターン中（spec 017 FR-001）: 揃ってから、リールの段・盤面の段を通知し終え、効果が入りきって余韻が過ぎるまで。
+        /// この間は戦闘を止め（出目の効果の待ちだけ進む）、レバーと BET を受け付けない。
+        /// </summary>
+        public bool IsAlignTurn { get; private set; }
+
         /// <summary>赤7のダメージが入った（息吹の爆発、spec 003 FR-001）。戦闘のステップの中から呼ばれる。</summary>
         public event Action RedStruck;
 
@@ -157,6 +165,7 @@ namespace UnitySlotTower.Battle
             _random = new SeededRandom((ulong)DateTime.UtcNow.Ticks);
             _clock = new SimulationClock { IsPaused = IsPaused };
             slotCabinet.Aligned += OnSlotAligned;
+            slotCabinet.Settled += OnSlotSettled;
             slotCabinet.OutcomeFilter = CanRoll;
             EdgeFlash = ScreenEdgeFlash.Create();
             IsInitialized = true;
@@ -252,7 +261,8 @@ namespace UnitySlotTower.Battle
         }
 
         // ステージ1の見せ場が始まる（群れが出そろって止まる）までは回せない（spec 015 FR-009）。
-        private bool IsSlotInputBlocked => IsPaused || IsFinished || IsInIntro || IsShowingVictory || IsBeforeShowcase;
+        // 揃いのターン中も回せない（spec 017 FR-002）。
+        private bool IsSlotInputBlocked => IsPaused || IsFinished || IsInIntro || IsShowingVictory || IsBeforeShowcase || IsAlignTurn;
 
         private bool IsBeforeShowcase => Field != null && Field.HasShowcase && !Field.ShowcaseStarted;
 
@@ -281,6 +291,7 @@ namespace UnitySlotTower.Battle
             if (IsInitialized && slotCabinet != null)
             {
                 slotCabinet.Aligned -= OnSlotAligned;
+                slotCabinet.Settled -= OnSlotSettled;
                 slotCabinet.OutcomeFilter = null;
                 slotCabinet.LeverPulled -= OnShowcaseLever;
             }
@@ -323,6 +334,7 @@ namespace UnitySlotTower.Battle
             }
 
             _hitStopLeft = 0f;
+            IsAlignTurn = false;
             NodeKind = IntroKind(stage, isFinal);
             StageNumber = stage.Number;
             Run = new BattleNodeRun(Config, Units, Ranges, state, stage, isFinal, map,
@@ -362,6 +374,46 @@ namespace UnitySlotTower.Battle
             if (stage.Number == 1) return RouteNodeKinds.First;
             if (stage.BossId == null) return RouteNodeKinds.Battle;
             return isFinal ? RouteNodeKinds.Boss : RouteNodeKinds.Elite;
+        }
+
+        // 揃った（リールが止まって揃いが決まった）: 戦闘中なら揃いのターンを始める（spec 017 FR-001）。ハズレでは始めない。
+        private void OnSlotSettled(int lines)
+        {
+            if (lines <= 0 || Run == null || Run.Phase != WavePhase.Fighting)
+            {
+                return;
+            }
+
+            IsAlignTurn = true;
+            _alignTailLeft = slotCabinet.Rules != null ? (float)slotCabinet.Rules.AlignTurnTailSeconds : 0f;
+            UpdateSlotLock();
+        }
+
+        // 揃いのターンを進める: 出目の効果の待ちだけを進め、揃いを通知し終えて効果が入りきったら余韻の後に終える。
+        private void StepAlignTurn()
+        {
+            Run.AdvanceEffectDelays(_clock.Advance(Time.deltaTime));
+            if (Run.Phase == WavePhase.Completed && !_completionReported)
+            {
+                _victoryLeft = BattlePresentationTiming.VictoryBand;
+            }
+
+            if (Run.Phase != WavePhase.Fighting)
+            {
+                IsAlignTurn = false;
+                return;
+            }
+
+            if (slotCabinet.IsSpinning || Run.Field.HasPendingSlotEffects)
+            {
+                return;
+            }
+
+            _alignTailLeft -= Time.deltaTime;
+            if (_alignTailLeft <= 0f)
+            {
+                IsAlignTurn = false;
+            }
         }
 
         // 揃った図柄の効果を、揃えた賭け枚数の強さで戦闘へ渡す（FR-042、spec 011 FR-020）。
@@ -466,6 +518,12 @@ namespace UnitySlotTower.Battle
                     ApplyTimeScale();
                     if (!Run.IsRunCleared) NodeCompleted?.Invoke();
                 }
+            }
+            else if (IsAlignTurn)
+            {
+                // 揃いのターン（spec 017 FR-001）: 戦闘は止め、効果の待ちだけ進める。ヒットストップが重なっても待ちは止めない。
+                if (IsHitStopping && Time.timeScale > 0f) _hitStopLeft -= Time.unscaledDeltaTime;
+                StepAlignTurn();
             }
             else if (IsHitStopping)
             {

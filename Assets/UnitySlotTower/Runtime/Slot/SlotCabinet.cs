@@ -82,6 +82,11 @@ namespace UnitySlotTower.Slot
         private double _nextHitAt;
         private int _alignedIndex;
 
+        // 止まった後のリールの段（spec 017 FR-003）: 揃ったラインを順にリールの上で走らせる。
+        private readonly List<SlotLineHit> _sweeps = new List<SlotLineHit>();
+        private int _sweepIndex;
+        private double _nextSweepAt;
+
         /// <summary>
         /// テスト用: null でなければ、この後に読み込まれる筐体の抽選にこの乱数を使う（既定は時刻から作る）。
         /// </summary>
@@ -101,6 +106,8 @@ namespace UnitySlotTower.Slot
             };
             _machine.LineAligned += hit => _pendingHits.Enqueue(hit);
             _pendingHits.Clear();
+            _sweeps.Clear();
+            _sweepIndex = 0;
         }
 
         public CoinWallet Wallet => _wallet;
@@ -124,8 +131,24 @@ namespace UnitySlotTower.Slot
         /// <summary>抽選表（図柄の重み）。</summary>
         public IReadOnlyList<SlotSymbol?> Patterns { get; private set; }
 
-        /// <summary>揃ったラインごとに図柄を通知する（中段→上段→下段の順、line_gap_seconds ずつずらす）。</summary>
+        /// <summary>
+        /// 揃ったラインごとに図柄を通知する（中段→上段→下段の順、line_gap_seconds ずつずらす）。効果と盤面の演出はここから始まる。
+        /// リールの段（<see cref="LineSwept"/>）がすべて終わってから通知する（spec 017 FR-004）。
+        /// </summary>
         public event Action<SlotSymbol> Aligned;
+
+        /// <summary>
+        /// リールの段（spec 017 FR-003）: 揃ったラインを1本ずつ（中段→上段→下段、reel_line_seconds ずつ）通知する。
+        /// 揃ったラインと、この回の何本目か（1〜3）を渡す。賭け枚数は <see cref="SpinBet"/>。
+        /// </summary>
+        public event Action<SlotLineHit, int> LineSwept;
+
+        /// <summary>揃ったライン1本ぶんのリールの演出の秒数（spec 017 FR-003）。</summary>
+        public float ReelLineSeconds => Rules != null ? (float)Rules.ReelLineSeconds : 0f;
+
+        /// <summary>今見せている賭け枚数（回転中・揃いの通知中はその回の枚数、止まっている間は次に賭ける枚数、spec 017 FR-006）。</summary>
+        public int DisplayBet => _machine == null ? _selectedBet
+            : _machine.IsSpinning || _pendingHits.Count > 0 ? _machine.SpinBet : _machine.EffectiveBet;
 
         /// <summary>レバーで回し始めた（コインを払った）ときに通知する。</summary>
         public event Action LeverPulled;
@@ -388,13 +411,26 @@ namespace UnitySlotTower.Slot
                 if (allIssued && !AnyReelSpinning())
                 {
                     _machine.Settle();
-                    _nextHitAt = now;
+                    // リールの段を先に走らせ、盤面の段（Aligned）はその後（spec 017 FR-003・FR-004）。
+                    _sweeps.Clear();
+                    _sweeps.AddRange(_pendingHits);
+                    _sweepIndex = 0;
+                    _nextSweepAt = now;
+                    _nextHitAt = now + _sweeps.Count * Rules.ReelLineSeconds;
                     Settled?.Invoke(_pendingHits.Count);
                 }
             }
 
+            // リールの段: 揃ったラインを1本ずつリールの上で走らせる（spec 017 FR-003）。
+            if (_sweepIndex < _sweeps.Count && now >= _nextSweepAt)
+            {
+                var sweep = _sweeps[_sweepIndex++];
+                _nextSweepAt = now + Rules.ReelLineSeconds;
+                LineSwept?.Invoke(sweep, _sweepIndex);
+            }
+
             // 揃いを1本ずつ、間をあけて通知する（FR-012）。
-            if (_pendingHits.Count > 0 && now >= _nextHitAt)
+            if (_pendingHits.Count > 0 && _sweepIndex >= _sweeps.Count && now >= _nextHitAt)
             {
                 var hit = _pendingHits.Dequeue();
                 _alignedIndex++;
@@ -425,7 +461,7 @@ namespace UnitySlotTower.Slot
         // BET のコインの絵と有効ラインの印。回転中はその回の枚数、止まっている間は次に賭ける枚数。
         private void UpdateBetView()
         {
-            var bet = _machine.IsSpinning || _pendingHits.Count > 0 ? _machine.SpinBet : _machine.EffectiveBet;
+            var bet = DisplayBet;
             if (bet == _shownBet)
             {
                 return;

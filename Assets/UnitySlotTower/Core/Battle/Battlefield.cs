@@ -405,6 +405,51 @@ namespace UnitySlotTower.Core.Battle
             }
         }
 
+        /// <summary>
+        /// 出目の効果の発動待ちがある（赤7の爆発・緑7の回復・青7の凍結・黄7の沼・バーの闘気・コインの金貨、spec 017 FR-001）。
+        /// </summary>
+        public bool HasPendingSlotEffects =>
+            _redStrikes.Count > 0 || _greenHeals.Count > 0 ||
+            (Effects != null && (Effects.IsStopPending || Effects.IsPoisonPending || Effects.IsAttackPending || Effects.PendingCoins > 0));
+
+        /// <summary>
+        /// 揃いのターン（spec 017 FR-001・D-08）: 戦闘を止めたまま、出目の効果の発動待ちだけを <paramref name="steps"/> ステップ進める。
+        /// 待ちが 0 になった効果は <see cref="Advance"/> と同じ順・同じ通知で入る（赤7で倒した敵はドロップして消える）。
+        /// 出現・移動・攻撃・味方の行動・効果の残り時間・<see cref="Tick"/> は進めない。
+        /// </summary>
+        public void AdvanceEffectDelays(int steps)
+        {
+            for (var i = 0; i < steps && !IsGameOver; i++)
+            {
+                if (Effects != null)
+                {
+                    if (Effects.StepPoisonDelay())
+                    {
+                        YellowBurst?.Invoke();
+                    }
+
+                    if (Effects.StepAttackDelay())
+                    {
+                        BarBurst?.Invoke();
+                    }
+
+                    for (var gained = Effects.StepCoinDelay(); gained > 0; gained--)
+                    {
+                        CoinGained?.Invoke();
+                    }
+
+                    if (Effects.StepStopDelay())
+                    {
+                        BlueFroze?.Invoke();
+                    }
+                }
+
+                StepRedStrikes();
+                StepGreenHeals();
+                RemoveDefeatedEnemies();
+            }
+        }
+
         private bool _showcaseDisabled;
         private int _hasShowcase = -1;
 

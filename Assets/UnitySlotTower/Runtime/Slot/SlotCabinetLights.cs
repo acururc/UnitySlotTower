@@ -74,6 +74,34 @@ namespace UnitySlotTower.Slot
         [Tooltip("台の光の帯の明るさの倍率（1 より大きいと台のカメラの Bloom でにじむ）。")]
         [SerializeField] private float stripIntensity = 2.5f;
 
+        [Header("賭け数の段階（spec 017 FR-006・FR-007）。賭け1枚は idleColor・idleLevel・揺れ1倍・追いかけなし")]
+        [SerializeField] private Color bet2Color = new Color(0.65f, 0.4f, 1f);
+        [SerializeField] private Color bet3Color = new Color(1f, 0.75f, 0.25f);
+        [Range(0f, 1f)]
+        [SerializeField] private float bet2Level = 0.82f;
+        [Range(0f, 1f)]
+        [SerializeField] private float bet3Level = 0.95f;
+        [Tooltip("普段の明るさの揺れの速さの倍率（賭け2枚・3枚）。")]
+        [SerializeField] private float bet2BreathSpeed = 1.8f;
+        [SerializeField] private float bet3BreathSpeed = 3f;
+        [Tooltip("光が周りを流れる（追いかけ）強さ（賭け2枚・3枚、0〜1）。")]
+        [Range(0f, 1f)]
+        [SerializeField] private float bet2Chase = 0.45f;
+        [Range(0f, 1f)]
+        [SerializeField] private float bet3Chase = 1f;
+        [Tooltip("追いかけの光が一周する回数（1秒あたり）と、光の幅（一周に対する割合）。")]
+        [SerializeField] private float chaseLapsPerSecond = 0.8f;
+        [SerializeField] private float chaseWidth = 0.08f;
+        [Tooltip("段階が切り替わる速さ（1秒あたり）。")]
+        [SerializeField] private float tierBlendSpeed = 6f;
+        [Tooltip("揃いの賭け枚数1枚ごとに増やす波の数と、明るさの倍率の増え幅。")]
+        [SerializeField] private int wavesPerBet = 1;
+        [SerializeField] private float flashGainPerBet = 0.3f;
+
+        private float _tier;
+        private float _breathPhase;
+        private float _chasePhase;
+        private float _flashGain = 1f;
         private float _time;
         private float _flashTime;
         private float _flashLeft;
@@ -99,6 +127,17 @@ namespace UnitySlotTower.Slot
         public float LightDistance(int index) => _stripDistance != null ? _stripDistance[index] : 0f;
 
         public float WindowLightDistance(int index) => _windowDistance != null ? _windowDistance[index] : 0f;
+
+        /// <summary>今の賭け数の段階（0 = 1枚 … 2 = 3枚。切り替わりの途中は間の値、spec 017 FR-006）。</summary>
+        public float BetTier => _tier;
+
+        /// <summary>今の普段の明るさ（揺れを除く）と追いかけの強さ（spec 017 FR-006）。</summary>
+        public float IdleLevelNow => Tiered(idleLevel, bet2Level, bet3Level);
+
+        public float ChaseNow => Tiered(0f, bet2Chase, bet3Chase);
+
+        /// <summary>直近の揃いの波の数（賭け枚数で増える、spec 017 FR-007）。</summary>
+        public int FlashWaveCount => _waves;
 
         private void Awake()
         {
@@ -150,7 +189,8 @@ namespace UnitySlotTower.Slot
         {
             if (cabinet != null)
             {
-                cabinet.Aligned += Flash;
+                cabinet.LineSwept += OnLineSwept;
+                _tier = TargetTier();
             }
         }
 
@@ -158,18 +198,26 @@ namespace UnitySlotTower.Slot
         {
             if (cabinet != null)
             {
-                cabinet.Aligned -= Flash;
+                cabinet.LineSwept -= OnLineSwept;
             }
         }
 
-        /// <summary>リール窓から出目の色の波を広げる（揃ったときに呼ばれる。撮影用にも公開）。</summary>
-        public void Flash(SlotSymbol symbol)
+        // リールの段（spec 017 FR-003）で、そのラインの出目の色で光らせる。強さはその回の賭け枚数。
+        private void OnLineSwept(SlotLineHit hit, int index) => Flash(hit.Symbol, cabinet.SpinBet);
+
+        /// <summary>リール窓から出目の色の波を広げる（揃ったときに呼ばれる。撮影用にも公開）。賭け枚数が多いほど波が多く明るい。</summary>
+        public void Flash(SlotSymbol symbol) => Flash(symbol, SlotMachine.MinBet);
+
+        /// <inheritdoc cref="Flash(SlotSymbol)"/>
+        public void Flash(SlotSymbol symbol, int power)
         {
             var index = (int)symbol;
             _flashColor = index >= 0 && index < symbolColors.Length ? symbolColors[index] : idleColor;
             var big = symbol == SlotSymbol.Red7 || symbol == SlotSymbol.Blue7 || symbol == SlotSymbol.Green7 ||
                       symbol == SlotSymbol.Yellow7;
-            _waves = Mathf.Max(1, big ? bigWaveCount : waveCount);
+            var extra = Mathf.Max(0, Mathf.Clamp(power, SlotMachine.MinBet, SlotMachine.MaxBet) - 1);
+            _waves = Mathf.Max(1, (big ? bigWaveCount : waveCount) + wavesPerBet * extra);
+            _flashGain = 1f + flashGainPerBet * extra;
             FlashSymbol = symbol;
             _flashTime = 0f;
             _flashLeft = WaveEnd() + afterglowSeconds;
@@ -193,11 +241,37 @@ namespace UnitySlotTower.Slot
                 }
             }
 
-            var level = idleLevel + breathAmount * Mathf.Sin(_time * Mathf.PI * 2f / Mathf.Max(0.1f, breathSeconds));
-            var idle = Color.Lerp(offColor, idleColor, level);
+            // 賭け数の段階へなめらかに寄せる（spec 017 FR-006）。
+            _tier = Mathf.MoveTowards(_tier, TargetTier(), tierBlendSpeed * seconds);
+            _breathPhase += seconds * Tiered(1f, bet2BreathSpeed, bet3BreathSpeed) / Mathf.Max(0.1f, breathSeconds);
+            _chasePhase = Mathf.Repeat(_chasePhase + seconds * chaseLapsPerSecond, 1f);
+            var level = IdleLevelNow + breathAmount * Mathf.Sin(_breathPhase * Mathf.PI * 2f);
+            var idle = Color.Lerp(offColor, Tiered(idleColor, bet2Color, bet3Color), Mathf.Clamp01(level));
             var after = Afterglow();
             PaintStrips(idle, level, after);
             PaintWindow(idle, level, after);
+        }
+
+        private float TargetTier() => cabinet != null
+            ? Mathf.Clamp(cabinet.DisplayBet, SlotMachine.MinBet, SlotMachine.MaxBet) - SlotMachine.MinBet
+            : 0f;
+
+        // 段階 0・1・2 の値を今の段階で混ぜる。
+        private float Tiered(float a, float b, float c) => _tier <= 1f ? Mathf.Lerp(a, b, _tier) : Mathf.Lerp(b, c, _tier - 1f);
+
+        private Color Tiered(Color a, Color b, Color c) => _tier <= 1f ? Color.Lerp(a, b, _tier) : Color.Lerp(b, c, _tier - 1f);
+
+        // 追いかけの光（一周を 0〜1 とした位置 u の明るさ、0〜1）。賭け数が多いほど強い。
+        private float Chase(float u)
+        {
+            var strength = ChaseNow;
+            if (strength <= 0f)
+            {
+                return 0f;
+            }
+
+            var d = Mathf.Abs(Mathf.Repeat(u - _chasePhase + 0.5f, 1f) - 0.5f) / Mathf.Max(0.01f, chaseWidth);
+            return d < 1f ? strength * (0.5f + 0.5f * Mathf.Cos(d * Mathf.PI)) : 0f;
         }
 
         // 波の最後が一番遠い光を通り過ぎる時刻。
@@ -243,13 +317,15 @@ namespace UnitySlotTower.Slot
             return peak;
         }
 
-        private Color Mix(Color idle, float d, float level, float after, out float brightness)
+        // chase は追いかけの光の明るさ（0〜1、賭け数の段階）。揃いの波は賭け枚数の倍率で明るくする。
+        private Color Mix(Color idle, float d, float level, float after, float chase, out float brightness)
         {
-            var wave = Wave(d, out var trail);
+            var wave = Mathf.Clamp01(Wave(d, out var trail) * _flashGain);
             var tint = Mathf.Max(trail * 0.3f, after * 0.6f);
-            var color = Color.Lerp(idle, Color.Lerp(offColor, _flashColor, 0.85f), tint);
+            var color = Color.Lerp(idle, Color.Lerp(idle, Color.white, 0.6f), chase);
+            color = Color.Lerp(color, Color.Lerp(offColor, _flashColor, 0.85f), tint);
             color = Color.Lerp(color, Color.Lerp(_flashColor, Color.white, 0.45f), wave);
-            brightness = Mathf.Max(level * 0.5f, Mathf.Max(wave, tint * 0.7f));
+            brightness = Mathf.Max(Mathf.Max(level * 0.5f, chase), Mathf.Max(wave, tint * 0.7f));
             return color;
         }
 
@@ -274,7 +350,7 @@ namespace UnitySlotTower.Slot
                 }
 
                 var d = _stripDistance != null && i < _stripDistance.Length ? _stripDistance[i] : 1f;
-                var color = Mix(idle, d, level, after, out _);
+                var color = Mix(idle, d, level, after, Chase((float)i / strips.Length), out _);
                 _stripColors[i] = color;
                 _block.SetColor(BaseColorId, new Color(color.r * stripIntensity, color.g * stripIntensity, color.b * stripIntensity, 1f));
                 strips[i].SetPropertyBlock(_block);
@@ -291,7 +367,7 @@ namespace UnitySlotTower.Slot
             for (var i = 0; i < windowLights.Length; i++)
             {
                 var d = _windowDistance != null && i < _windowDistance.Length ? _windowDistance[i] : 0f;
-                var color = Mix(idle, d, level, after, out var brightness);
+                var color = Mix(idle, d, level, after, Chase((float)i / windowLights.Length), out var brightness);
                 windowLights[i].color = color;
                 if (windowGlows != null && i < windowGlows.Length && windowGlows[i] != null)
                 {

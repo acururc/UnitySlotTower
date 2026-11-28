@@ -120,7 +120,14 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 System.Globalization.CultureInfo.InvariantCulture)));
             Assert.That(attack.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f));
 
+            // 揃いのターン（spec 017）が終われば戦闘が進む。
             // 戦闘は実時間の 1/60 秒ごとに進むため、フレームが速いと2フレームでは tick が増えない。実時間で待つ。
+            var turnUntil = Time.realtimeSinceStartup + 10f;
+            while (_battle.IsAlignTurn && Time.realtimeSinceStartup < turnUntil)
+            {
+                yield return null;
+            }
+
             yield return new WaitForSeconds(0.1f);
             Assert.That(_battle.Field.Tick, Is.GreaterThan(tick), "スロットのあとも戦闘が進む");
 
@@ -146,8 +153,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("AC-046: 揃いで中段が光って効果の行き先へ光が飛ぶ。演出中も敵が進み、レバーを引ける")]
-        public IEnumerator Aligning_Plays_The_Effect_Toward_Its_Target_Without_Stopping_The_Battle()
+        [Description("AC-046・spec 017 AC-001: 揃いで効果の行き先へ光が飛ぶ。演出中は戦闘が止まり、レバーを引けない")]
+        public IEnumerator Aligning_Plays_The_Effect_Toward_Its_Target_While_The_Battle_Waits()
         {
             yield return LoadGame();
             var effect = Object.FindAnyObjectByType<SlotAlignEffect>();
@@ -157,7 +164,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That(board, Is.Not.Null, "Game シーンに盤面全体の演出がない（Build Slot Board Effect (T613)）");
 
             // バー → 攻撃力の倍率。盤面全体の演出の代わりに足元の輪が縮まり、待ち時間の後に闘気が爆発する（spec 007）。
-            // 演出中に敵が進み、レバーを引ける。
+            // 演出中は揃いのターンで戦闘が止まり、レバーを引けない（spec 017）。
             var power = Object.FindAnyObjectByType<BarPowerEffect>();
             Assert.That(power, Is.Not.Null, "Game シーンにバーの闘気の演出がない（Build Bar Power Effect (spec 007)）");
             _cabinet.Wallet.Add(1);
@@ -171,12 +178,14 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((power.PlayCount, power.IsCharging, board.PlayCount, power.BurstCount, _battle.Field.Effects.AttackRate),
                 Is.EqualTo((1, true, 0, barBursts, 1d)), "バーで輪が縮まらない・盤面全体の演出が出る・すぐ攻撃力が上がる");
             Assert.That(power.RingCount, Is.EqualTo(AliveUnits()), "味方の足元に輪が出ない");
+            // 揃いのターン（spec 017 FR-001・FR-002）: 演出中は戦闘が止まり、レバーを引けない。効果の待ちは進む。
             var tick = _battle.Field.Tick;
-            Select(null);
+            Assert.That(_battle.IsAlignTurn, Is.True, "揃っても揃いのターンにならない");
+            var spins = _cabinet.SpinCount;
             yield return Tap(Key.Space);
-            Assert.That(_cabinet.IsSpinning, Is.True, "演出中もレバーを引ける");
+            Assert.That(_cabinet.SpinCount, Is.EqualTo(spins), "演出中にレバーを引けてしまう");
             yield return new WaitForSeconds(0.1f);
-            Assert.That(_battle.Field.Tick, Is.GreaterThan(tick), "演出中も戦闘が進む");
+            Assert.That(_battle.Field.Tick, Is.EqualTo(tick), "演出中に戦闘が進む");
             yield return WaitForBarBurst(power, barBursts);
 
             // 爆発の瞬間: 弱く揺れ、ヒットストップはしない（spec 007 FR-002）。
@@ -236,10 +245,11 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That(freeze.ActiveParticleCount, Is.GreaterThan(0), "予兆の粒が出ない");
             yield return WaitForFreeze(freeze, freezes);
 
-            // 凍結の瞬間に戦闘だけが一瞬止まり、その間もレバーを引ける（spec 004 AC-004）。
+            // 凍結の瞬間に戦闘だけが一瞬止まる（spec 004 AC-004）。揃いのターン中なのでレバーは引けない（spec 017 FR-002）。
             Assert.That((_battle.IsHitStopping, freeze.IsShaking, freeze.IsChilling, _battle.Field.Effects.IsStopped),
                 Is.EqualTo((true, true, false, true)), "凍結で戦闘が止まらない・揺れない・冷気が止まらない・停止が始まらない");
             var frozenTick = _battle.Field.Tick;
+            var spinsBeforeFreezeLever = _cabinet.SpinCount;
             _cabinet.Wallet.Add(1);
             Select(SlotSymbol.Coin);
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Space));
@@ -251,7 +261,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
             yield return null;
-            Assert.That(_cabinet.IsSpinning, Is.True, "凍結の直後もレバーを引ける");
+            Assert.That((_battle.IsAlignTurn, _cabinet.SpinCount), Is.EqualTo((true, spinsBeforeFreezeLever)),
+                "凍結の直後（揃いのターン中）にレバーを引けてしまう");
             Assert.That((status.IsStopEffectShown, status.StopRingFill > 0f && status.StopRingFill <= 1f), Is.EqualTo((true, true)),
                 "停止のアイコンと残り時間の円が出ない");
 
@@ -333,7 +344,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That(breath.ActiveParticleCount, Is.GreaterThan(0), "予兆の粒が出ない");
             yield return WaitForStrike(breath, strikes);
 
-            // 爆発の瞬間に戦闘だけが一瞬止まり、その間もレバーを引ける（spec 003 AC-006）。
+            // 爆発の瞬間に戦闘だけが一瞬止まる（spec 003 AC-006）。揃いのターン中なのでレバーは引けない（spec 017 FR-002）。
             Assert.That((_battle.IsHitStopping, breath.IsShaking, breath.IsBreathing), Is.EqualTo((true, true, false)),
                 "爆発で戦闘が止まらない・揺れない・息吹が止まらない");
             var struckTick = _battle.Field.Tick;
@@ -348,9 +359,16 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
             yield return null;
-            Assert.That(_cabinet.IsSpinning, Is.True, "爆発の直後もレバーを引ける");
+            Assert.That((_battle.IsAlignTurn, _cabinet.IsSpinning), Is.EqualTo((true, false)),
+                "爆発の直後（揃いのターン中）にレバーを引けてしまう（spec 017 FR-002）");
+            var turnUntil = Time.realtimeSinceStartup + 10f;
+            while (_battle.IsAlignTurn && Time.realtimeSinceStartup < turnUntil)
+            {
+                yield return null;
+            }
+
             yield return new WaitForSeconds(0.3f);
-            Assert.That((_battle.IsHitStopping, _battle.Field.Tick > struckTick), Is.EqualTo((false, true)), "ヒットストップの後に戦闘が進まない");
+            Assert.That((_battle.IsHitStopping, _battle.Field.Tick > struckTick), Is.EqualTo((false, true)), "ヒットストップとターンの後に戦闘が進まない");
             yield return WaitForStop();
             yield return WaitForEffect(effect);
             yield return WaitForBreath(breath);
@@ -743,6 +761,14 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         // Space で回し、リールが自動で止まるまで実時間で待つ。
         private IEnumerator SpinAndStopAll()
         {
+            // 前の揃いのターン（spec 017）が終わるまでレバーは効かない。
+            var turnUntil = Time.realtimeSinceStartup + 15f;
+            while (_battle.IsAlignTurn && Time.realtimeSinceStartup < turnUntil)
+            {
+                yield return null;
+            }
+
+            Assert.That(_battle.IsAlignTurn, Is.False, "揃いのターンが終わらない");
             Select(_selected);
             yield return Tap(Key.Space);
             for (var i = 0; i < 180 && !_reels[0].IsSpinning; i++)

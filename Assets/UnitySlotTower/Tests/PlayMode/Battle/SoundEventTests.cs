@@ -84,6 +84,13 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That(_sounds, Has.No.Member(SoundId.Miss));
             Assert.That(GameAudio.Instance.IsLooping, Is.False, "止まってもリール回転のループが残る");
 
+            // 揃いのターン（spec 017）が終わるまでレバーは効かない。
+            var turnUntil = Time.realtimeSinceStartup + 10f;
+            while (battle.IsAlignTurn && Time.realtimeSinceStartup < turnUntil)
+            {
+                yield return null;
+            }
+
             cabinet.ForcedHits = System.Array.Empty<SlotLineHit>();
             _sounds.Clear();
             lever.onClick.Invoke();
