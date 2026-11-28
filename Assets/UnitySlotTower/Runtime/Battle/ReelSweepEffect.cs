@@ -9,16 +9,21 @@ namespace UnitySlotTower.Battle
 {
     /// <summary>
     /// 揃ったラインのリールの上の演出（spec 017 FR-003・FR-005・FR-007）。筐体のリールの段（<see cref="SlotCabinet.LineSwept"/>）で、
-    /// そのラインの3マスを左から右へ「先頭」が走り、出目ごとの粒（赤7 炎・青7 氷・緑7 芽吹く光・黄7 毒の泡・バー 闘気・コイン 金貨）を出す。
-    /// 先頭が通ったマスの図柄を一瞬大きくし、走り終わるとライン全体に締めの粒を出す。賭け枚数が多いほど粒が多く大きい。
-    /// 粒は UI の RawImage を使い回す（UI Canvas いっぱいの透明な層の子）。時間は Time.deltaTime なので一時停止で止まり、倍速で速い。
-    /// 見た目の数値は Inspector で調整する。
+    /// そのラインの3マスを左から右へ「先頭」が走る。走っている間はリール窓を暗くし、通った跡に出目の色の帯を残す。
+    /// 先頭が通ったマスはそのまま出目ごとに燃え続ける（赤7 炎・青7 凍る・緑7 光の柱・黄7 毒の泡・バー 闘気・コイン 金貨）。
+    /// 走り終えると右端に出目の玉が溜まり、その回の最後のラインが走り終えたら玉がカーブを描いて戦闘モニターへ飛び上がる
+    /// （視線をリールから盤面へ運ぶ）。賭け枚数が多いほど粒が多く大きく、揺れが強い。
+    /// 粒は UI の RawImage を使い回し、光るものは加算（<see cref="additiveShader"/>）。時間は Time.deltaTime なので一時停止で止まり、倍速で速い。
     /// </summary>
     public sealed class ReelSweepEffect : MonoBehaviour
     {
-        private const int MaxParticles = 600;
+        private const int MaxParticles = 1000;
 
         [SerializeField] private SlotCabinet cabinet;
+        [Tooltip("戦闘モニターを写すカメラ（玉の行き先）。")]
+        [SerializeField] private Camera battleCamera;
+        [Tooltip("光る粒の加算シェーダー（UnitySlotTower/UI Additive）。")]
+        [SerializeField] private Shader additiveShader;
 
         [Header("素材（Setup がつなぐ）")]
         [SerializeField] private Texture2D flameTexture;
@@ -37,36 +42,65 @@ namespace UnitySlotTower.Battle
 
         [Header("賭け枚数（1・2・3枚）")]
         [Tooltip("粒の量の倍率。")]
-        [SerializeField] private float[] amountByBet = { 1f, 1.5f, 2.2f };
+        [SerializeField] private float[] amountByBet = { 1f, 1.6f, 2.4f };
         [Tooltip("粒の大きさの倍率。")]
-        [SerializeField] private float[] sizeByBet = { 1f, 1.15f, 1.3f };
+        [SerializeField] private float[] sizeByBet = { 1f, 1.2f, 1.4f };
 
         [Header("全体")]
-        [Tooltip("1秒あたりに出す粒の基本の数（出目ごとの割合を掛ける）。")]
-        [SerializeField, Min(0f)] private float emitRate = 90f;
+        [Tooltip("先頭から1秒あたりに出す粒の数。")]
+        [SerializeField, Min(0f)] private float headRate = 160f;
+        [Tooltip("通ったマス1つから1秒あたりに出し続ける粒の数。")]
+        [SerializeField, Min(0f)] private float cellRate = 70f;
+        [Tooltip("1本の秒数のうち先頭が走る割合（残りは締めと玉）。")]
+        [SerializeField, Range(0.3f, 1f)] private float travelShare = 0.65f;
+        [Tooltip("走っている間のリール窓の暗さ（0〜1）。")]
+        [SerializeField, Range(0f, 1f)] private float dimAlpha = 0.55f;
+        [Tooltip("通った跡の帯の明るさ（0〜1）。")]
+        [SerializeField, Range(0f, 1f)] private float bandAlpha = 0.6f;
         [Tooltip("先頭が通ったマスの図柄を大きくする倍率と秒数。")]
-        [SerializeField, Min(1f)] private float symbolPulse = 1.3f;
+        [SerializeField, Min(1f)] private float symbolPulse = 1.45f;
         [SerializeField, Min(0.05f)] private float pulseSeconds = 0.3f;
+        [Tooltip("マスを通ったときのリール窓の揺れ（px、賭け1枚）と秒数。")]
+        [SerializeField, Min(0f)] private float shakePixels = 7f;
+        [SerializeField, Min(0.01f)] private float shakeSeconds = 0.18f;
         [Tooltip("2本目・3本目のラインで粒を増やす割合。")]
         [SerializeField, Min(0f)] private float multiLineStep = 0.2f;
 
+        [Header("戦闘モニターへ飛ぶ玉")]
+        [Tooltip("玉が右端からモニターへ飛ぶ秒数。")]
+        [SerializeField, Min(0.05f)] private float orbFlightSeconds = 0.3f;
+        [Tooltip("玉の大きさ（マスの高さに対する倍率）。")]
+        [SerializeField, Min(0f)] private float orbSize = 1.1f;
+        [Tooltip("最後のラインを待たずに飛ばすまでの秒数（取りこぼし防止）。")]
+        [SerializeField, Min(0.1f)] private float orbMaxWait = 2f;
+
         private readonly Vector3[] _corners = new Vector3[4];
         private readonly List<Pulse> _pulses = new List<Pulse>();
+        private readonly List<Orb> _orbs = new List<Orb>();
         private Particle[] _particles;
         private RawImage[] _images;
         private int _activeParticles;
         private int _nextFree;
         private RectTransform _layer;
-        private int _playing;
+        private Material _additive;
+        private Image _dim;
+        private int _sweeping;
+        private float _shakeLeft;
+        private float _shakeAmplitude;
+        private RectTransform _shaken;
+        private Vector3 _shakeBase;
 
-        /// <summary>走っている演出があるか（粒が残っている間も含む）。</summary>
-        public bool IsPlaying => _playing > 0 || _activeParticles > 0 || _pulses.Count > 0;
+        /// <summary>走っている演出があるか（粒・玉・揺れが残っている間も含む）。</summary>
+        public bool IsPlaying => _sweeping > 0 || _activeParticles > 0 || _pulses.Count > 0 || _orbs.Count > 0 || _shakeLeft > 0f;
 
         /// <summary>出ている粒の数（テスト用。演出が終われば 0）。</summary>
         public int ActiveParticleCount => _activeParticles;
 
         /// <summary>これまでに走らせたラインの数（テスト用）。</summary>
         public int PlayCount { get; private set; }
+
+        /// <summary>戦闘モニターへ飛ばし終えた玉の数（テスト用）。</summary>
+        public int OrbArrivedCount { get; private set; }
 
         /// <summary>直近に走らせたラインの図柄・行・賭け枚数（テスト用）。</summary>
         public SlotSymbol? LastSymbol { get; private set; }
@@ -77,12 +111,15 @@ namespace UnitySlotTower.Battle
         private struct Particle
         {
             public bool Active;
+            public bool Additive;
+            public bool Align;
             public Vector2 Position;
             public Vector2 Velocity;
             public float Age;
             public float Life;
             public float Size0;
             public float Size1;
+            public float Aspect;
             public float Rotation;
             public float Spin;
             public float Gravity;
@@ -100,6 +137,21 @@ namespace UnitySlotTower.Battle
             public float Age;
         }
 
+        private sealed class Orb
+        {
+            public SlotSymbol Symbol;
+            public Vector2 Start;
+            public Vector2 Position;
+            public float Height;
+            public float Size;
+            public float Amount;
+            public float Age;
+            public bool Launched;
+            public float FlightAge;
+            public RawImage Core;
+            public RawImage Halo;
+        }
+
         // 1本のラインを走らせるのに使う値。
         private struct Sweep
         {
@@ -108,11 +160,24 @@ namespace UnitySlotTower.Battle
             public float Height;
             public float Amount;
             public float Size;
+            public int Power;
         }
 
         private void Awake()
         {
             _layer = (RectTransform)transform;
+            if (additiveShader != null)
+            {
+                _additive = new Material(additiveShader) { name = "Reel Sweep Additive" };
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_additive != null)
+            {
+                Destroy(_additive);
+            }
         }
 
         private void OnEnable()
@@ -131,18 +196,20 @@ namespace UnitySlotTower.Battle
             }
 
             ResetPulses();
+            StopShake();
         }
 
         private void OnLineSwept(SlotLineHit hit, int index)
         {
-            Play(hit.Symbol, hit.Row, cabinet.SpinBet, index, cabinet.ReelLineSeconds);
+            var total = cabinet.Hits != null ? cabinet.Hits.Count : index;
+            Play(hit.Symbol, hit.Row, cabinet.SpinBet, index, total, cabinet.ReelLineSeconds);
         }
 
         /// <summary>
         /// row 段（上段 -1・中段 0・下段 1）のラインに symbol の演出を seconds 秒で走らせる（撮影・確認用にも公開）。
-        /// power は賭け枚数（1〜3）、index はこの回の何本目か（1〜3）。
+        /// power は賭け枚数（1〜3）、index はこの回の何本目か、total はこの回の本数（最後の1本で玉をモニターへ飛ばす）。
         /// </summary>
-        public void Play(SlotSymbol symbol, int row, int power, int index, float seconds)
+        public void Play(SlotSymbol symbol, int row, int power, int index, int total, float seconds)
         {
             PlayCount++;
             LastSymbol = symbol;
@@ -155,6 +222,7 @@ namespace UnitySlotTower.Battle
                 Cells = new Rect[SlotMachine.ReelCount],
                 Amount = Pick(amountByBet, bet, 1f) * (1f + multiLineStep * Mathf.Max(0, index - 1)),
                 Size = Pick(sizeByBet, bet, 1f),
+                Power = bet + 1,
             };
             var cells = new RectTransform[SlotMachine.ReelCount];
             for (var i = 0; i < cells.Length; i++)
@@ -164,37 +232,45 @@ namespace UnitySlotTower.Battle
                 sweep.Height = Mathf.Max(sweep.Height, sweep.Cells[i].height);
             }
 
-            _ = Run(sweep, cells, Mathf.Max(0.05f, seconds));
+            _ = Run(sweep, cells, Mathf.Max(0.05f, seconds), index >= total);
         }
 
-        private async Awaitable Run(Sweep sweep, RectTransform[] cells, float seconds)
+        private async Awaitable Run(Sweep sweep, RectTransform[] cells, float seconds, bool last)
         {
-            _playing++;
+            _sweeping++;
             var token = destroyCancellationToken;
+            var band = TakeBand(sweep);
             try
             {
                 var left = sweep.Cells[0].xMin;
                 var right = sweep.Cells[sweep.Cells.Length - 1].xMax;
                 var passed = 0;
-                var carry = 0f;
-                // 締めの粒の分だけ早めに走り終える。
-                var travel = seconds * 0.8f;
+                var headCarry = 0f;
+                var cellCarry = 0f;
+                var travel = seconds * travelShare;
                 for (var t = 0f; t < travel; t += Time.deltaTime)
                 {
                     var s = Mathf.Clamp01(t / travel);
+                    s = s * s * (3f - 2f * s) * 0.3f + s * 0.7f; // はじめと終わりを少しためる。
                     var headX = Mathf.Lerp(left, right, s);
                     while (passed < cells.Length && headX >= sweep.Cells[passed].center.x)
                     {
-                        CellBurst(sweep, sweep.Cells[passed]);
-                        StartPulse(cells[passed]);
+                        PassCell(sweep, cells[passed], sweep.Cells[passed]);
                         passed++;
                     }
 
-                    carry += emitRate * sweep.Amount * Time.deltaTime;
-                    var cell = CellAt(sweep.Cells, headX);
-                    for (; carry >= 1f; carry -= 1f)
+                    UpdateBand(band, sweep, left, headX, 1f);
+                    var dt = Time.deltaTime;
+                    headCarry += headRate * sweep.Amount * dt;
+                    for (; headCarry >= 1f; headCarry -= 1f)
                     {
-                        EmitAtHead(sweep, headX, cell);
+                        EmitHead(sweep, headX, CellAt(sweep.Cells, headX));
+                    }
+
+                    cellCarry += cellRate * sweep.Amount * dt * passed;
+                    for (; cellCarry >= 1f; cellCarry -= 1f)
+                    {
+                        EmitCell(sweep, sweep.Cells[UnityEngine.Random.Range(0, passed)]);
                     }
 
                     await Awaitable.NextFrameAsync(token);
@@ -202,19 +278,36 @@ namespace UnitySlotTower.Battle
 
                 for (; passed < cells.Length; passed++)
                 {
-                    CellBurst(sweep, sweep.Cells[passed]);
-                    StartPulse(cells[passed]);
+                    PassCell(sweep, cells[passed], sweep.Cells[passed]);
                 }
 
                 Finale(sweep);
+                AddOrb(sweep, new Vector2(right, sweep.Cells[sweep.Cells.Length - 1].center.y));
+                if (last)
+                {
+                    LaunchOrbs();
+                }
+
+                // 帯を消す。
+                for (var t = 0f; t < 0.25f; t += Time.deltaTime)
+                {
+                    UpdateBand(band, sweep, left, right, 1f - t / 0.25f);
+                    await Awaitable.NextFrameAsync(token);
+                }
             }
             catch (OperationCanceledException)
             {
                 // シーンを離れた: 層ごと消えるので片付けない。
+                return;
             }
             finally
             {
-                _playing--;
+                _sweeping--;
+            }
+
+            if (band != null)
+            {
+                Destroy(band.gameObject);
             }
         }
 
@@ -223,237 +316,627 @@ namespace UnitySlotTower.Battle
             var dt = Time.deltaTime;
             StepParticles(dt);
             StepPulses(dt);
+            StepOrbs(dt);
+            StepShake(dt);
+            StepDim(dt);
         }
 
-        // ---- 出目ごとの粒 ----
+        // ---- 出目の色 ----
 
-        // 先頭の位置から流れ続ける粒。
-        private void EmitAtHead(Sweep w, float x, Rect cell)
+        private static Color MainColor(SlotSymbol symbol)
+        {
+            switch (symbol)
+            {
+                case SlotSymbol.Red7: return new Color(1f, 0.35f, 0.08f);
+                case SlotSymbol.Blue7: return new Color(0.45f, 0.8f, 1f);
+                case SlotSymbol.Green7: return new Color(0.35f, 1f, 0.45f);
+                case SlotSymbol.Yellow7: return new Color(0.75f, 0.35f, 1f);
+                case SlotSymbol.Bar: return new Color(0.7f, 0.88f, 1f);
+                default: return new Color(1f, 0.78f, 0.2f);
+            }
+        }
+
+        private static Color Clear(Color color) => new Color(color.r, color.g, color.b, 0f);
+
+        // ---- 先頭 ----
+
+        private void EmitHead(Sweep w, float x, Rect cell)
         {
             var h = w.Height;
             var k = w.Size;
-            var y = RandomY(cell, 0.45f);
+            var center = new Vector2(x, cell.center.y);
+            var main = MainColor(w.Symbol);
+            // どの出目も先頭は強く光る。
+            if (Chance(0.25f))
+            {
+                Spawn(circleTexture, center, Vector2.zero, 0.12f, h * 1.3f * k, h * 1.6f * k,
+                    new Color(Mathf.Lerp(main.r, 1f, 0.5f), Mathf.Lerp(main.g, 1f, 0.5f), Mathf.Lerp(main.b, 1f, 0.5f), 0.8f), Clear(main));
+            }
+
             switch (w.Symbol)
             {
                 case SlotSymbol.Red7:
-                    // 炎が立ち上り、火の粉が舞う。
-                    Spawn(flameTexture, new Vector2(x + Jitter(h * 0.15f), cell.yMin + h * UnityEngine.Random.Range(0.05f, 0.4f)),
-                        new Vector2(Jitter(h * 0.2f), h * UnityEngine.Random.Range(1.2f, 2.2f)),
-                        UnityEngine.Random.Range(0.35f, 0.6f), h * 0.55f * k, h * 0.15f * k,
-                        new Color(1f, 0.9f, 0.45f, 1f), new Color(1f, 0.15f, 0.05f, 0f), spin: Jitter(90f), drag: 1.5f);
-                    if (Chance(0.5f))
-                    {
-                        Spawn(sparkTexture, new Vector2(x, y), new Vector2(Jitter(h * 1.2f), h * UnityEngine.Random.Range(1f, 2.5f)),
-                            UnityEngine.Random.Range(0.4f, 0.8f), h * 0.12f * k, h * 0.04f * k,
-                            new Color(1f, 0.85f, 0.4f, 1f), new Color(1f, 0.3f, 0.1f, 0f), gravity: -h * 2.5f, spin: Jitter(360f));
-                    }
-
+                    // 火の玉が転がっていく: 渦を巻く炎の芯と、後ろへ流れる炎。
+                    Spawn(fireTexture, center + Rnd(h * 0.1f), Vector2.zero, 0.18f, h * 1.1f * k, h * 0.7f * k,
+                        new Color(1f, 0.85f, 0.4f, 1f), new Color(1f, 0.25f, 0f, 0f), spin: Jitter(400f), rotation: Random360());
+                    Spawn(flameTexture, center + Rnd(h * 0.2f), new Vector2(-h * Rng(0.5f, 1.5f), h * Rng(1.5f, 3f)),
+                        Rng(0.35f, 0.55f), h * 0.8f * k, h * 0.2f * k, new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.1f, 0f, 0f),
+                        aspect: 0.7f, drag: 1.2f);
                     break;
                 case SlotSymbol.Blue7:
-                    // 氷の結晶がマスを覆っていき、冷気が流れる。
-                    Spawn(starTexture, new Vector2(x + Jitter(h * 0.12f), y), Vector2.zero,
-                        UnityEngine.Random.Range(0.6f, 0.9f), h * 0.05f * k, h * UnityEngine.Random.Range(0.25f, 0.4f) * k,
-                        new Color(0.85f, 0.97f, 1f, 0.95f), new Color(0.4f, 0.75f, 1f, 0f), spin: Jitter(40f), rotation: UnityEngine.Random.Range(0f, 360f), fadeIn: 0.05f);
-                    if (Chance(0.35f))
+                    // 冷気の先端から氷の破片が飛ぶ。
+                    var dir = UnityEngine.Random.insideUnitCircle.normalized;
+                    Spawn(starTexture, center + dir * h * 0.2f, dir * h * Rng(2f, 4f), Rng(0.25f, 0.4f), h * 0.45f * k, h * 0.1f * k,
+                        new Color(0.9f, 1f, 1f, 1f), new Color(0.3f, 0.7f, 1f, 0f), aspect: 0.3f, align: true, drag: 3f);
+                    if (Chance(0.4f))
                     {
-                        Spawn(smokeTexture, new Vector2(x, y), new Vector2(h * UnityEngine.Random.Range(0.3f, 0.8f), Jitter(h * 0.15f)),
-                            UnityEngine.Random.Range(0.6f, 1f), h * 0.4f * k, h * 0.9f * k,
-                            new Color(0.75f, 0.9f, 1f, 0.45f), new Color(0.6f, 0.8f, 1f, 0f), spin: Jitter(30f), drag: 1f, fadeIn: 0.2f);
+                        Spawn(smokeTexture, center + Rnd(h * 0.3f), new Vector2(h * Rng(0.2f, 0.6f), Jitter(h * 0.2f)), Rng(0.6f, 0.9f),
+                            h * 0.6f * k, h * 1.2f * k, new Color(0.8f, 0.95f, 1f, 0.5f), new Color(0.6f, 0.85f, 1f, 0f),
+                            spin: Jitter(30f), fadeIn: 0.2f, additive: false);
                     }
 
                     break;
                 case SlotSymbol.Green7:
-                    // 光の粒が下から芽吹くように上がる。
-                    Spawn(circleTexture, new Vector2(x + Jitter(h * 0.25f), cell.yMin + h * UnityEngine.Random.Range(0f, 0.2f)),
-                        new Vector2(0f, h * UnityEngine.Random.Range(0.8f, 1.6f)),
-                        UnityEngine.Random.Range(0.6f, 1f), h * 0.16f * k, h * 0.04f * k,
-                        new Color(0.8f, 1f, 0.5f, 1f), new Color(0.3f, 1f, 0.4f, 0f), sway: h * 0.4f, fadeIn: 0.15f);
-                    if (Chance(0.3f))
-                    {
-                        Spawn(twinkleTexture, new Vector2(x + Jitter(h * 0.3f), y), new Vector2(0f, h * 0.4f),
-                            UnityEngine.Random.Range(0.4f, 0.7f), h * 0.05f * k, h * 0.22f * k,
-                            new Color(1f, 1f, 0.8f, 1f), new Color(0.5f, 1f, 0.5f, 0f), spin: Jitter(120f));
-                    }
-
+                    // 光の芽が足元から伸びる。
+                    Spawn(circleTexture, new Vector2(x + Jitter(h * 0.25f), cell.yMin), new Vector2(0f, h * Rng(2f, 3.5f)),
+                        Rng(0.35f, 0.6f), h * 0.3f * k, h * 0.08f * k, new Color(0.85f, 1f, 0.55f, 1f), new Color(0.3f, 1f, 0.4f, 0f),
+                        aspect: 0.4f, align: true, sway: h * 0.2f);
                     break;
                 case SlotSymbol.Yellow7:
-                    // 毒の泡が湧いてふくらみ、霧が漂う。
-                    Spawn(circleTexture, new Vector2(x + Jitter(h * 0.3f), cell.yMin + h * UnityEngine.Random.Range(0f, 0.3f)),
-                        new Vector2(Jitter(h * 0.1f), h * UnityEngine.Random.Range(0.4f, 0.9f)),
-                        UnityEngine.Random.Range(0.5f, 0.9f), h * 0.06f * k, h * UnityEngine.Random.Range(0.18f, 0.3f) * k,
-                        new Color(0.85f, 1f, 0.2f, 0.9f), new Color(0.6f, 0.2f, 0.8f, 0f), sway: h * 0.15f, fadeIn: 0.1f);
-                    if (Chance(0.3f))
+                    // 毒の泡がぶくぶく湧く（不透明の泡と、紫に光る芯）。
+                    Spawn(circleTexture, new Vector2(x + Jitter(h * 0.3f), cell.yMin + h * Rng(0f, 0.4f)),
+                        new Vector2(Jitter(h * 0.2f), h * Rng(0.6f, 1.4f)), Rng(0.35f, 0.6f), h * 0.08f * k, h * Rng(0.25f, 0.4f) * k,
+                        new Color(0.8f, 1f, 0.15f, 0.95f), new Color(0.55f, 0.85f, 0.1f, 0f), sway: h * 0.1f, additive: false);
+                    if (Chance(0.35f))
                     {
-                        Spawn(smokeTexture, new Vector2(x, y), new Vector2(h * 0.2f, h * 0.25f),
-                            UnityEngine.Random.Range(0.7f, 1.1f), h * 0.4f * k, h * 0.85f * k,
-                            new Color(0.65f, 0.75f, 0.15f, 0.45f), new Color(0.45f, 0.15f, 0.55f, 0f), spin: Jitter(25f), drag: 0.8f, fadeIn: 0.25f);
+                        Spawn(circleTexture, center + Rnd(h * 0.2f), Vector2.zero, 0.25f, h * 0.9f * k, h * 1.3f * k,
+                            new Color(0.7f, 0.2f, 1f, 0.6f), new Color(0.5f, 0.1f, 0.8f, 0f));
                     }
 
                     break;
                 case SlotSymbol.Bar:
-                    // 白い闘気が燃え上がり、火花が走る。
-                    Spawn(flameTexture, new Vector2(x + Jitter(h * 0.25f), cell.yMin + h * UnityEngine.Random.Range(0f, 0.3f)),
-                        new Vector2(Jitter(h * 0.1f), h * UnityEngine.Random.Range(1.8f, 2.8f)),
-                        UnityEngine.Random.Range(0.3f, 0.5f), h * 0.35f * k, h * 0.6f * k,
-                        new Color(1f, 1f, 1f, 0.9f), new Color(0.4f, 0.75f, 1f, 0f), drag: 1.2f);
-                    if (Chance(0.4f))
-                    {
-                        Spawn(sparkTexture, new Vector2(x, y), new Vector2(h * UnityEngine.Random.Range(1f, 2.5f), Jitter(h * 1.5f)),
-                            UnityEngine.Random.Range(0.25f, 0.45f), h * 0.14f * k, h * 0.03f * k,
-                            new Color(1f, 1f, 0.9f, 1f), new Color(0.6f, 0.85f, 1f, 0f), spin: Jitter(360f), drag: 2f);
-                    }
-
+                    // 闘気の衝撃が横に走る（集中線）。
+                    Spawn(sparkTexture, new Vector2(x - h * Rng(0f, 0.6f), cell.center.y + Jitter(h * 0.5f)),
+                        new Vector2(h * Rng(5f, 9f), 0f), Rng(0.15f, 0.25f), h * 0.9f * k, h * 0.5f * k,
+                        new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), aspect: 4f, align: true);
                     break;
                 case SlotSymbol.Coin:
-                    // 金貨が跳ね上がって回り、きらめきが散る。
-                    if (Chance(0.45f))
+                    // 金貨がはじけ飛ぶ。
+                    if (Chance(0.6f))
                     {
-                        Spawn(coinTexture, new Vector2(x + Jitter(h * 0.2f), cell.center.y),
-                            new Vector2(Jitter(h * 0.8f), h * UnityEngine.Random.Range(2.2f, 3.4f)),
-                            UnityEngine.Random.Range(0.7f, 1f), h * 0.28f * k, h * 0.24f * k,
-                            Color.white, new Color(1f, 0.95f, 0.7f, 0f), gravity: -h * 7f, flip: UnityEngine.Random.Range(10f, 18f));
+                        Spawn(coinTexture, center + Rnd(h * 0.2f), new Vector2(Jitter(h * 1.5f), h * Rng(2.5f, 4f)),
+                            Rng(0.7f, 1f), h * 0.35f * k, h * 0.3f * k, Color.white, new Color(1f, 0.95f, 0.7f, 0f),
+                            gravity: -h * 8f, flip: Rng(10f, 18f), additive: false);
                     }
 
-                    Spawn(sparkleTexture, new Vector2(x + Jitter(h * 0.3f), y), new Vector2(Jitter(h * 0.3f), h * 0.3f),
-                        UnityEngine.Random.Range(0.3f, 0.6f), h * 0.05f * k, h * 0.22f * k,
-                        new Color(1f, 0.95f, 0.6f, 1f), new Color(1f, 0.75f, 0.2f, 0f), spin: Jitter(200f));
+                    Spawn(sparkleTexture, center + Rnd(h * 0.4f), Rnd(h * 0.5f), Rng(0.3f, 0.5f), h * 0.1f * k, h * 0.45f * k,
+                        new Color(1f, 0.95f, 0.6f, 1f), new Color(1f, 0.7f, 0.1f, 0f), spin: Jitter(200f));
                     break;
             }
         }
 
-        // 先頭がマスの中心を通ったときの粒。
-        private void CellBurst(Sweep w, Rect cell)
+        // ---- 通ったマスが出し続ける粒（出目ごとのはっきりした動き） ----
+
+        private void EmitCell(Sweep w, Rect cell)
         {
+            var h = w.Height;
+            var k = w.Size;
+            switch (w.Symbol)
+            {
+                case SlotSymbol.Red7:
+                    // マスが燃え続ける: 背の高い炎・火の粉・黒い煙。
+                    Spawn(flameTexture, new Vector2(cell.center.x + Jitter(h * 0.35f), cell.yMin + h * Rng(0f, 0.25f)),
+                        new Vector2(Jitter(h * 0.3f), h * Rng(2.2f, 3.5f)), Rng(0.4f, 0.65f), h * 0.85f * k, h * 0.25f * k,
+                        new Color(1f, 0.85f, 0.35f, 1f), new Color(1f, 0.1f, 0f, 0f), aspect: 0.65f, drag: 1.2f, spin: Jitter(40f));
+                    if (Chance(0.35f))
+                    {
+                        Spawn(sparkTexture, new Vector2(cell.center.x + Jitter(h * 0.4f), cell.center.y), new Vector2(Jitter(h), h * Rng(2f, 4f)),
+                            Rng(0.6f, 1f), h * 0.18f * k, h * 0.05f * k, new Color(1f, 0.85f, 0.4f, 1f), new Color(1f, 0.3f, 0f, 0f),
+                            sway: h * 0.3f);
+                    }
+
+                    if (Chance(0.12f))
+                    {
+                        Spawn(smokeTexture, new Vector2(cell.center.x, cell.yMax), new Vector2(Jitter(h * 0.2f), h * Rng(1f, 1.6f)),
+                            Rng(0.8f, 1.2f), h * 0.5f * k, h * 1.3f * k, new Color(0.15f, 0.1f, 0.08f, 0.5f), new Color(0.1f, 0.08f, 0.06f, 0f),
+                            spin: Jitter(40f), fadeIn: 0.2f, additive: false);
+                    }
+
+                    break;
+                case SlotSymbol.Blue7:
+                    // マスが凍る: 冷たい光が張りつき、雪がちらつく。
+                    if (Chance(0.4f))
+                    {
+                        Spawn(circleTexture, cell.center, Vector2.zero, 0.25f, h * 1.1f * k, h * 1.2f * k,
+                            new Color(0.7f, 0.92f, 1f, 0.35f), new Color(0.5f, 0.8f, 1f, 0f));
+                    }
+
+                    Spawn(twinkleTexture, new Vector2(cell.center.x + Jitter(h * 0.5f), cell.yMax + h * 0.2f),
+                        new Vector2(Jitter(h * 0.2f), -h * Rng(0.4f, 0.9f)), Rng(0.8f, 1.2f), h * 0.18f * k, h * 0.1f * k,
+                        new Color(1f, 1f, 1f, 1f), new Color(0.6f, 0.85f, 1f, 0f), spin: Jitter(120f), sway: h * 0.25f);
+                    break;
+                case SlotSymbol.Green7:
+                    // 光の柱が立ち、粒が螺旋に昇る。
+                    if (Chance(0.3f))
+                    {
+                        Spawn(circleTexture, new Vector2(cell.center.x, cell.center.y + h * 0.6f), Vector2.zero, 0.25f,
+                            h * 2.6f * k, h * 2.8f * k, new Color(0.5f, 1f, 0.55f, 0.45f), new Color(0.3f, 1f, 0.4f, 0f), aspect: 0.25f);
+                    }
+
+                    Spawn(circleTexture, new Vector2(cell.center.x + Jitter(h * 0.35f), cell.yMin), new Vector2(0f, h * Rng(1.5f, 2.5f)),
+                        Rng(0.6f, 0.9f), h * 0.16f * k, h * 0.05f * k, new Color(0.9f, 1f, 0.6f, 1f), new Color(0.3f, 1f, 0.4f, 0f),
+                        sway: h * 0.35f);
+                    break;
+                case SlotSymbol.Yellow7:
+                    // 毒の沼: 泡がふくらんで弾け、紫の霧が這い、しずくが垂れる。
+                    Spawn(circleTexture, new Vector2(cell.center.x + Jitter(h * 0.4f), cell.yMin + h * Rng(0f, 0.5f)),
+                        new Vector2(0f, h * Rng(0.2f, 0.6f)), Rng(0.4f, 0.6f), h * 0.05f * k, h * Rng(0.25f, 0.45f) * k,
+                        new Color(0.75f, 1f, 0.2f, 0.9f), new Color(0.6f, 0.9f, 0.1f, 0f), additive: false);
+                    if (Chance(0.25f))
+                    {
+                        Spawn(smokeTexture, new Vector2(cell.center.x + Jitter(h * 0.3f), cell.yMin + h * 0.2f),
+                            new Vector2(Jitter(h * 0.4f), h * Rng(0.1f, 0.4f)), Rng(0.8f, 1.2f), h * 0.6f * k, h * 1.3f * k,
+                            new Color(0.45f, 0.1f, 0.55f, 0.55f), new Color(0.3f, 0.05f, 0.4f, 0f), spin: Jitter(30f), fadeIn: 0.2f, additive: false);
+                    }
+
+                    if (Chance(0.2f))
+                    {
+                        Spawn(circleTexture, new Vector2(cell.center.x + Jitter(h * 0.4f), cell.yMin), new Vector2(0f, -h * 0.5f),
+                            Rng(0.5f, 0.8f), h * 0.1f * k, h * 0.08f * k, new Color(0.8f, 1f, 0.2f, 1f), new Color(0.5f, 0.8f, 0.1f, 0f),
+                            gravity: -h * 4f, aspect: 0.7f, align: true, additive: false);
+                    }
+
+                    break;
+                case SlotSymbol.Bar:
+                    // 白い闘気が燃え上がり、稲妻のような火花が散る。
+                    Spawn(flameTexture, new Vector2(cell.center.x + Jitter(h * 0.4f), cell.yMin), new Vector2(0f, h * Rng(3f, 4.5f)),
+                        Rng(0.25f, 0.4f), h * 0.7f * k, h * 1f * k, new Color(0.9f, 0.97f, 1f, 0.85f), new Color(0.3f, 0.6f, 1f, 0f),
+                        aspect: 0.45f, drag: 1.5f);
+                    if (Chance(0.35f))
+                    {
+                        var dir = UnityEngine.Random.insideUnitCircle.normalized;
+                        Spawn(sparkTexture, cell.center + dir * h * 0.3f, dir * h * Rng(3f, 6f), Rng(0.1f, 0.2f), h * 0.5f * k, h * 0.2f * k,
+                            new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), aspect: 3f, align: true);
+                    }
+
+                    break;
+                case SlotSymbol.Coin:
+                    // 金貨が噴き上がり続け、光の筋が回る。
+                    Spawn(coinTexture, new Vector2(cell.center.x + Jitter(h * 0.2f), cell.center.y),
+                        new Vector2(Jitter(h * 1.2f), h * Rng(3f, 4.5f)), Rng(0.8f, 1.1f), h * 0.32f * k, h * 0.28f * k,
+                        Color.white, new Color(1f, 0.95f, 0.7f, 0f), gravity: -h * 8f, flip: Rng(10f, 18f), additive: false);
+                    if (Chance(0.3f))
+                    {
+                        Spawn(sparkTexture, cell.center, Vector2.zero, 0.3f, h * 2f * k, h * 2.2f * k,
+                            new Color(1f, 0.85f, 0.35f, 0.6f), new Color(1f, 0.7f, 0.1f, 0f), aspect: 0.12f, rotation: Random360(), spin: Jitter(120f));
+                    }
+
+                    break;
+            }
+        }
+
+        // ---- 先頭がマスの中心を通った瞬間 ----
+
+        private void PassCell(Sweep w, RectTransform cellTransform, Rect cell)
+        {
+            StartPulse(cellTransform);
+            Shake(w.Symbol == SlotSymbol.Red7 || w.Symbol == SlotSymbol.Bar ? 1.4f : 1f, w.Power);
             var h = w.Height;
             var k = w.Size;
             var c = cell.center;
-            var count = Mathf.RoundToInt(8 * w.Amount);
+            var main = MainColor(w.Symbol);
+            var count = Mathf.RoundToInt(14 * w.Amount);
+            // どの出目も閃光と輪。
+            Spawn(circleTexture, c, Vector2.zero, 0.25f, h * 0.8f * k, h * 2.2f * k, new Color(1f, 1f, 1f, 0.9f), Clear(main));
             switch (w.Symbol)
             {
                 case SlotSymbol.Red7:
-                    Spawn(fireTexture, c, Vector2.zero, 0.35f, h * 0.6f * k, h * 1.3f * k,
-                        new Color(1f, 0.85f, 0.4f, 0.9f), new Color(1f, 0.2f, 0f, 0f), rotation: UnityEngine.Random.Range(0f, 360f));
-                    Spawn(scorchTexture, c, Vector2.zero, 0.9f, h * 0.9f * k, h * 1f * k,
-                        new Color(0.45f, 0.08f, 0.02f, 0.6f), new Color(0.2f, 0.02f, 0f, 0f), rotation: UnityEngine.Random.Range(0f, 360f), fadeIn: 0.05f);
+                    Spawn(fireTexture, c, Vector2.zero, 0.4f, h * 1.2f * k, h * 2.4f * k,
+                        new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.15f, 0f, 0f), rotation: Random360(), spin: Jitter(90f));
+                    Spawn(scorchTexture, c, Vector2.zero, 1.2f, h * 1.1f * k, h * 1.2f * k,
+                        new Color(0.3f, 0.05f, 0f, 0.7f), new Color(0.15f, 0.02f, 0f, 0f), rotation: Random360(), fadeIn: 0.05f, additive: false);
                     for (var i = 0; i < count; i++)
                     {
-                        var v = UnityEngine.Random.insideUnitCircle.normalized * h * UnityEngine.Random.Range(1.5f, 3f);
-                        Spawn(sparkTexture, c, v, UnityEngine.Random.Range(0.3f, 0.6f), h * 0.12f * k, h * 0.03f * k,
-                            new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.2f, 0f, 0f), gravity: -h * 3f, drag: 1.5f);
+                        var v = UnityEngine.Random.insideUnitCircle.normalized * h * Rng(2.5f, 5f);
+                        Spawn(sparkTexture, c, v, Rng(0.3f, 0.6f), h * 0.3f * k, h * 0.1f * k,
+                            new Color(1f, 0.85f, 0.35f, 1f), new Color(1f, 0.2f, 0f, 0f), gravity: -h * 4f, drag: 1.5f, aspect: 2f, align: true);
                     }
 
                     break;
                 case SlotSymbol.Blue7:
-                    Spawn(circleTexture, c, Vector2.zero, 0.3f, h * 0.4f * k, h * 1.2f * k,
-                        new Color(0.85f, 0.97f, 1f, 0.8f), new Color(0.5f, 0.8f, 1f, 0f));
-                    for (var i = 0; i < count; i++)
+                    // 氷の結晶が一気に生える。
+                    for (var i = 0; i < 7; i++)
                     {
-                        Spawn(starTexture, c + UnityEngine.Random.insideUnitCircle * h * 0.35f, Vector2.zero,
-                            UnityEngine.Random.Range(0.5f, 0.8f), 0f, h * UnityEngine.Random.Range(0.2f, 0.35f) * k,
-                            new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), rotation: UnityEngine.Random.Range(0f, 360f), fadeIn: 0.1f);
+                        var angle = i * Mathf.PI * 2f / 7f + Jitter(0.3f);
+                        var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                        Spawn(starTexture, c + dir * h * 0.35f * k, dir * h * 0.3f, Rng(0.7f, 0.9f), h * 0.2f * k, h * 0.85f * k,
+                            new Color(0.95f, 1f, 1f, 1f), new Color(0.4f, 0.75f, 1f, 0f), aspect: 0.28f, align: true, fadeIn: 0.05f);
+                    }
+
+                    for (var i = 0; i < count / 2; i++)
+                    {
+                        Spawn(twinkleTexture, c + Rnd(h * 0.5f), Rnd(h), Rng(0.4f, 0.7f), h * 0.25f * k, 0f,
+                            new Color(1f, 1f, 1f, 1f), new Color(0.6f, 0.85f, 1f, 0f), spin: Jitter(300f));
                     }
 
                     break;
                 case SlotSymbol.Green7:
-                    Spawn(greenCircleTexture, c, Vector2.zero, 0.8f, h * 0.5f * k, h * 1.1f * k,
-                        new Color(0.6f, 1f, 0.6f, 0.9f), new Color(0.3f, 1f, 0.5f, 0f), spin: 120f, fadeIn: 0.15f);
+                    Spawn(greenCircleTexture, c, Vector2.zero, 0.9f, h * 0.6f * k, h * 1.8f * k,
+                        new Color(0.6f, 1f, 0.6f, 1f), new Color(0.3f, 1f, 0.5f, 0f), spin: 150f, fadeIn: 0.1f);
                     for (var i = 0; i < count; i++)
                     {
-                        Spawn(twinkleTexture, c + UnityEngine.Random.insideUnitCircle * h * 0.4f, new Vector2(0f, h * 0.6f),
-                            UnityEngine.Random.Range(0.4f, 0.7f), h * 0.05f * k, h * 0.2f * k,
-                            new Color(1f, 1f, 0.8f, 1f), new Color(0.4f, 1f, 0.5f, 0f), spin: Jitter(150f));
+                        var angle = i * Mathf.PI * 2f / count;
+                        var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                        Spawn(twinkleTexture, c + dir * h * 0.3f, dir * h * 1.5f + Vector2.up * h, Rng(0.5f, 0.8f), h * 0.25f * k, h * 0.05f * k,
+                            new Color(1f, 1f, 0.8f, 1f), new Color(0.4f, 1f, 0.5f, 0f), spin: Jitter(200f), drag: 1f);
                     }
 
                     break;
                 case SlotSymbol.Yellow7:
+                    // 毒がはじける: 紫の光と、緑のしずくが飛び散って落ちる。
+                    Spawn(circleTexture, c, Vector2.zero, 0.35f, h * 1f * k, h * 2f * k, new Color(0.7f, 0.2f, 1f, 0.8f), new Color(0.4f, 0.05f, 0.7f, 0f));
                     for (var i = 0; i < count; i++)
                     {
-                        var v = UnityEngine.Random.insideUnitCircle * h * 1.2f;
-                        Spawn(circleTexture, c + UnityEngine.Random.insideUnitCircle * h * 0.2f, v,
-                            UnityEngine.Random.Range(0.35f, 0.6f), h * 0.08f * k, h * 0.2f * k,
-                            new Color(0.85f, 1f, 0.25f, 1f), new Color(0.55f, 0.15f, 0.75f, 0f), drag: 2f);
+                        var v = UnityEngine.Random.insideUnitCircle.normalized * h * Rng(1.5f, 3.5f) + Vector2.up * h;
+                        Spawn(circleTexture, c, v, Rng(0.5f, 0.8f), h * Rng(0.12f, 0.22f) * k, h * 0.06f * k,
+                            new Color(0.8f, 1f, 0.2f, 1f), new Color(0.55f, 0.8f, 0.1f, 0f), gravity: -h * 7f, aspect: 0.75f, align: true, additive: false);
                     }
 
-                    Spawn(smokeTexture, c, Vector2.zero, 0.8f, h * 0.6f * k, h * 1.3f * k,
-                        new Color(0.6f, 0.7f, 0.1f, 0.5f), new Color(0.4f, 0.1f, 0.5f, 0f), spin: 40f, fadeIn: 0.2f);
                     break;
                 case SlotSymbol.Bar:
-                    Spawn(barCircleTexture, c, Vector2.zero, 0.6f, h * 1.2f * k, h * 0.7f * k,
-                        new Color(1f, 1f, 1f, 0.9f), new Color(0.5f, 0.8f, 1f, 0f), spin: -200f, fadeIn: 0.1f);
-                    Spawn(circleTexture, c, Vector2.zero, 0.25f, h * 0.3f * k, h * 1.3f * k,
-                        new Color(1f, 1f, 1f, 0.8f), new Color(0.6f, 0.85f, 1f, 0f));
+                    // 衝撃波の輪と魔法陣。
+                    Spawn(barCircleTexture, c, Vector2.zero, 0.5f, h * 0.6f * k, h * 2.2f * k,
+                        new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), spin: -300f);
+                    Spawn(circleTexture, c, Vector2.zero, 0.2f, h * 2.5f * k, h * 3.5f * k, new Color(0.8f, 0.9f, 1f, 0.5f), new Color(0.5f, 0.8f, 1f, 0f), aspect: 0.15f);
+                    for (var i = 0; i < count; i++)
+                    {
+                        var dir = UnityEngine.Random.insideUnitCircle.normalized;
+                        Spawn(sparkTexture, c + dir * h * 0.2f, dir * h * Rng(5f, 9f), Rng(0.12f, 0.22f), h * 0.6f * k, h * 0.2f * k,
+                            new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), aspect: 4f, align: true);
+                    }
+
                     break;
                 case SlotSymbol.Coin:
-                    Spawn(coinGlowTexture, c, Vector2.zero, 0.4f, h * 0.6f * k, h * 1.3f * k,
-                        new Color(1f, 0.9f, 0.5f, 0.9f), new Color(1f, 0.7f, 0.2f, 0f));
+                    Spawn(coinGlowTexture, c, Vector2.zero, 0.45f, h * 1f * k, h * 2.2f * k, new Color(1f, 0.9f, 0.5f, 1f), new Color(1f, 0.7f, 0.2f, 0f));
+                    for (var i = 0; i < 8; i++)
+                    {
+                        Spawn(sparkTexture, c, Vector2.zero, 0.35f, h * 1.2f * k, h * 2.6f * k, new Color(1f, 0.9f, 0.4f, 0.9f),
+                            new Color(1f, 0.7f, 0.1f, 0f), aspect: 0.1f, rotation: i * 22.5f, spin: 60f);
+                    }
+
                     for (var i = 0; i < count / 2; i++)
                     {
-                        Spawn(coinTexture, c, new Vector2(Jitter(h * 1.5f), h * UnityEngine.Random.Range(2.5f, 4f)),
-                            UnityEngine.Random.Range(0.7f, 1f), h * 0.3f * k, h * 0.25f * k,
-                            Color.white, new Color(1f, 0.95f, 0.7f, 0f), gravity: -h * 7f, flip: UnityEngine.Random.Range(10f, 18f));
+                        Spawn(coinTexture, c, new Vector2(Jitter(h * 2f), h * Rng(3f, 5f)), Rng(0.8f, 1.1f), h * 0.35f * k, h * 0.3f * k,
+                            Color.white, new Color(1f, 0.95f, 0.7f, 0f), gravity: -h * 8f, flip: Rng(10f, 18f), additive: false);
                     }
 
                     break;
             }
         }
 
-        // 走り終えたときにライン全体へ出す締めの粒。
+        // ---- 走り終えたとき（粒は上へ向かわせ、視線を上へ） ----
+
         private void Finale(Sweep w)
         {
             var h = w.Height;
             var k = w.Size;
             var line = Rect.MinMaxRect(w.Cells[0].xMin, w.Cells[0].yMin, w.Cells[w.Cells.Length - 1].xMax, w.Cells[0].yMax);
-            var count = Mathf.RoundToInt(14 * w.Amount);
+            var main = MainColor(w.Symbol);
+            var count = Mathf.RoundToInt(18 * w.Amount);
+            // 右へ行くほど上へ強く吹き上がる。
             for (var i = 0; i < count; i++)
             {
-                var p = new Vector2(UnityEngine.Random.Range(line.xMin, line.xMax), UnityEngine.Random.Range(line.yMin, line.yMax));
+                var u = UnityEngine.Random.value;
+                var p = new Vector2(Mathf.Lerp(line.xMin, line.xMax, u), Rng(line.yMin, line.yMax));
+                var up = new Vector2(h * u * 1.5f, h * Rng(2f, 4f) * (0.6f + u));
                 switch (w.Symbol)
                 {
                     case SlotSymbol.Red7:
-                        Spawn(flameTexture, p, new Vector2(0f, h * UnityEngine.Random.Range(1.5f, 2.5f)), 0.5f, h * 0.6f * k, h * 0.2f * k,
-                            new Color(1f, 0.8f, 0.35f, 1f), new Color(0.9f, 0.1f, 0f, 0f), drag: 1.5f);
+                        Spawn(flameTexture, p, up, Rng(0.4f, 0.6f), h * 0.8f * k, h * 0.2f * k, new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.1f, 0f, 0f), aspect: 0.6f, align: true, drag: 1f);
                         break;
                     case SlotSymbol.Blue7:
-                        // 凍ったラインが割れて破片が散る。
-                        Spawn(twinkleTexture, p, UnityEngine.Random.insideUnitCircle * h * 2f + Vector2.up * h, UnityEngine.Random.Range(0.5f, 0.8f),
-                            h * 0.18f * k, h * 0.06f * k, new Color(0.9f, 1f, 1f, 1f), new Color(0.4f, 0.7f, 1f, 0f),
-                            gravity: -h * 5f, spin: Jitter(500f));
+                        Spawn(starTexture, p, up + Rnd(h * 2f), Rng(0.4f, 0.7f), h * 0.4f * k, h * 0.1f * k, new Color(0.95f, 1f, 1f, 1f), new Color(0.4f, 0.75f, 1f, 0f), aspect: 0.35f, align: true, gravity: -h * 3f);
                         break;
                     case SlotSymbol.Green7:
-                        Spawn(circleTexture, p, new Vector2(0f, h * 1.2f), UnityEngine.Random.Range(0.6f, 0.9f), h * 0.14f * k, 0f,
-                            new Color(0.9f, 1f, 0.6f, 1f), new Color(0.3f, 1f, 0.4f, 0f), sway: h * 0.3f);
+                        Spawn(circleTexture, p, up, Rng(0.5f, 0.8f), h * 0.2f * k, h * 0.04f * k, new Color(0.9f, 1f, 0.6f, 1f), new Color(0.3f, 1f, 0.4f, 0f), sway: h * 0.3f);
                         break;
                     case SlotSymbol.Yellow7:
-                        Spawn(circleTexture, p, Vector2.zero, UnityEngine.Random.Range(0.25f, 0.4f), h * 0.1f * k, h * 0.3f * k,
-                            new Color(0.9f, 1f, 0.3f, 1f), new Color(0.6f, 0.2f, 0.8f, 0f));
+                        Spawn(circleTexture, p, up * 0.6f, Rng(0.4f, 0.6f), h * 0.1f * k, h * 0.35f * k, new Color(0.8f, 1f, 0.2f, 0.9f), new Color(0.6f, 0.2f, 0.9f, 0f), additive: false);
                         break;
                     case SlotSymbol.Bar:
-                        Spawn(sparkTexture, p, UnityEngine.Random.insideUnitCircle.normalized * h * 3f, 0.35f, h * 0.16f * k, h * 0.03f * k,
-                            new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), spin: Jitter(360f), drag: 2f);
+                        Spawn(sparkTexture, p, up * 1.5f, Rng(0.15f, 0.25f), h * 0.8f * k, h * 0.3f * k, new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), aspect: 4f, align: true);
                         break;
-                    case SlotSymbol.Coin:
-                        Spawn(sparkleTexture, p, Vector2.up * h * 0.5f, UnityEngine.Random.Range(0.4f, 0.7f), h * 0.05f * k, h * 0.25f * k,
-                            new Color(1f, 1f, 0.7f, 1f), new Color(1f, 0.75f, 0.2f, 0f), spin: Jitter(200f));
+                    default:
+                        Spawn(sparkleTexture, p, up * 0.5f, Rng(0.4f, 0.7f), h * 0.1f * k, h * 0.4f * k, new Color(1f, 1f, 0.7f, 1f), new Color(1f, 0.75f, 0.2f, 0f), spin: Jitter(200f));
                         break;
                 }
             }
 
-            // 青7・バーはライン全体が光る。
-            if (w.Symbol == SlotSymbol.Blue7 || w.Symbol == SlotSymbol.Bar)
+            // ライン全体が出目の色で一度光る。
+            foreach (var cell in w.Cells)
             {
-                var tint = w.Symbol == SlotSymbol.Blue7 ? new Color(0.8f, 0.95f, 1f, 0.7f) : new Color(1f, 1f, 1f, 0.7f);
-                foreach (var cell in w.Cells)
+                Spawn(circleTexture, cell.center, Vector2.zero, 0.3f, h * 1.2f * k, h * 1.8f * k,
+                    new Color(Mathf.Lerp(main.r, 1f, 0.3f), Mathf.Lerp(main.g, 1f, 0.3f), Mathf.Lerp(main.b, 1f, 0.3f), 0.8f), Clear(main));
+            }
+        }
+
+        // ---- 戦闘モニターへ飛ぶ玉 ----
+
+        private void AddOrb(Sweep w, Vector2 position)
+        {
+            var main = MainColor(w.Symbol);
+            var orb = new Orb
+            {
+                Symbol = w.Symbol,
+                Start = position,
+                Position = position,
+                Height = w.Height,
+                Size = w.Height * orbSize * w.Size,
+                Amount = w.Amount,
+                Halo = CreateLoose(circleTexture, true),
+                Core = CreateLoose(w.Symbol == SlotSymbol.Coin ? coinGlowTexture : w.Symbol == SlotSymbol.Red7 ? fireTexture : circleTexture, true),
+            };
+            orb.Halo.color = new Color(main.r, main.g, main.b, 0.7f);
+            orb.Core.color = new Color(Mathf.Lerp(main.r, 1f, 0.6f), Mathf.Lerp(main.g, 1f, 0.6f), Mathf.Lerp(main.b, 1f, 0.6f), 1f);
+            _orbs.Add(orb);
+            PlaceOrb(orb, 0f);
+        }
+
+        // 待っている玉をすべて飛ばす（溜まった順に少しずつずらす）。
+        private void LaunchOrbs()
+        {
+            var order = 0;
+            foreach (var orb in _orbs)
+            {
+                if (!orb.Launched)
                 {
-                    Spawn(circleTexture, cell.center, Vector2.zero, 0.3f, h * 0.8f * k, h * 1.4f * k, tint, new Color(tint.r, tint.g, tint.b, 0f));
+                    orb.Launched = true;
+                    orb.FlightAge = -0.07f * order++;
+                    orb.Start = orb.Position;
                 }
             }
+        }
+
+        private void StepOrbs(float dt)
+        {
+            if (_orbs.Count == 0)
+            {
+                return;
+            }
+
+            var target = MonitorTarget();
+            for (var i = _orbs.Count - 1; i >= 0; i--)
+            {
+                var orb = _orbs[i];
+                orb.Age += dt;
+                if (!orb.Launched && orb.Age > orbMaxWait)
+                {
+                    LaunchOrbs();
+                }
+
+                if (!orb.Launched)
+                {
+                    // 右端で脈打ちながら待つ。
+                    PlaceOrb(orb, 0f);
+                    if (Chance(dt * 30f))
+                    {
+                        Trail(orb, Vector2.zero);
+                    }
+
+                    continue;
+                }
+
+                orb.FlightAge += dt;
+                if (orb.FlightAge < 0f)
+                {
+                    PlaceOrb(orb, 0f);
+                    continue;
+                }
+
+                var s = Mathf.Clamp01(orb.FlightAge / orbFlightSeconds);
+                var e = s * s * (3f - 2f * s) * 0.5f + s * s * 0.5f; // 出だしはゆっくり、最後は速い。
+                // 右へ流れた勢いのまま、弧を描いて上のモニターへ。
+                var control = new Vector2(Mathf.Max(orb.Start.x, target.x) + orb.Height * 1.5f, Mathf.Lerp(orb.Start.y, target.y, 0.35f));
+                var previous = orb.Position;
+                orb.Position = Bezier(orb.Start, control, target, e);
+                var velocity = dt > 0f ? (orb.Position - previous) / dt : Vector2.zero;
+                PlaceOrb(orb, s);
+                var trails = Mathf.RoundToInt(3 * orb.Amount);
+                for (var n = 0; n < trails; n++)
+                {
+                    Trail(orb, -velocity * 0.05f);
+                }
+
+                if (s >= 1f)
+                {
+                    Arrive(orb);
+                    Destroy(orb.Core.gameObject);
+                    Destroy(orb.Halo.gameObject);
+                    _orbs.RemoveAt(i);
+                    OrbArrivedCount++;
+                }
+            }
+        }
+
+        private void PlaceOrb(Orb orb, float flight)
+        {
+            var pulse = 1f + 0.15f * Mathf.Sin(orb.Age * 25f);
+            var size = orb.Size * pulse * Mathf.Lerp(1f, 0.7f, flight);
+            orb.Core.rectTransform.anchoredPosition = orb.Position;
+            orb.Core.rectTransform.sizeDelta = new Vector2(size, size);
+            orb.Core.rectTransform.localRotation = Quaternion.Euler(0f, 0f, orb.Age * 360f);
+            orb.Halo.rectTransform.anchoredPosition = orb.Position;
+            orb.Halo.rectTransform.sizeDelta = new Vector2(size * 2f, size * 2f);
+        }
+
+        private void Trail(Orb orb, Vector2 velocity)
+        {
+            var h = orb.Height;
+            var main = MainColor(orb.Symbol);
+            var p = orb.Position + Rnd(orb.Size * 0.2f);
+            switch (orb.Symbol)
+            {
+                case SlotSymbol.Red7:
+                    Spawn(flameTexture, p, velocity + Rnd(h * 0.5f), Rng(0.2f, 0.35f), h * 0.7f, h * 0.15f, new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.1f, 0f, 0f), aspect: 0.7f);
+                    break;
+                case SlotSymbol.Blue7:
+                    Spawn(twinkleTexture, p, velocity + Rnd(h * 0.5f), Rng(0.3f, 0.5f), h * 0.3f, 0f, new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), spin: Jitter(300f));
+                    break;
+                case SlotSymbol.Coin:
+                    Spawn(sparkleTexture, p, velocity + Rnd(h * 0.5f), Rng(0.3f, 0.5f), h * 0.35f, h * 0.05f, new Color(1f, 0.95f, 0.6f, 1f), new Color(1f, 0.7f, 0.1f, 0f), spin: Jitter(200f));
+                    break;
+                default:
+                    Spawn(circleTexture, p, velocity + Rnd(h * 0.4f), Rng(0.2f, 0.35f), h * 0.5f, h * 0.05f, new Color(Mathf.Lerp(main.r, 1f, 0.4f), Mathf.Lerp(main.g, 1f, 0.4f), Mathf.Lerp(main.b, 1f, 0.4f), 0.9f), Clear(main));
+                    break;
+            }
+        }
+
+        // モニターに着いた: 出目の色の閃光と輪（ここから盤面の演出へ）。
+        private void Arrive(Orb orb)
+        {
+            var h = orb.Height;
+            var main = MainColor(orb.Symbol);
+            Spawn(circleTexture, orb.Position, Vector2.zero, 0.3f, h * 1f, h * 4f, new Color(1f, 1f, 1f, 0.9f), Clear(main));
+            Spawn(circleTexture, orb.Position, Vector2.zero, 0.45f, h * 2f, h * 6f, new Color(main.r, main.g, main.b, 0.6f), Clear(main), aspect: 2.5f);
+            var count = Mathf.RoundToInt(12 * orb.Amount);
+            for (var i = 0; i < count; i++)
+            {
+                var dir = UnityEngine.Random.insideUnitCircle.normalized;
+                Spawn(sparkTexture, orb.Position, dir * h * Rng(4f, 8f), Rng(0.2f, 0.35f), h * 0.6f, h * 0.1f,
+                    new Color(1f, 1f, 1f, 1f), Clear(main), aspect: 3f, align: true, drag: 2f);
+            }
+        }
+
+        // 戦闘モニターの中心（層のローカル座標）。カメラが無ければ層の上のほう。
+        private Vector2 MonitorTarget()
+        {
+            if (battleCamera != null)
+            {
+                var rect = battleCamera.pixelRect;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(_layer, rect.center, null, out var local);
+                var offset = _layer.rect.size * (_layer.pivot - new Vector2(0.5f, 0.5f));
+                return local + offset;
+            }
+
+            return new Vector2(0f, _layer.rect.height * 0.25f);
+        }
+
+        private static Vector2 Bezier(Vector2 a, Vector2 b, Vector2 c, float t)
+        {
+            var u = 1f - t;
+            return u * u * a + 2f * u * t * b + t * t * c;
+        }
+
+        // ---- 帯・暗転・揺れ ----
+
+        private RawImage TakeBand(Sweep w)
+        {
+            if (circleTexture == null)
+            {
+                return null;
+            }
+
+            var band = CreateLoose(circleTexture, true);
+            band.name = "Reel Sweep Band";
+            band.rectTransform.SetSiblingIndex(_dim != null ? _dim.rectTransform.GetSiblingIndex() + 1 : 0);
+            return band;
+        }
+
+        private void UpdateBand(RawImage band, Sweep w, float left, float right, float alpha)
+        {
+            if (band == null)
+            {
+                return;
+            }
+
+            var main = MainColor(w.Symbol);
+            var h = w.Height;
+            var width = Mathf.Max(h, right - left + h * 0.8f);
+            band.rectTransform.anchoredPosition = new Vector2((left + right) * 0.5f, w.Cells[0].center.y);
+            band.rectTransform.sizeDelta = new Vector2(width, h * 1.5f);
+            band.color = new Color(main.r, main.g, main.b, bandAlpha * alpha * (0.85f + 0.15f * Mathf.Sin(Time.time * 30f)));
+        }
+
+        private void StepDim(float dt)
+        {
+            var target = _sweeping > 0 ? dimAlpha : 0f;
+            if (_dim == null)
+            {
+                if (target <= 0f || cabinet == null)
+                {
+                    return;
+                }
+
+                var rect = new GameObject("Reel Sweep Dim", typeof(RectTransform)).GetComponent<RectTransform>();
+                rect.gameObject.layer = gameObject.layer;
+                rect.SetParent(_layer, false);
+                rect.SetAsFirstSibling();
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                _dim = rect.gameObject.AddComponent<Image>();
+                _dim.raycastTarget = false;
+                _dim.color = Color.clear;
+            }
+
+            var window = LocalRect(cabinet.ReelWindowRect);
+            _dim.rectTransform.anchoredPosition = window.center;
+            _dim.rectTransform.sizeDelta = window.size;
+            var a = Mathf.MoveTowards(_dim.color.a, target, dt * 4f);
+            _dim.color = new Color(0f, 0f, 0f, a);
+            _dim.enabled = a > 0f;
+        }
+
+        private void Shake(float strength, int power)
+        {
+            if (cabinet == null || shakePixels <= 0f)
+            {
+                return;
+            }
+
+            if (_shaken == null)
+            {
+                _shaken = cabinet.ReelWindowRect;
+                _shakeBase = _shaken.localPosition;
+            }
+
+            _shakeLeft = shakeSeconds;
+            _shakeAmplitude = Mathf.Max(_shakeLeft > 0f ? _shakeAmplitude : 0f, shakePixels * strength * (1f + 0.5f * (power - 1)));
+        }
+
+        private void StepShake(float dt)
+        {
+            if (_shaken == null)
+            {
+                return;
+            }
+
+            if (_shakeLeft <= 0f)
+            {
+                StopShake();
+                return;
+            }
+
+            _shakeLeft -= dt;
+            var k = Mathf.Clamp01(_shakeLeft / shakeSeconds);
+            _shaken.localPosition = _shakeBase + (Vector3)(UnityEngine.Random.insideUnitCircle * _shakeAmplitude * k);
+        }
+
+        private void StopShake()
+        {
+            if (_shaken != null)
+            {
+                _shaken.localPosition = _shakeBase;
+                _shaken = null;
+            }
+
+            _shakeLeft = 0f;
+            _shakeAmplitude = 0f;
         }
 
         // ---- 粒の仕組み ----
 
         private void Spawn(Texture2D texture, Vector2 position, Vector2 velocity, float life, float size0, float size1,
             Color color0, Color color1, float gravity = 0f, float spin = 0f, float drag = 0f, float rotation = 0f,
-            float flip = 0f, float sway = 0f, float fadeIn = 0f)
+            float flip = 0f, float sway = 0f, float fadeIn = 0f, float aspect = 1f, bool align = false, bool additive = true)
         {
             if (texture == null)
             {
@@ -481,11 +964,14 @@ namespace UnitySlotTower.Battle
             _particles[index] = new Particle
             {
                 Active = true,
+                Additive = additive,
+                Align = align,
                 Position = position,
                 Velocity = velocity,
                 Life = Mathf.Max(0.05f, life),
                 Size0 = size0,
                 Size1 = size1,
+                Aspect = aspect,
                 Rotation = rotation,
                 Spin = spin,
                 Gravity = gravity,
@@ -503,6 +989,7 @@ namespace UnitySlotTower.Battle
             }
 
             image.texture = texture;
+            image.material = additive ? _additive : null;
             image.gameObject.SetActive(true);
             image.rectTransform.SetAsLastSibling();
             _activeParticles++;
@@ -553,8 +1040,12 @@ namespace UnitySlotTower.Battle
             var size = Mathf.Lerp(p.Size0, p.Size1, t);
             var sway = p.Sway > 0f ? Mathf.Sin(p.Age * 6f + index) * p.Sway * t : 0f;
             rect.anchoredPosition = p.Position + new Vector2(sway, 0f);
-            rect.sizeDelta = new Vector2(size, size);
-            rect.localRotation = Quaternion.Euler(0f, 0f, p.Rotation);
+            // aspect は横幅の倍率。速度に向けるときは横（テクスチャの x）を進む向きにする。
+            rect.sizeDelta = new Vector2(size * p.Aspect, size);
+            var angle = p.Align && p.Velocity.sqrMagnitude > 1e-4f
+                ? Mathf.Atan2(p.Velocity.y, p.Velocity.x) * Mathf.Rad2Deg + (p.Aspect < 1f ? -90f : 0f)
+                : p.Rotation;
+            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
             rect.localScale = p.Flip > 0f ? new Vector3(Mathf.Max(0.1f, Mathf.Abs(Mathf.Cos(p.Age * p.Flip))), 1f, 1f) : Vector3.one;
             var color = Color.Lerp(p.Color0, p.Color1, t);
             if (p.FadeIn > 0f && t < p.FadeIn)
@@ -578,13 +1069,23 @@ namespace UnitySlotTower.Battle
 
         private RawImage CreateImage(int index)
         {
-            var rect = new GameObject("Reel Sweep Particle", typeof(RectTransform)).GetComponent<RectTransform>();
+            var image = CreateLoose(null, false);
+            image.name = "Reel Sweep Particle";
+            _images[index] = image;
+            return image;
+        }
+
+        // 粒の使い回しとは別の RawImage（帯・玉）。
+        private RawImage CreateLoose(Texture2D texture, bool additive)
+        {
+            var rect = new GameObject("Reel Sweep Part", typeof(RectTransform)).GetComponent<RectTransform>();
             rect.gameObject.layer = gameObject.layer;
             rect.SetParent(_layer, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             var image = rect.gameObject.AddComponent<RawImage>();
             image.raycastTarget = false;
-            _images[index] = image;
+            image.texture = texture;
+            image.material = additive ? _additive : null;
             return image;
         }
 
@@ -621,7 +1122,9 @@ namespace UnitySlotTower.Battle
                     continue;
                 }
 
-                var k = Mathf.Sin(Mathf.PI * pulse.Age / pulseSeconds);
+                // 一気にふくらみ、ゆっくり戻る。
+                var u = pulse.Age / pulseSeconds;
+                var k = u < 0.25f ? u / 0.25f : 1f - (u - 0.25f) / 0.75f;
                 pulse.Cell.localScale = Vector3.one * (1f + (symbolPulse - 1f) * k);
                 _pulses[i] = pulse;
             }
@@ -666,7 +1169,11 @@ namespace UnitySlotTower.Battle
             return cells[cells.Length - 1];
         }
 
-        private static float RandomY(Rect cell, float spread) => cell.center.y + UnityEngine.Random.Range(-spread, spread) * cell.height;
+        private static float Rng(float min, float max) => UnityEngine.Random.Range(min, max);
+
+        private static Vector2 Rnd(float radius) => UnityEngine.Random.insideUnitCircle * radius;
+
+        private static float Random360() => UnityEngine.Random.Range(0f, 360f);
 
         private static float Jitter(float amount) => UnityEngine.Random.Range(-amount, amount);
 

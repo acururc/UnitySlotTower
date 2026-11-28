@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-11-29 Asia/Tokyo / 状態: **spec 017 揃いの見せ場（[`spec.md`](../../specs/017-align-showcase/spec.md)・[`plan.md`](../../specs/017-align-showcase/plan.md)・[`tasks.md`](../../specs/017-align-showcase/tasks.md)）は T001〜T006 完了。残りは T007（ユーザーが Editor で Play して6種の演出と賭け数の違いを確認し、秒数・強さを調整）。承認は 2026-11-29 の FR-001〜009・AC-001〜007 の範囲。spec 012 はユーザー指示で保留。**
+更新: 2026-11-29 Asia/Tokyo / 状態: **spec 017 揃いの見せ場（[`spec.md`](../../specs/017-align-showcase/spec.md)・[`plan.md`](../../specs/017-align-showcase/plan.md)・[`tasks.md`](../../specs/017-align-showcase/tasks.md)）は T001〜T006 完了。残りは T007（ユーザーが Editor で Play して6種の演出と賭け数の違いを確認し、秒数・強さを調整）。1回目の指摘（弱い・タイプ感なし・右端から上へ視線誘導）を受けて `ReelSweepEffect` を作り直し済み（tasks.md の T007 参照）、2回目の確認待ち。テンポ（0.5/1.0/0.6 秒）はユーザーが良いと言っている。承認は 2026-11-29 の FR-001〜009・AC-001〜007 の範囲。spec 012 はユーザー指示で保留。**
 - spec 017 の中身: 揃うと戦闘を止める揃いのターン（`BattleController.IsAlignTurn`、レバー・BET はロック）。リールの段（`SlotCabinet.LineSwept`、1本 `reel_line_seconds` 0.5）→ 盤面の段（`Aligned`、`line_gap_seconds` 1.0）。ターン中は Core の効果の待ちだけ進める（`BattleNodeRun/Battlefield.AdvanceEffectDelays`）。効果が入りきって `align_turn_tail_seconds` 0.6 で再開。リールの上の演出は `Runtime/Battle/ReelSweepEffect.cs`（RawImage の粒、6種、賭け数で量・大きさ）で、Setup は `Build Reel Sweep Effect (017)`（Game シーンに適用済み）。`SlotAlignEffect` は光の玉だけ残した。台の光 `SlotCabinetLights` は賭け数で色・明るさ・揺れ・追いかけが段階的に上がり、揃いの波はリールの段で賭け数ぶん強くなる。
 - 検証（2026-11-29）: EditMode 638/638、PlayMode 83件で成功82・スキップ1（撮影）・失敗0（新規 `AlignTurnTests` 4件、旧仕様前提の4テストを修正）、ハーネス 8/8。見た目は未確認。
 - 配置キャンセル（2026-11-27 完了・ユーザー確認済み）: マスの右上の × で配置をやめる。`Runtime/Battle/PlacementCancelButton.cs`、Setup `Placement Cancel Button`。× の大きさ・位置（offset 90,90）は仮。

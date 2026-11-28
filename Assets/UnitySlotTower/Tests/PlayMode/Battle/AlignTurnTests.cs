@@ -142,6 +142,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 Assert.That((_battle.Field.Tick, _battle.Field.HasPendingSlotEffects), Is.EqualTo((tick, false)),
                     "ターンが終わる前に戦闘が進んだ・効果が入りきっていない");
                 Assert.That((sweep.PlayCount, sweep.LastPower), Is.EqualTo((3, 3)));
+                Assert.That(sweep.OrbArrivedCount, Is.EqualTo(3), "3本ぶんの玉が戦闘モニターへ飛ばない");
 
                 yield return new WaitForSeconds(0.2f);
                 Assert.That(_battle.Field.Tick, Is.GreaterThan(tick), "ターンが終わっても戦闘が進まない");

@@ -47,6 +47,22 @@ namespace UnitySlotTower.Editor.Setup
             var effect = rect.gameObject.AddComponent<ReelSweepEffect>();
             var serialized = new SerializedObject(effect);
             serialized.FindProperty("cabinet").objectReferenceValue = cabinet;
+            // 戦闘モニターのカメラは赤7の息吹の演出と同じもの。
+            var breath = Object.FindAnyObjectByType<Red7BreathEffect>(FindObjectsInactive.Include);
+            var camera = breath != null ? new SerializedObject(breath).FindProperty("battleCamera").objectReferenceValue : null;
+            if (camera == null)
+            {
+                Debug.LogError("[SlotTower Setup] 戦闘カメラが見つからない（Red7BreathEffect の battleCamera）。");
+            }
+
+            serialized.FindProperty("battleCamera").objectReferenceValue = camera;
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/UnitySlotTower/Art/VFX/UiAdditive.shader");
+            if (shader == null)
+            {
+                Debug.LogError("[SlotTower Setup] 加算シェーダーが見つからない（Art/VFX/UiAdditive.shader）。");
+            }
+
+            serialized.FindProperty("additiveShader").objectReferenceValue = shader;
             Set(serialized, "flameTexture", Kenney + "flame_01.png");
             Set(serialized, "fireTexture", Kenney + "fire_01.png");
             Set(serialized, "sparkTexture", Kenney + "spark_04.png");
