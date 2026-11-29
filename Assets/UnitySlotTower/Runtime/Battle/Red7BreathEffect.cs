@@ -57,9 +57,9 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0f)] private float flashScale = 1.6f;
 
         [Header("揺れ")]
-        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.5f;
         [Tooltip("揺れの幅（ワールド）。")]
-        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.45f;
 
         private int _breathing;
         private int _expectedStrikes;

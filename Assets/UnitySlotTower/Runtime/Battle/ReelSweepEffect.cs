@@ -61,8 +61,8 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(1f)] private float symbolPulse = 1.45f;
         [SerializeField, Min(0.05f)] private float pulseSeconds = 0.3f;
         [Tooltip("マスを通ったときのリール窓の揺れ（px、賭け1枚）と秒数。")]
-        [SerializeField, Min(0f)] private float shakePixels = 7f;
-        [SerializeField, Min(0.01f)] private float shakeSeconds = 0.18f;
+        [SerializeField, Min(0f)] private float shakePixels = 12f;
+        [SerializeField, Min(0.01f)] private float shakeSeconds = 0.25f;
         [Tooltip("2本目・3本目のラインで粒を増やす割合。")]
         [SerializeField, Min(0f)] private float multiLineStep = 0.2f;
 

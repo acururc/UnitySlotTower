@@ -76,9 +76,9 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0)] private int tickBubblesPerEnemy = 3;
 
         [Header("揺れ")]
-        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.5f;
         [Tooltip("揺れの幅（ワールド）。青7より弱く（spec 006 D-04）。")]
-        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.45f;
 
         private readonly ParticleSystem.Particle[] _auraParticles = new ParticleSystem.Particle[MaxAuras];
         private readonly ParticleSystem.Particle[] _markParticles = new ParticleSystem.Particle[MaxAuras];

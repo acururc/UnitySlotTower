@@ -99,9 +99,9 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Color sparkleColor = new Color(1f, 0.92f, 0.5f, 0.85f);
 
         [Header("揺れ")]
-        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.5f;
         [Tooltip("揺れの幅（ワールド）。黄7・バーと同じくらい（spec 009 D-04）。")]
-        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.45f;
 
         private struct Coin
         {

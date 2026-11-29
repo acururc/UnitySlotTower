@@ -69,9 +69,9 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0)] private int thawMistPerIce = 1;
 
         [Header("揺れ")]
-        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.5f;
         [Tooltip("揺れの幅（ワールド）。赤7より弱く（spec 004 D-06）。")]
-        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.45f;
 
         private readonly ParticleSystem.Particle[] _iceParticles = new ParticleSystem.Particle[MaxIce];
         private readonly Vector3[] _icePositions = new Vector3[MaxIce];

@@ -28,9 +28,9 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Camera battleCamera;
 
         [Header("揺れ（2026-11-29 ユーザー指示で赤7と同じ強さ）")]
-        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.5f;
         [Tooltip("揺れの幅（ワールド）。")]
-        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.45f;
 
         [Header("パーティクル（Setup が作る）")]
         [SerializeField] private ParticleSystem warning;
