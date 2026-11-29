@@ -67,10 +67,14 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0f)] private float multiLineStep = 0.2f;
 
         [Header("戦闘モニターへ飛ぶ玉")]
-        [Tooltip("玉が右端からモニターへ飛ぶ秒数。")]
-        [SerializeField, Min(0.05f)] private float orbLaunchSeconds = 0.2f;
-        [Tooltip("飛ぶ前の溜めの秒数（縮んで震えながら粒を吸い込み、弾けて飛ぶ）。")]
+        [Tooltip("玉が右端から盤面の右上の上空まで昇る秒数。")]
+        [SerializeField, Min(0.05f)] private float orbRiseSeconds = 0.35f;
+        [Tooltip("上空の高さ（モニター中心から、画面の高さに対する割合）。")]
+        [SerializeField] private float orbApexHeight = 0.13f;
+        [Tooltip("上空での溜めの秒数（縮んで震えながら粒を吸い込む）。")]
         [SerializeField, Min(0f)] private float orbChargeSeconds = 0.45f;
+        [Tooltip("溜めが弾けて盤面の中央へ叩き込むまでの秒数（加速しながら落ちる）。")]
+        [SerializeField, Min(0.05f)] private float orbLaunchSeconds = 0.18f;
         [Tooltip("玉の大きさ（マスの高さに対する倍率）。")]
         [SerializeField, Min(0f)] private float orbSize = 1.1f;
         [Tooltip("最後のラインを待たずに飛ばすまでの秒数（取りこぼし防止）。")]
@@ -696,7 +700,7 @@ namespace UnitySlotTower.Battle
                 {
                     orb.Launched = true;
                     orb.Delay = 0.07f * order++;
-                    orb.FlightAge = -(orbChargeSeconds + orb.Delay);
+                    orb.FlightAge = 0f;
                     orb.Start = orb.Position;
                 }
             }
@@ -732,26 +736,39 @@ namespace UnitySlotTower.Battle
                 }
 
                 orb.FlightAge += dt;
-                if (orb.FlightAge < 0f)
+                // 盤面の右上の上空（ここで溜める）。
+                var apex = new Vector2(Mathf.Lerp(target.x, orb.Start.x, 0.85f), target.y + _layer.rect.height * orbApexHeight);
+                var previous = orb.Position;
+                float s;
+                if (orb.FlightAge < orbRiseSeconds)
+                {
+                    // 上昇: 右側をまっすぐ昇り、上空で勢いが止まる。
+                    var r = orb.FlightAge / orbRiseSeconds;
+                    var rise = 1f - (1f - r) * (1f - r);
+                    var riseControl = new Vector2(orb.Start.x + orb.Height * 1.2f, Mathf.Lerp(orb.Start.y, apex.y, 0.75f));
+                    orb.Position = Bezier(orb.Start, riseControl, apex, rise);
+                    s = 0f;
+                }
+                else if (orb.FlightAge < orbRiseSeconds + orbChargeSeconds + orb.Delay)
                 {
                     // 溜め: 縮みながら震え、周りの粒を吸い込む（うぅーん）。
-                    var c = orbChargeSeconds > 0f ? Mathf.Clamp01((orbChargeSeconds + orb.Delay + orb.FlightAge) / orbChargeSeconds) : 1f;
-                    ChargeOrb(orb, c, dt);
+                    var c = orbChargeSeconds > 0f ? Mathf.Clamp01((orb.FlightAge - orbRiseSeconds) / orbChargeSeconds) : 1f;
+                    ChargeOrb(orb, apex, c, dt);
                     continue;
                 }
-
-                if (!orb.Burst)
+                else
                 {
-                    orb.Burst = true;
-                    LaunchBurst(orb, target);
+                    if (!orb.Burst)
+                    {
+                        orb.Burst = true;
+                        LaunchBurst(orb, apex, target);
+                    }
+
+                    // 急降下: 加速しながら盤面の中央へ叩き込む（どかん）。
+                    s = Mathf.Clamp01((orb.FlightAge - orbRiseSeconds - orbChargeSeconds - orb.Delay) / orbLaunchSeconds);
+                    orb.Position = Vector2.Lerp(apex, target, s * s);
                 }
 
-                var s = Mathf.Clamp01(orb.FlightAge / orbLaunchSeconds);
-                var e = 1f - (1f - s) * (1f - s) * 0.6f - (1f - s) * 0.4f; // 弾けた勢いで一気に（どかん）。
-                // 右へ流れた勢いのまま、弧を描いて上のモニターへ。
-                var control = new Vector2(Mathf.Max(orb.Start.x, target.x) + orb.Height * 1.5f, Mathf.Lerp(orb.Start.y, target.y, 0.35f));
-                var previous = orb.Position;
-                orb.Position = Bezier(orb.Start, control, target, e);
                 var velocity = dt > 0f ? (orb.Position - previous) / dt : Vector2.zero;
                 PlaceOrb(orb, s);
                 var trails = Mathf.RoundToInt(3 * orb.Amount);
@@ -783,10 +800,10 @@ namespace UnitySlotTower.Battle
         }
 
         // 溜め中の見た目: c は 0→1。終盤ほど小さく速く震え、粒を中心へ集める。
-        private void ChargeOrb(Orb orb, float c, float dt)
+        private void ChargeOrb(Orb orb, Vector2 anchor, float c, float dt)
         {
             var shake = orb.Height * 0.12f * c * c;
-            orb.Position = orb.Start + Rnd(shake);
+            orb.Position = anchor + Rnd(shake);
             var size = orb.Size * Mathf.Lerp(1f, 0.55f, c * c) * (1f + 0.1f * Mathf.Sin(orb.Age * Mathf.Lerp(25f, 70f, c)));
             var halo = size * Mathf.Lerp(2f, 3f, c);
             orb.Core.rectTransform.anchoredPosition = orb.Position;
@@ -800,19 +817,19 @@ namespace UnitySlotTower.Battle
                 var dir = UnityEngine.Random.insideUnitCircle.normalized;
                 var dist = h * Rng(1.5f, 2.5f);
                 var life = Rng(0.15f, 0.25f);
-                Spawn(sparkTexture, orb.Start + dir * dist, -dir * dist / life, life, h * 0.4f, h * 0.1f,
+                Spawn(sparkTexture, anchor + dir * dist, -dir * dist / life, life, h * 0.4f, h * 0.1f,
                     new Color(1f, 1f, 1f, 0.9f), Clear(MainColor(orb.Symbol)), aspect: 3f, align: true, fadeIn: 0.3f);
             }
         }
 
         // 溜めが弾けた瞬間: 衝撃波と後ろへ散る火花、リール窓を揺らす（どかん）。
-        private void LaunchBurst(Orb orb, Vector2 target)
+        private void LaunchBurst(Orb orb, Vector2 from, Vector2 target)
         {
             var h = orb.Height;
             var main = MainColor(orb.Symbol);
-            Spawn(circleTexture, orb.Start, Vector2.zero, 0.2f, h * 0.8f, h * 3.5f, new Color(1f, 1f, 1f, 1f), Clear(main));
-            Spawn(circleTexture, orb.Start, Vector2.zero, 0.35f, h * 1.5f, h * 5f, new Color(main.r, main.g, main.b, 0.7f), Clear(main));
-            var back = (orb.Start - target).normalized;
+            Spawn(circleTexture, from, Vector2.zero, 0.2f, h * 0.8f, h * 3.5f, new Color(1f, 1f, 1f, 1f), Clear(main));
+            Spawn(circleTexture, from, Vector2.zero, 0.35f, h * 1.5f, h * 5f, new Color(main.r, main.g, main.b, 0.7f), Clear(main));
+            var back = (from - target).normalized;
             var count = Mathf.RoundToInt(10 * orb.Amount);
             for (var i = 0; i < count; i++)
             {
@@ -821,7 +838,6 @@ namespace UnitySlotTower.Battle
                     new Color(1f, 1f, 1f, 1f), Clear(main), aspect: 3f, align: true, drag: 3f);
             }
 
-            Shake(0.8f, 1);
         }
 
         private void Trail(Orb orb, Vector2 velocity)
@@ -851,15 +867,17 @@ namespace UnitySlotTower.Battle
         {
             var h = orb.Height;
             var main = MainColor(orb.Symbol);
-            Spawn(circleTexture, orb.Position, Vector2.zero, 0.3f, h * 1f, h * 4f, new Color(1f, 1f, 1f, 0.9f), Clear(main));
-            Spawn(circleTexture, orb.Position, Vector2.zero, 0.45f, h * 2f, h * 6f, new Color(main.r, main.g, main.b, 0.6f), Clear(main), aspect: 2.5f);
-            var count = Mathf.RoundToInt(12 * orb.Amount);
+            Spawn(circleTexture, orb.Position, Vector2.zero, 0.3f, h * 1.5f, h * 6f, new Color(1f, 1f, 1f, 1f), Clear(main));
+            Spawn(circleTexture, orb.Position, Vector2.zero, 0.5f, h * 2.5f, h * 9f, new Color(main.r, main.g, main.b, 0.7f), Clear(main), aspect: 2.5f);
+            var count = Mathf.RoundToInt(20 * orb.Amount);
             for (var i = 0; i < count; i++)
             {
                 var dir = UnityEngine.Random.insideUnitCircle.normalized;
-                Spawn(sparkTexture, orb.Position, dir * h * Rng(4f, 8f), Rng(0.2f, 0.35f), h * 0.6f, h * 0.1f,
+                Spawn(sparkTexture, orb.Position, dir * h * Rng(6f, 12f), Rng(0.25f, 0.4f), h * 0.7f, h * 0.1f,
                     new Color(1f, 1f, 1f, 1f), Clear(main), aspect: 3f, align: true, drag: 2f);
             }
+
+            Shake(1f, 1);
         }
 
         // 戦闘モニターの中心（層のローカル座標）。カメラが無ければ層の上のほう。
