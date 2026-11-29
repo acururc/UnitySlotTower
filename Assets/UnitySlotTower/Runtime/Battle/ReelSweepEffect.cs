@@ -72,7 +72,7 @@ namespace UnitySlotTower.Battle
         [Tooltip("上空の高さ（モニター中心から、画面の高さに対する割合）。")]
         [SerializeField] private float orbApexHeight = 0.13f;
         [Tooltip("上空での溜めの秒数（縮んで震えながら粒を吸い込む）。")]
-        [SerializeField, Min(0f)] private float orbChargeSeconds = 0.45f;
+        [SerializeField, Min(0f)] private float orbChargeSeconds = 0.3f;
         [Tooltip("溜めが弾けて盤面の中央へ叩き込むまでの秒数（加速しながら落ちる）。")]
         [SerializeField, Min(0.05f)] private float orbLaunchSeconds = 0.18f;
         [Tooltip("玉の大きさ（マスの高さに対する倍率）。")]
