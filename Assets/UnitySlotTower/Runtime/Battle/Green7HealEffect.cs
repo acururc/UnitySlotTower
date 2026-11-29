@@ -10,7 +10,7 @@ namespace UnitySlotTower.Battle
     /// 緑7の回復の演出（spec 005 FR-001、plan 3章）。3D のフィールドの上に置いたパーティクルを戦闘カメラで写す。
     /// 揃うと 予兆（盤面の奥の端が緑に光る）→ 光の粒が盤面の上空から降り注ぐ と進み、Core が回復を入れた瞬間
     /// （<see cref="BattleController.GreenHealed"/>）に、生きている味方ごとに光の柱と足元の光の輪が立ち、粒が上がって消える。
-    /// 揺れとヒットストップはない（FR-003）。時間は戦闘の時間（Time.deltaTime）。
+    /// 柱が立つ瞬間に赤7と同じ強さで揺れる（2026-11-29 ユーザー指示で FR-003 の「揺れなし」を変更）。ヒットストップはない。時間は Time.deltaTime。
     /// パーティクルは Setup（Build Green7 Heal Effect）が作るので Inspector で調整できる。
     /// </summary>
     public sealed class Green7HealEffect : MonoBehaviour
@@ -24,6 +24,13 @@ namespace UnitySlotTower.Battle
         [SerializeField] private SlotCabinet cabinet;
         [SerializeField] private BattleController battle;
         [SerializeField] private BattleFieldView fieldView;
+        [Tooltip("揺らすカメラ（戦闘モニター）。")]
+        [SerializeField] private Camera battleCamera;
+
+        [Header("揺れ（2026-11-29 ユーザー指示で赤7と同じ強さ）")]
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
+        [Tooltip("揺れの幅（ワールド）。")]
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
 
         [Header("パーティクル（Setup が作る）")]
         [SerializeField] private ParticleSystem warning;
@@ -107,6 +114,13 @@ namespace UnitySlotTower.Battle
 
         /// <summary>出ている光の柱の数（テスト用）。</summary>
         public int PillarCount => Count(pillars);
+
+        private BattleCameraShake _shake;
+
+        /// <summary>カメラが揺れている。</summary>
+        public bool IsShaking => _shake != null && _shake.IsShaking;
+
+        private void Awake() => _shake = battleCamera != null ? BattleCameraShake.Of(battleCamera) : null;
 
         private void OnEnable()
         {
@@ -274,6 +288,7 @@ namespace UnitySlotTower.Battle
 
             warning.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             rain.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            _shake?.Shake(shakeSeconds, shakeAmplitude);
 
             Measure(out _, out var center, out _, out var width, out var depth);
             FlashCircles(center, Mathf.Max(width, depth) * circleScale);

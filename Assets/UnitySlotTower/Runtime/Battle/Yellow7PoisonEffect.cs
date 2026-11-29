@@ -58,11 +58,15 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0)] private int splashPerSwamp = 10;
         [SerializeField, Min(0)] private int fumesPerSwamp = 2;
 
-        [Header("オーラ")]
-        [Tooltip("オーラの大きさ（ワールド、マス = 1）。")]
+        [Header("毒の印（足元の輪と頭上の印。2026-11-29 モデルに重ならないように分けた）")]
+        [Tooltip("足元の輪の大きさ（ワールド、マス = 1）。")]
         [SerializeField, Min(0f)] private float auraSize = 1.1f;
-        [Tooltip("オーラの中心の地面（敵の足元）からの高さ。")]
-        [SerializeField] private float auraHeight = 0.4f;
+        [Tooltip("足元の輪の地面からの高さ（地面にめり込まない分だけ）。")]
+        [SerializeField] private float ringLift = 0.03f;
+        [Tooltip("頭上の印の足元からの高さと大きさ（ワールド）。")]
+        [SerializeField] private float markHeight = 1.35f;
+        [SerializeField, Min(0f)] private float markSize = 0.5f;
+        [SerializeField] private Color markColor = new Color(0.75f, 1f, 0.2f, 0.95f);
         [SerializeField] private Color auraColor = new Color(0.65f, 0.2f, 0.95f, 0.55f);
         [SerializeField] private Color auraFlashColor = new Color(0.95f, 0.6f, 1f, 0.95f);
         [Tooltip("毒のダメージで点滅している秒数。")]
@@ -72,11 +76,13 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0)] private int tickBubblesPerEnemy = 3;
 
         [Header("揺れ")]
-        [SerializeField, Min(0f)] private float shakeSeconds = 0.2f;
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
         [Tooltip("揺れの幅（ワールド）。青7より弱く（spec 006 D-04）。")]
-        [SerializeField, Min(0f)] private float shakeAmplitude = 0.06f;
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
 
         private readonly ParticleSystem.Particle[] _auraParticles = new ParticleSystem.Particle[MaxAuras];
+        private readonly ParticleSystem.Particle[] _markParticles = new ParticleSystem.Particle[MaxAuras];
+        private ParticleSystem _mark;
         private readonly Vector3[] _auraPositions = new Vector3[MaxAuras];
         private readonly Vector3[] _swampPositions = new Vector3[MaxSwamps];
         private readonly ParticleSystem.Particle[] _enemySwampParticles = new ParticleSystem.Particle[MaxAuras];
@@ -119,9 +125,25 @@ namespace UnitySlotTower.Battle
 
         /// <summary>出ている粒の数（テスト用。演出が終われば 0）。</summary>
         public int ActiveParticleCount =>
-            Count(swamp) + Count(enemySwamp) + Count(bubbles) + Count(splash) + Count(ring) + Count(fumes) + Count(aura) + Count(tickBubbles);
+            Count(swamp) + Count(enemySwamp) + Count(bubbles) + Count(splash) + Count(ring) + Count(fumes) + Count(aura) + Count(_mark) + Count(tickBubbles);
 
-        private void Awake() => _shake = BattleCameraShake.Of(battleCamera);
+        private void Awake()
+        {
+            _shake = BattleCameraShake.Of(battleCamera);
+
+            // 足元の輪: Setup が作ったオーラの粒を、カメラに向けずに地面へ平らに敷く（rotation3D で寝かせる）。
+            var main = aura.main;
+            main.startRotation3D = true;
+            aura.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.World;
+
+            // 頭上の印: 同じ見た目の粒をカメラに向けて出す（実行時に複製する。シーンは変えない）。
+            _mark = Instantiate(aura, aura.transform.parent);
+            _mark.name = "Aura Mark";
+            var markMain = _mark.main;
+            markMain.startRotation3D = false;
+            _mark.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.View;
+            _mark.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
 
         private void OnEnable()
         {
@@ -343,8 +365,9 @@ namespace UnitySlotTower.Battle
             {
                 for (var k = 0; k < tickBubblesPerEnemy; k++)
                 {
-                    var offset = UnityEngine.Random.insideUnitCircle * 0.3f;
-                    Emit(tickBubbles, _auraPositions[i] + new Vector3(offset.x, 0.2f, offset.y), Vector3.up * UnityEngine.Random.Range(0.6f, 1.2f));
+                    // 頭上の印から泡が上がる（モデルに重ねない）。
+                    var offset = UnityEngine.Random.insideUnitCircle * 0.25f;
+                    Emit(tickBubbles, _markParticles[i].position + new Vector3(offset.x, 0f, offset.y), Vector3.up * UnityEngine.Random.Range(0.6f, 1.2f));
                 }
             }
         }
@@ -388,15 +411,27 @@ namespace UnitySlotTower.Battle
                     continue;
                 }
 
-                var position = fieldView.PositionToWorld(enemy.X, enemy.Y, enemy.Definition.IsAir) + Vector3.up * auraHeight;
+                // 足元の輪は地面（空の敵はその高さの真下の地面）に平らに敷き、頭上の印は体の上に浮かべる。
+                var feet = fieldView.PositionToWorld(enemy.X, enemy.Y, enemy.Definition.IsAir);
+                var ground = fieldView.PositionToWorld(enemy.X, enemy.Y, false);
                 var pulse = 1f + 0.06f * Mathf.Sin(Time.time * 6f + _auraCount * 1.3f);
+                var position = ground + Vector3.up * ringLift;
                 _auraPositions[_auraCount] = position;
                 _auraParticles[_auraCount] = new ParticleSystem.Particle
                 {
                     position = position,
                     startSize = auraSize * pulse * Mathf.Lerp(1f, flashScale, flash),
-                    rotation = _auraCount * 37f,
+                    rotation3D = new Vector3(90f, 0f, Time.time * 40f + _auraCount * 37f),
                     startColor = color,
+                    startLifetime = 100f,
+                    remainingLifetime = 100f,
+                };
+                var bob = 0.06f * Mathf.Sin(Time.time * 4f + _auraCount);
+                _markParticles[_auraCount] = new ParticleSystem.Particle
+                {
+                    position = feet + Vector3.up * (markHeight + bob),
+                    startSize = markSize * Mathf.Lerp(1f, flashScale * 1.3f, flash),
+                    startColor = Color.Lerp(markColor, auraFlashColor, flash),
                     startLifetime = 100f,
                     remainingLifetime = 100f,
                 };
@@ -409,12 +444,27 @@ namespace UnitySlotTower.Battle
             }
 
             aura.SetParticles(_auraParticles, _auraCount);
+            if (_mark != null)
+            {
+                if (!_mark.isPlaying)
+                {
+                    _mark.Play();
+                }
+
+                _mark.SetParticles(_markParticles, _auraCount);
+            }
+
             _auraShown = true;
         }
 
         private void HideAura()
         {
             aura.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (_mark != null)
+            {
+                _mark.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+
             _auraShown = false;
             _auraCount = 0;
         }

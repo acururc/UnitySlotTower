@@ -173,6 +173,9 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("cabinet").objectReferenceValue = cabinet;
             serialized.FindProperty("battle").objectReferenceValue = battle;
             serialized.FindProperty("fieldView").objectReferenceValue = fieldView;
+            // 柱が立つ瞬間の揺れ（2026-11-29、赤7と同じ強さ）。
+            serialized.FindProperty("battleCamera").objectReferenceValue =
+                new SerializedObject(fieldView).FindProperty("battleCamera").objectReferenceValue;
             serialized.FindProperty("warning").objectReferenceValue = warning;
             serialized.FindProperty("rain").objectReferenceValue = rain;
             serialized.FindProperty("flash").objectReferenceValue = flash;

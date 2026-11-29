@@ -30037,10 +30037,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.060167175
-    y: 0.465
-    width: 0.8796657
-    height: 0.396
+    x: 0.06
+    y: 0.46502635
+    width: 0.88
+    height: 0.39570203
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 34.515877
@@ -49913,8 +49913,8 @@ MonoBehaviour:
   embersPerSecond: 8
   sparksPerAttack: 12
   attackFlashSize: 1.6
-  shakeSeconds: 0.2
-  shakeAmplitude: 0.06
+  shakeSeconds: 0.4
+  shakeAmplitude: 0.25
 --- !u!4 &337526527
 Transform:
   m_ObjectHideFlags: 0
@@ -112427,14 +112427,17 @@ MonoBehaviour:
   splashPerSwamp: 10
   fumesPerSwamp: 2
   auraSize: 1.1
-  auraHeight: 0.4
+  ringLift: 0.03
+  markHeight: 1.35
+  markSize: 0.5
+  markColor: {r: 0.75, g: 1, b: 0.2, a: 0.95}
   auraColor: {r: 0.65, g: 0.2, b: 0.95, a: 0.55}
   auraFlashColor: {r: 0.95, g: 0.6, b: 1, a: 0.95}
   flashSeconds: 0.2
   flashScale: 1.35
   tickBubblesPerEnemy: 3
-  shakeSeconds: 0.2
-  shakeAmplitude: 0.06
+  shakeSeconds: 0.4
+  shakeAmplitude: 0.25
 --- !u!4 &876423027
 Transform:
   m_ObjectHideFlags: 0
@@ -118148,10 +118151,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.0001899696
-    y: 0
-    width: 0.9996201
-    height: 1
+    x: 0
+    y: 0.0003762227
+    width: 1
+    height: 0.99924755
   near clip plane: 31.582169
   far clip plane: 51.58217
   field of view: 26
@@ -121430,7 +121433,7 @@ MonoBehaviour:
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1440, y: 1920}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 1
+  m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -135761,8 +135764,8 @@ MonoBehaviour:
   sparkleSize: 0.6
   sparkleRate: 0.9
   sparkleColor: {r: 1, g: 0.92, b: 0.5, a: 0.85}
-  shakeSeconds: 0.2
-  shakeAmplitude: 0.06
+  shakeSeconds: 0.4
+  shakeAmplitude: 0.25
 --- !u!1 &1048507879
 GameObject:
   m_ObjectHideFlags: 0
@@ -149429,8 +149432,8 @@ MonoBehaviour:
   iceColor: {r: 0.65, g: 0.9, b: 1, a: 0.55}
   shardsPerIce: 8
   thawMistPerIce: 1
-  shakeSeconds: 0.25
-  shakeAmplitude: 0.1
+  shakeSeconds: 0.4
+  shakeAmplitude: 0.25
 --- !u!4 &1161097828
 Transform:
   m_ObjectHideFlags: 0
@@ -250546,6 +250549,9 @@ MonoBehaviour:
   cabinet: {fileID: 83309650}
   battle: {fileID: 1813959776}
   fieldView: {fileID: 1813959773}
+  battleCamera: {fileID: 163673590}
+  shakeSeconds: 0.4
+  shakeAmplitude: 0.25
   warning: {fileID: 349656834}
   rain: {fileID: 411420}
   flash: {fileID: 779632337}

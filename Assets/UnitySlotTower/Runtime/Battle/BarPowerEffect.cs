@@ -92,9 +92,9 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0f)] private float attackFlashSize = 1.6f;
 
         [Header("揺れ")]
-        [SerializeField, Min(0f)] private float shakeSeconds = 0.2f;
+        [SerializeField, Min(0f)] private float shakeSeconds = 0.4f;
         [Tooltip("揺れの幅（ワールド）。黄7と同じくらい（spec 007 D-04）。")]
-        [SerializeField, Min(0f)] private float shakeAmplitude = 0.06f;
+        [SerializeField, Min(0f)] private float shakeAmplitude = 0.25f;
 
         private readonly ParticleSystem.Particle[] _ringParticles = new ParticleSystem.Particle[MaxUnits];
         private readonly ParticleSystem.Particle[] _coreParticles = new ParticleSystem.Particle[MaxUnits];
