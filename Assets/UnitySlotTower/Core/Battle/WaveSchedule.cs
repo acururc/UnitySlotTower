@@ -66,6 +66,27 @@ namespace UnitySlotTower.Core.Battle
 
         public const string IntervalColumn = "interval";
 
+        /// <summary>出現のパターンの列（spec 019 FR-305）。なければ全行がパターン1。</summary>
+        public const string PatternColumn = "pattern";
+
+        /// <summary>行のパターン（列がなければ1）。</summary>
+        public static int PatternOf(CsvRow row) => row.Table.HasColumn(PatternColumn) ? row.GetInt(PatternColumn) : 1;
+
+        /// <summary><paramref name="stage"/> の出現のパターンの数（行の pattern の最大、行がなければ1）。</summary>
+        public static int PatternCount(CsvTable table, int stage)
+        {
+            var count = 1;
+            foreach (var row in table.Rows)
+            {
+                if (row.GetInt("stage") == stage)
+                {
+                    count = System.Math.Max(count, PatternOf(row));
+                }
+            }
+
+            return count;
+        }
+
         private readonly List<WaveDefinition> _waves = new List<WaveDefinition>();
         private readonly List<WaveSpawn> _spawns = new List<WaveSpawn>();
 
@@ -88,9 +109,10 @@ namespace UnitySlotTower.Core.Battle
         /// 空中フラグの食い違い・群れの数が0以下・間隔が負・ウェーブが1未満）はファイル名・行・列つきの <see cref="CsvFormatException"/>。
         /// <paramref name="stageWaves"/> があれば各ウェーブの <see cref="WaveDefinition.StartAfter"/> をそこから読み、
         /// stage_waves.csv にないウェーブの行も同じ例外にする（出現のないウェーブの stage_waves.csv の行は読み飛ばす）。なければ StartAfter は全て0。
+        /// <paramref name="pattern"/> は出現のパターン（spec 019 FR-305、<see cref="PatternColumn"/>）。列がなければ全行がパターン1。
         /// </summary>
         public static WaveSchedule Load(CsvTable table, int stage, BattleMap map, EnemyTable enemies,
-            CsvTable stageWaves = null)
+            CsvTable stageWaves = null, int pattern = 1)
         {
             var schedule = new WaveSchedule(stage);
             var hasWave = table.HasColumn(WaveColumn);
@@ -99,7 +121,7 @@ namespace UnitySlotTower.Core.Battle
             var firstRows = new Dictionary<int, CsvRow>();
             foreach (var row in table.Rows)
             {
-                if (row.GetInt("stage") != stage)
+                if (row.GetInt("stage") != stage || PatternOf(row) != pattern)
                 {
                     continue;
                 }

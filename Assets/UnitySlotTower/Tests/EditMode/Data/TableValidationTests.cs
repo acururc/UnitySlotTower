@@ -30,7 +30,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Heavy_In_Stage_1_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "1,4,70,heavy,S2,first_g2,0,1,0\n";
+            files["waves.csv"] += "1,4,70,heavy,S2,first_g2,0,1,0,1\n";
             var line = files["waves.csv"].TrimEnd('\n').Split('\n').Length;
             Assert.That(GameDataValidator.ValidateAll(files).Errors.Select(e => (e.File, e.Line, e.Column)),
                 Does.Contain(("waves.csv", line, 4)));
@@ -256,7 +256,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Wave_Spawn_Not_On_Its_Path_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "1,1,0,melee,S1,first_g2,0,3,1\n";
+            files["waves.csv"] += "1,1,0,melee,S1,first_g2,0,3,1,1\n";
             var line = files["waves.csv"].TrimEnd('\n').Split('\n').Length;
 
             var report = GameDataValidator.ValidateAll(files);
@@ -269,7 +269,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Stage_1_Enemy_Off_The_Center_Lane_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "1,4,70,melee,S1,first_g1,0,3,1\n";
+            files["waves.csv"] += "1,4,70,melee,S1,first_g1,0,3,1,1\n";
             var line = files["waves.csv"].TrimEnd('\n').Split('\n').Length;
 
             var report = GameDataValidator.ValidateAll(files);
@@ -282,7 +282,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Stage_1_Showcase_Wave_Off_The_Center_Lane_Is_Allowed()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "1,1,5,melee,S1,first_g1,0,3,1\n";
+            files["waves.csv"] += "1,1,5,melee,S1,first_g1,0,3,1,1\n";
 
             var report = GameDataValidator.ValidateAll(files);
 
@@ -294,7 +294,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Later_Stage_Enemy_Off_The_Center_Lane_Is_Allowed()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "8,1,10,melee,S1,boss_a_g1,0,3,1\n";
+            files["waves.csv"] += "8,1,10,melee,S1,boss_a_g1,0,3,1,1\n";
 
             var report = GameDataValidator.ValidateAll(files);
 
@@ -306,7 +306,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Group_Of_Zero_Is_A_Validation_Error()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "2,1,0,melee,S1,battle_a_g1,0,0,1\n";
+            files["waves.csv"] += "2,1,0,melee,S1,battle_a_g1,0,0,1,1\n";
             var line = files["waves.csv"].TrimEnd('\n').Split('\n').Length;
 
             var report = GameDataValidator.ValidateAll(files);
@@ -414,7 +414,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Wave_Of_An_Unknown_Stage_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "9,1,0,melee,S1,first_g1,0,1,0\n";
+            files["waves.csv"] += "9,1,0,melee,S1,first_g1,0,1,0,1\n";
             var line = files["waves.csv"].TrimEnd('\n').Split('\n').Length;
 
             var report = GameDataValidator.ValidateAll(files);
@@ -452,7 +452,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Boss_In_A_Stage_Without_Boss_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files["waves.csv"] += "2,5,0,mid_boss,S1,battle_a_g1,1,1,0\n";
+            files["waves.csv"] += "2,5,0,mid_boss,S1,battle_a_g1,1,1,0,1\n";
             var line = files["waves.csv"].TrimEnd('\n').Split('\n').Length;
 
             var report = GameDataValidator.ValidateAll(files);

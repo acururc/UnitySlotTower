@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Core.Data;
 using UnitySlotTower.Core.Economy;
+using UnitySlotTower.Core.Simulation;
 using UnitySlotTower.Core.Slot;
 
 namespace UnitySlotTower.Core.Run
@@ -15,7 +16,10 @@ namespace UnitySlotTower.Core.Run
     public sealed class RunState
     {
         /// <param name="slotRules">スロットの値。</param>
-        public RunState(GameConfig config, UnitUpgradeTable upgradeTable, SlotRules slotRules)
+        /// <param name="rewardTable">ステージクリアの報酬の候補（spec 019）。null なら候補なし。</param>
+        /// <param name="random">報酬の抽選と出現のパターンの選択に使う乱数（spec 019 G-06）。null なら固定のシード。</param>
+        public RunState(GameConfig config, UnitUpgradeTable upgradeTable, SlotRules slotRules,
+            RunRewardTable rewardTable = null, IRandom random = null)
         {
             SlotRules = slotRules ?? throw new ArgumentNullException(nameof(slotRules));
             Coins = new CoinWallet(config.InitialCoins);
@@ -24,6 +28,98 @@ namespace UnitySlotTower.Core.Run
             Life = config.Life;
             Upgrades = new UnitUpgrades(upgradeTable, Money);
             _firstStageFreeSummons = config.FirstStageFreeSummons;
+            RewardTable = rewardTable ?? RunRewardTable.Empty;
+            Rewards = new RunRewards(RewardTable);
+            _random = random ?? new SeededRandom(1);
+        }
+
+        private readonly IRandom _random;
+
+        // ステージごとに選んだ出現のパターン（spec 019 FR-305・FR-307）。
+        private readonly Dictionary<int, int> _patterns = new Dictionary<int, int>();
+
+        /// <summary>報酬の候補。</summary>
+        public RunRewardTable RewardTable { get; }
+
+        /// <summary>この周に取った報酬（spec 019）。</summary>
+        public RunRewards Rewards { get; }
+
+        /// <summary>
+        /// 上限に達したものを除いた候補から、互いに違う報酬を最大 <paramref name="count"/> 個、乱数で選ぶ（spec 019 FR-302）。
+        /// </summary>
+        public IReadOnlyList<RunReward> DrawRewards(int count)
+        {
+            var candidates = new List<RunReward>();
+            foreach (var reward in RewardTable.All)
+            {
+                if (CanTake(reward))
+                {
+                    candidates.Add(reward);
+                }
+            }
+
+            var picked = new List<RunReward>(Math.Min(count, candidates.Count));
+            while (picked.Count < count && candidates.Count > 0)
+            {
+                var index = _random.NextInt(0, candidates.Count);
+                picked.Add(candidates[index]);
+                candidates.RemoveAt(index);
+            }
+
+            return picked;
+        }
+
+        /// <summary>いま取れる報酬か（回数の上限、強化は最大段）。</summary>
+        public bool CanTake(RunReward reward) =>
+            !Rewards.IsAtMax(reward) && (reward.Kind != RunRewardKind.Upgrade || Upgrades.NextCost(reward.Target) != null);
+
+        /// <summary>報酬を取る（spec 019 FR-303）。取れない報酬なら例外。</summary>
+        public void ApplyReward(RunReward reward)
+        {
+            if (reward == null)
+            {
+                throw new ArgumentNullException(nameof(reward));
+            }
+
+            if (!CanTake(reward))
+            {
+                throw new InvalidOperationException($"報酬 '{reward.Id}' は取れない");
+            }
+
+            switch (reward.Kind)
+            {
+                case RunRewardKind.Upgrade:
+                    Upgrades.GrantLevel(reward.Target);
+                    break;
+                case RunRewardKind.Coins:
+                    Coins.Add((int)Math.Round(reward.Amount));
+                    break;
+                case RunRewardKind.Money:
+                    Money.Add((int)Math.Round(reward.Amount));
+                    break;
+            }
+
+            Rewards.Take(reward);
+        }
+
+        /// <summary>
+        /// いまのステージの出現のパターン（1 から <paramref name="patternCount"/>）。ステージごとに最初の1回だけ乱数で選び、
+        /// やり直しでも同じパターンを返す（spec 019 FR-305・FR-307）。
+        /// </summary>
+        public int ChoosePattern(int patternCount)
+        {
+            if (patternCount < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(patternCount), patternCount, "パターンが1未満");
+            }
+
+            if (!_patterns.TryGetValue(StageIndex, out var pattern) || pattern > patternCount)
+            {
+                pattern = patternCount == 1 ? 1 : _random.NextInt(1, patternCount + 1);
+                _patterns[StageIndex] = pattern;
+            }
+
+            return pattern;
         }
 
         /// <summary>スロットに賭けるコイン。</summary>
@@ -59,20 +155,26 @@ namespace UnitySlotTower.Core.Run
             public readonly int Money;
             public readonly int Coins;
             public readonly IReadOnlyDictionary<string, int> Upgrades;
+            public readonly IReadOnlyDictionary<string, int> Rewards;
 
-            public StageStart(int life, int money, int coins, IReadOnlyDictionary<string, int> upgrades)
+            public StageStart(int life, int money, int coins, IReadOnlyDictionary<string, int> upgrades,
+                IReadOnlyDictionary<string, int> rewards)
             {
                 Life = life;
                 Money = money;
                 Coins = coins;
                 Upgrades = upgrades;
+                Rewards = rewards;
             }
         }
 
-        /// <summary>いまのライフ・所持金・コイン・強化を、このステージの開始時の値として記録する（spec 010 FR-201）。</summary>
+        /// <summary>
+        /// いまのライフ・所持金・コイン・強化・報酬（spec 019 FR-307）を、このステージの開始時の値として記録する（spec 010 FR-201）。
+        /// 出現のパターンはステージごとに <see cref="ChoosePattern"/> が覚えている。
+        /// </summary>
         public void RecordStageStart()
         {
-            _stageStart = new StageStart(Life, Money.Coins, Coins.Coins, Upgrades.Snapshot());
+            _stageStart = new StageStart(Life, Money.Coins, Coins.Coins, Upgrades.Snapshot(), Rewards.Snapshot());
         }
 
         /// <summary>
@@ -91,6 +193,7 @@ namespace UnitySlotTower.Core.Run
             Money.Reset(start.Money);
             Coins.Reset(start.Coins);
             Upgrades.Restore(start.Upgrades);
+            Rewards.Restore(start.Rewards);
         }
 
         /// <summary>スロットの値。戦闘マスごとの <see cref="SlotEffects"/> もこれで作る。</summary>

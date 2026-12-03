@@ -64,6 +64,18 @@ namespace UnitySlotTower.Core.Battle
             }
         }
 
+        /// <summary>お金を払わずに1段上げる（spec 019 の報酬）。最大段なら何も変えず false。</summary>
+        public bool GrantLevel(string unitId)
+        {
+            if (NextCost(unitId) == null)
+            {
+                return false;
+            }
+
+            _levels[unitId] = Level(unitId) + 1;
+            return true;
+        }
+
         /// <summary>拒否したときは何も変えない（コイン・段階）。</summary>
         public UpgradeResult TryUpgrade(string unitId)
         {

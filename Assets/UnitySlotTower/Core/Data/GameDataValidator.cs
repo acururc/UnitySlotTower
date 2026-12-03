@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Core.Run;
@@ -134,7 +135,8 @@ namespace UnitySlotTower.Core.Data
                 ColumnRule.Id("path_id"),
                 ColumnRule.Bool("is_boss"),
                 ColumnRule.Int(WaveSchedule.CountColumn, 1, 50),
-                ColumnRule.Float(WaveSchedule.IntervalColumn, 0, 60)),
+                ColumnRule.Float(WaveSchedule.IntervalColumn, 0, 60),
+                ColumnRule.Int(WaveSchedule.PatternColumn, 1, 9)),
             new TableSchema(SlotPatterns.FileName, new[] { "outcome" },
                 ColumnRule.Enum("outcome", OutcomeIds),
                 ColumnRule.Int("count", 0, SlotPatterns.PatternCount)),
@@ -145,6 +147,11 @@ namespace UnitySlotTower.Core.Data
             new TableSchema(UiTexts.FileName, new[] { "id" },
                 ColumnRule.Id("id"),
                 ColumnRule.Text("ja")),
+            new TableSchema(RunRewardTable.FileName, new[] { "id" },
+                ColumnRule.Id("id"),
+                ColumnRule.Enum("kind", RunRewardTable.KindIds),
+                ColumnRule.Float("amount", 0, 100000),
+                ColumnRule.Int("max", 0, 9)),
         };
 
         /// <summary>マップの大きさの範囲（D-71、plan 16.6）。</summary>
@@ -209,7 +216,21 @@ namespace UnitySlotTower.Core.Data
             ValidateSlotPatterns(tables[SlotPatterns.FileName], report);
             ValidateSlotReels(tables[SlotReels.FileName], report);
             ValidateUiTexts(tables[UiTexts.FileName], report);
+            ValidateRunRewards(tables[RunRewardTable.FileName], tables["units.csv"], report);
             return report;
+        }
+
+        /// <summary>報酬の候補の中身（図柄・職・量・上限）を読み込みと同じ規則で確かめる（spec 019）。</summary>
+        private static void ValidateRunRewards(CsvTable rewards, CsvTable units, ValidationReport report)
+        {
+            try
+            {
+                RunRewardTable.Load(rewards, UnitTable.Load(units));
+            }
+            catch (CsvFormatException ex)
+            {
+                report.Add(ex.Error);
+            }
         }
 
         /// <summary>文字あり版の文言が空でないことを確かめる（plan 16.9）。</summary>
@@ -413,45 +434,118 @@ namespace UnitySlotTower.Core.Data
                     continue; // マップの検証で報告済み。
                 }
 
-                WaveSchedule schedule;
-                try
+                // 出現のパターンごとに同じ検証をする（spec 019 FR-305・FR-306）。チュートリアルのステージ1は1パターン（G-05）。
+                var patternCount = WaveSchedule.PatternCount(waves, stage.Number);
+                if (stage.Number == 1 && patternCount > 1)
                 {
-                    schedule = WaveSchedule.Load(waves, stage.Number, map, enemies, stageWaves);
-                }
-                catch (CsvFormatException ex)
-                {
-                    report.Add(ex.Error);
-                    continue;
+                    report.Add(stageRow.Error("stage", "ステージ1の出現は1パターンだけ（spec 019 G-05）").Error);
                 }
 
-                if (schedule.Waves.Count == 0)
+                var schedules = new List<WaveSchedule>();
+                for (var pattern = 1; pattern <= patternCount; pattern++)
                 {
-                    report.Add(stageRow.Error("stage", $"ステージ {stage.Number} の敵が {waves.FileName} にない").Error);
-                    continue;
-                }
-
-                try
-                {
-                    ValidateWaveTiming(stage, schedule, stageWaves, report);
-                    ValidateEmptyWaves(stage, schedule, stageWaves, report);
-                    ValidateStageBoss(stage, schedule, waves, report);
-                    if (stage.Number == 1)
+                    var schedule = ValidateStagePattern(stage, stageRow, pattern, waves, stageWaves, enemies, map, report);
+                    if (schedule != null)
                     {
-                        ValidateCenterLane(waves, stage.Number, map, schedule, report);
-                        foreach (var row in waves.Rows)
+                        schedules.Add(schedule);
+                    }
+                }
+
+                if (schedules.Count == patternCount)
+                {
+                    ValidatePatternBalance(stage, stageRow, schedules, report);
+                }
+            }
+        }
+
+        /// <summary>パターン間の敵の強さの差の上限（spec 019 FR-306）。</summary>
+        public const double PatternBalanceTolerance = 0.15;
+
+        /// <summary>
+        /// 同じステージのパターンの間で、敵の HP×数の合計と、本拠地に与えうるダメージ（life_damage×数）の合計の差が
+        /// <see cref="PatternBalanceTolerance"/> 以内（spec 019 FR-306。差は最大に対する割合）。
+        /// </summary>
+        private static void ValidatePatternBalance(StageDefinition stage, CsvRow stageRow, List<WaveSchedule> schedules,
+            ValidationReport report)
+        {
+            if (schedules.Count < 2)
+            {
+                return;
+            }
+
+            double minHp = double.MaxValue, maxHp = 0, minLife = double.MaxValue, maxLife = 0;
+            foreach (var schedule in schedules)
+            {
+                double hp = 0, life = 0;
+                foreach (var spawn in schedule.Spawns)
+                {
+                    hp += spawn.Enemy.MaxHp;
+                    life += spawn.Enemy.LifeDamage;
+                }
+
+                minHp = Math.Min(minHp, hp);
+                maxHp = Math.Max(maxHp, hp);
+                minLife = Math.Min(minLife, life);
+                maxLife = Math.Max(maxLife, life);
+            }
+
+            if (maxHp > 0 && (maxHp - minHp) / maxHp > PatternBalanceTolerance)
+            {
+                report.Add(stageRow.Error("stage",
+                    $"ステージ {stage.Number} のパターンの敵の HP の合計の差が大きい（{minHp}〜{maxHp}）").Error);
+            }
+
+            if (maxLife > 0 && (maxLife - minLife) / maxLife > PatternBalanceTolerance)
+            {
+                report.Add(stageRow.Error("stage",
+                    $"ステージ {stage.Number} のパターンの本拠地へのダメージの合計の差が大きい（{minLife}〜{maxLife}）").Error);
+            }
+        }
+
+        private static WaveSchedule ValidateStagePattern(StageDefinition stage, CsvRow stageRow, int pattern, CsvTable waves,
+            CsvTable stageWaves, EnemyTable enemies, BattleMap map, ValidationReport report)
+        {
+            WaveSchedule schedule;
+            try
+            {
+                schedule = WaveSchedule.Load(waves, stage.Number, map, enemies, stageWaves, pattern);
+            }
+            catch (CsvFormatException ex)
+            {
+                report.Add(ex.Error);
+                return null;
+            }
+
+            if (schedule.Waves.Count == 0)
+            {
+                report.Add(stageRow.Error("stage",
+                    $"ステージ {stage.Number} のパターン {pattern} の敵が {waves.FileName} にない").Error);
+                return null;
+            }
+
+            try
+            {
+                ValidateWaveTiming(stage, schedule, stageWaves, report);
+                ValidateEmptyWaves(stage, schedule, stageWaves, report);
+                ValidateStageBoss(stage, schedule, waves, pattern, report);
+                if (stage.Number == 1)
+                {
+                    ValidateCenterLane(waves, stage.Number, map, schedule, report);
+                    foreach (var row in waves.Rows)
+                    {
+                        if (row.GetInt("stage") == stage.Number && row.Get("enemy_id") == "heavy")
                         {
-                            if (row.GetInt("stage") == stage.Number && row.Get("enemy_id") == "heavy")
-                            {
-                                report.Add(row.Error("enemy_id", "ステージ1には重装を出せない（FR-075）").Error);
-                            }
+                            report.Add(row.Error("enemy_id", "ステージ1には重装を出せない（FR-075）").Error);
                         }
                     }
                 }
-                catch (CsvFormatException ex)
-                {
-                    report.Add(ex.Error); // 型の誤りは列の検証でも報告される。ここでは残りのステージの検証を続ける。
-                }
             }
+            catch (CsvFormatException ex)
+            {
+                report.Add(ex.Error); // 型の誤りは列の検証でも報告される。ここでは残りのステージの検証を続ける。
+            }
+
+            return schedule;
         }
 
         /// <summary>ステージ番号は1から連番（全ステージを順に進む、FR-101）。</summary>
@@ -543,14 +637,14 @@ namespace UnitySlotTower.Core.Data
         }
 
         /// <summary>ボス（is_boss）は boss 列の敵が、そのステージの最後のウェーブにだけ出る。boss 列のステージには必ず出る（FR-104）。</summary>
-        private static void ValidateStageBoss(StageDefinition stage, WaveSchedule schedule, CsvTable waves,
+        private static void ValidateStageBoss(StageDefinition stage, WaveSchedule schedule, CsvTable waves, int pattern,
             ValidationReport report)
         {
             var lastWave = schedule.Waves[schedule.Waves.Count - 1].Number;
             var found = false;
             foreach (var row in waves.Rows)
             {
-                if (row.GetInt("stage") != stage.Number || !row.GetBool("is_boss"))
+                if (row.GetInt("stage") != stage.Number || WaveSchedule.PatternOf(row) != pattern || !row.GetBool("is_boss"))
                 {
                     continue;
                 }

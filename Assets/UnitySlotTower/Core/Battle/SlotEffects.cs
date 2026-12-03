@@ -31,10 +31,19 @@ namespace UnitySlotTower.Core.Battle
         // 上限との比較で浮動小数の誤差を吸収する幅。
         private const double CapEpsilon = 1e-9;
 
-        public SlotEffects(SlotRules rules)
+        // 図柄ごとの主な数字の倍率（spec 019 の報酬、SlotSymbol の並び）。
+        private readonly double[] _symbolRates = new double[SlotSymbols.Count];
+
+        /// <param name="symbolRate">図柄ごとの主な数字の倍率（spec 019 FR-303）。null なら全て1。遅延・演出の秒数には掛けない。</param>
+        public SlotEffects(SlotRules rules, Func<SlotSymbol, double> symbolRate = null)
         {
             _rules = rules ?? throw new ArgumentNullException(nameof(rules));
-            _baseStopSteps = StepsOf(rules.BlueStopSeconds);
+            for (var i = 0; i < _symbolRates.Length; i++)
+            {
+                _symbolRates[i] = symbolRate?.Invoke((SlotSymbol)i) ?? 1d;
+            }
+
+            _baseStopSteps = StepsOf(rules.BlueStopSeconds * SymbolRate(SlotSymbol.Blue7));
             StopSteps = _baseStopSteps;
             PoisonSteps = StepsOf(rules.YellowPoisonSeconds);
             _baseAttackSteps = StepsOf(rules.BarSeconds);
@@ -125,16 +134,22 @@ namespace UnitySlotTower.Core.Battle
         public double AttackRate => IsAttackUp ? BarAttackRate : 1;
 
         /// <summary>バーの攻撃力の倍率。</summary>
-        public double BarAttackRate => Tidy(1 + _rules.BarAttackStep);
+        public double BarAttackRate => Tidy(1 + _rules.BarAttackStep * SymbolRate(SlotSymbol.Bar));
 
         /// <summary>緑7の回復の率（最大 HP に掛ける、一重のとき）。</summary>
-        public double GreenHealRate => _rules.GreenHealRate;
+        public double GreenHealRate => _rules.GreenHealRate * SymbolRate(SlotSymbol.Green7);
 
         /// <summary>毒のダメージの率（最大 HP に掛ける）。今の毒の倍率込み。</summary>
-        public double PoisonHpRate => _rules.YellowHpRate * _poisonRate;
+        public double PoisonHpRate => _rules.YellowHpRate * SymbolRate(SlotSymbol.Yellow7) * _poisonRate;
 
         /// <summary>赤7のダメージの率（最大 HP に掛ける）。</summary>
-        public double RedHpRate(double rate) => _rules.RedHpRate * rate;
+        public double RedHpRate(double rate) => _rules.RedHpRate * SymbolRate(SlotSymbol.Red7) * rate;
+
+        /// <summary>報酬による図柄の主な数字の倍率（spec 019）。</summary>
+        public double SymbolRate(SlotSymbol symbol) => _symbolRates[(int)symbol];
+
+        // コイン図柄1段あたりの所持金の倍率の上乗せ（報酬込み）。
+        private double CoinStep => _rules.CoinStep * SymbolRate(SlotSymbol.Coin);
 
         /// <summary>
         /// 最大 HP の割合のダメージ（spec 011 FR-021）: max(1, round(最大HP × 率 × (ボスなら boss_damage_rate)))。防御は無視する。
@@ -146,7 +161,7 @@ namespace UnitySlotTower.Core.Battle
         }
 
         /// <summary>所持金のドロップの倍率: min(1 + coin_step × 段数, coin_cap)。</summary>
-        public double MoneyRate => Tidy(Math.Min(1 + _rules.CoinStep * Coins, _rules.CoinCap));
+        public double MoneyRate => Tidy(Math.Min(1 + CoinStep * Coins, _rules.CoinCap));
 
         public void AddCoin(double rate = 1) => Coins = Tidy(Coins + rate);
 
@@ -320,7 +335,7 @@ namespace UnitySlotTower.Core.Battle
                     return IsAttackUp || IsAttackPending;
                 case SlotSymbol.Coin:
                     // 待っている分も数える（spec 009 FR-004）。
-                    return Math.Min(1 + _rules.CoinStep * (Coins + PendingCoins), _rules.CoinCap) >= _rules.CoinCap - CapEpsilon;
+                    return Math.Min(1 + CoinStep * (Coins + PendingCoins), _rules.CoinCap) >= _rules.CoinCap - CapEpsilon;
                 default:
                     return false;
             }

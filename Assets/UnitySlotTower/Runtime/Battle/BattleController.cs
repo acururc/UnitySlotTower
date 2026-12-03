@@ -28,6 +28,8 @@ namespace UnitySlotTower.Battle
         [SerializeField] private TextAsset wavesTable;
         [SerializeField] private TextAsset stagesTable;
         [SerializeField] private TextAsset stageWavesTable;
+        [Tooltip("ステージクリアの報酬の候補（spec 019、run_rewards.csv）。")]
+        [SerializeField] private TextAsset runRewardsTable;
 
         [SerializeField] private BattleFieldView fieldView;
         [Tooltip("揃った図柄を受け取るスロット筐体。")]
@@ -101,6 +103,9 @@ namespace UnitySlotTower.Battle
         /// <summary><see cref="Initialize"/> で読んだ強化表（RunState を作るのに使う）。</summary>
         public UnitUpgradeTable UpgradeTable { get; private set; }
 
+        /// <summary><see cref="Initialize"/> で読んだ報酬の候補（spec 019、RunState を作るのに使う）。</summary>
+        public RunRewardTable RewardTable { get; private set; }
+
         public UnitTable Units { get; private set; }
 
         /// <summary>味方の攻撃範囲（一時停止中の説明の範囲図にも使う: T404）。</summary>
@@ -162,6 +167,7 @@ namespace UnitySlotTower.Battle
             _waves = Parse(WaveSchedule.FileName, wavesTable);
             _stages = StageTable.Load(Parse(StageTable.FileName, stagesTable));
             _stageWaves = Parse(WaveSchedule.StageWavesFileName, stageWavesTable);
+            RewardTable = RunRewardTable.Load(Parse(RunRewardTable.FileName, runRewardsTable), Units);
             _random = new SeededRandom((ulong)DateTime.UtcNow.Ticks);
             _clock = new SimulationClock { IsPaused = IsPaused };
             slotCabinet.Aligned += OnSlotAligned;
@@ -317,7 +323,9 @@ namespace UnitySlotTower.Battle
             var stage = _stages.Get(state.StageIndex);
             var isFinal = stage.Number == _stages.Count;
             var map = fieldView.LoadMap(stage.MapId);
-            var schedule = WaveSchedule.Load(_waves, stage.Number, map, _enemies, _stageWaves);
+            // 出現のパターンはステージごとに1回だけ選び、やり直しでも同じ（spec 019 FR-305・FR-307）。
+            var pattern = state.ChoosePattern(WaveSchedule.PatternCount(_waves, stage.Number));
+            var schedule = WaveSchedule.Load(_waves, stage.Number, map, _enemies, _stageWaves, pattern);
             if (Field != null)
             {
                 Field.BaseReached -= OnBaseReached;

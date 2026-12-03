@@ -171,7 +171,8 @@ namespace UnitySlotTower.Battle
 
             // 無料の1回があれば待ち時間中でも出せる（FR-108）。
             var remaining = free ? 0d : summoner.CooldownRemaining(unit.Id);
-            cooldownGauge.fillAmount = unit.Cooldown > 0d ? (float)(remaining / unit.Cooldown) : 0f;
+            var cooldown = summoner.CooldownSeconds(unit.Id);
+            cooldownGauge.fillAmount = cooldown > 0d ? (float)(remaining / cooldown) : 0f;
             var seconds = remaining > 0d ? (int)System.Math.Ceiling(remaining) : 0;
             if (seconds != _shownSeconds)
             {

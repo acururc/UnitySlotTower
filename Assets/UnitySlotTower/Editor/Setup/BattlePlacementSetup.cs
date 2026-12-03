@@ -57,6 +57,7 @@ namespace UnitySlotTower.Editor.Setup
             Assign(battle, "wavesTable", Table(WaveSchedule.FileName));
             Assign(battle, "stagesTable", Table(StageTable.FileName));
             Assign(battle, "stageWavesTable", Table(WaveSchedule.StageWavesFileName));
+            Assign(battle, "runRewardsTable", Table(RunRewardTable.FileName));
             Assign(battle, "fieldView", field);
             Assign(battle, "slotCabinet", Object.FindAnyObjectByType<SlotCabinet>(FindObjectsInactive.Include));
 
@@ -106,6 +107,7 @@ namespace UnitySlotTower.Editor.Setup
 
             Assign(battle, "stagesTable", Table(StageTable.FileName));
             Assign(battle, "stageWavesTable", Table(WaveSchedule.StageWavesFileName));
+            Assign(battle, "runRewardsTable", Table(RunRewardTable.FileName));
             EditorSceneManager.MarkSceneDirty(battle.gameObject.scene);
             EditorSceneManager.SaveScene(battle.gameObject.scene);
             Debug.Log("[SlotTower Setup] 戦闘の進行に出現表・スキル表・ステージ表を設定した。");

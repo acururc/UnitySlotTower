@@ -56,6 +56,12 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>true を返す間は召喚させない（<see cref="SummonResult.Locked"/>、spec 015 FR-006 の見せ場）。</summary>
         public Func<bool> Lock { get; set; }
 
+        /// <summary>職ごとの召喚の待ち時間の倍率（spec 019 の報酬）。null なら1。</summary>
+        public Func<string, double> CooldownRate { get; set; }
+
+        /// <summary>召喚したあとの待ち時間（秒、報酬の倍率込み）。表示のゲージの分母。</summary>
+        public double CooldownSeconds(string unitId) => _units.Get(unitId).Cooldown * (CooldownRate?.Invoke(unitId) ?? 1d);
+
         /// <summary>フィールド上の味方の総数。</summary>
         public int DeployedCount { get; private set; }
 
@@ -108,7 +114,7 @@ namespace UnitySlotTower.Core.Battle
             else
             {
                 _wallet.TrySpend(unit.Cost);
-                _cooldownSteps[_indices[unitId]] = (int)Math.Round(unit.Cooldown * SimulationClock.StepsPerSecond);
+                _cooldownSteps[_indices[unitId]] = (int)Math.Round(CooldownSeconds(unitId) * SimulationClock.StepsPerSecond);
             }
 
             DeployedCount++;

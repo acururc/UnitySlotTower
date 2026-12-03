@@ -48,7 +48,8 @@ namespace UnitySlotTower.Core.Battle
             _introStepsLeft = _introSteps;
             Phase = _introSteps > 0 ? WavePhase.Intro : WavePhase.Fighting;
             _fieldLife = state.Life;
-            Field = new Battlefield(waves, ranges, _fieldLife, random, new SlotEffects(state.SlotRules))
+            Field = new Battlefield(waves, ranges, _fieldLife, random,
+                new SlotEffects(state.SlotRules, state.Rewards.SymbolRate))
             {
                 EnemyHpRate = stage.EnemyHpRate,
             };
@@ -57,6 +58,8 @@ namespace UnitySlotTower.Core.Battle
             {
                 // ステージ1の見せ場が終わるまでキャラを置けない（spec 015 FR-006）。
                 Lock = () => Field.IsShowcasePending,
+                // 報酬の待ち時間短縮（spec 019 FR-303）。
+                CooldownRate = state.Rewards.CooldownRate,
             };
             Deployment = new UnitDeployment(Map, units, ranges, Summoner, Field, Upgrades);
         }

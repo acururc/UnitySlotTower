@@ -1,0 +1,17 @@
+id,kind,target,amount,max
+red_up,symbol,red7,0.25,2
+blue_up,symbol,blue7,0.25,2
+green_up,symbol,green7,0.25,2
+yellow_up,symbol,yellow7,0.25,2
+bar_up,symbol,bar,0.25,2
+coin_up,symbol,coin,0.25,2
+tank_free,upgrade,tank,1,0
+sword_free,upgrade,sword,1,0
+archer_free,upgrade,archer,1,0
+buffer_free,upgrade,buffer,1,0
+tank_fast,cooldown,tank,0.2,2
+sword_fast,cooldown,sword,0.2,2
+archer_fast,cooldown,archer,0.2,2
+buffer_fast,cooldown,buffer,0.2,2
+coins,coins,,3,0
+money,money,,400,0

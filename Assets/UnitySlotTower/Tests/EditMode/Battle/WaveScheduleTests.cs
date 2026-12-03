@@ -104,7 +104,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         {
             var header = TablePaths.ReadAll()[WaveSchedule.FileName].Split('\n')[0].Trim();
 
-            Assert.That(header, Is.EqualTo("stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval"));
+            Assert.That(header, Is.EqualTo("stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern"));
         }
 
         [Test]
