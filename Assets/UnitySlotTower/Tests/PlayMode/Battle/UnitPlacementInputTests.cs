@@ -356,6 +356,38 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
+        [Description("2026-12-03 案 A: 札の強化ボタンはお金が足りれば Ready（金色・矢印が揺れる）、足りなければ Short（値段が出たまま）、最大で Max（星、値段を消す）")]
+        public IEnumerator Upgrade_Button_Shows_Ready_Short_And_Max()
+        {
+            var icon = GameObject.Find("Upgrade Icon 2").GetComponent<UnitUpgradeIcon>();
+            var cost = GameObject.Find("Upgrade Icon 2").transform.Find("Cost").gameObject;
+            var star = GameObject.Find("Upgrade Icon 2").transform.Find("Max Star").gameObject;
+            var wallet = _battle.Wallet;
+
+            wallet.TrySpend(wallet.Coins);
+            yield return null;
+            var poor = (icon.Shown, cost.activeSelf, star.activeSelf);
+
+            wallet.Add(_battle.Upgrades.NextCost("sword").Value);
+            yield return null;
+            var ready = (icon.Shown, cost.activeSelf, star.activeSelf);
+
+            for (var i = 0; i < 10 && _battle.Upgrades.NextCost("sword").HasValue; i++)
+            {
+                wallet.Add(_battle.Upgrades.NextCost("sword").Value);
+                _battle.Upgrades.TryUpgrade("sword");
+            }
+
+            yield return null;
+            var max = (icon.Shown, cost.activeSelf, star.activeSelf);
+
+            Assert.That((poor, ready, max), Is.EqualTo((
+                (UnitUpgradeIcon.Look.Short, true, false),
+                (UnitUpgradeIcon.Look.Ready, true, false),
+                (UnitUpgradeIcon.Look.Max, false, true))));
+        }
+
+        [UnityTest]
         public IEnumerator Bar_Shows_Cost_Life_Coins_And_Upgrade_Cost_As_Numbers()
         {
             yield return null;
@@ -370,13 +402,12 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("AC-053: 札と詳細の板にブロック数（止めない職は ×）が出る。向き選びの間はブロック数の印を出さない（2026-11-27）。スキルのゲージと絵はない（AC-112）")]
-        public IEnumerator Block_Count_Shows_On_Cards_And_Detail()
+        [Description("AC-053: 詳細の板にブロック数が出る（札からは 2026-12-03 に外した）。向き選びの間はブロック数の印を出さない（2026-11-27）。スキルのゲージと絵はない（AC-112）")]
+        public IEnumerator Block_Count_Shows_In_Detail_Not_On_Cards()
         {
             var tankBlock = _battle.Units.Get("tank").Block.ToString();
-            Assert.That((Text(GameObject.Find("Card Frame 1").transform, "Block/Value"),
-                    Text(GameObject.Find("Card Frame 3").transform, "Block/Value")),
-                Is.EqualTo((tankBlock, "×")), "札のブロック数（弓は止めないので ×）");
+            Assert.That((GameObject.Find("Card Frame 1").transform.Find("Block"), GameObject.Find("Card Frame 3").transform.Find("Block")),
+                Is.EqualTo(((Transform)null, (Transform)null)), "札にブロック数が残っている");
             Assert.That(GameObject.Find("Skill Gauge 1"), Is.Null, "スキルゲージが残っている");
             Assert.That(GameObject.Find("Placement Block"), Is.Null, "向き選びのブロック数の印が残っている");
 

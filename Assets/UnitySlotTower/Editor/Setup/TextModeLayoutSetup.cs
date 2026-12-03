@@ -188,24 +188,7 @@ namespace UnitySlotTower.Editor.Setup
                 Debug.LogWarning($"[SlotTower Setup] Card Frame {slot + 1}/State Strip が見つからない。");
             }
 
-            var upgrade = Child(bar, $"Upgrade Icon {slot + 1}");
-            SetRect(upgrade, new Vector2((left + 158f) / width, iconBottom / barHeight), new Vector2((left + 330f) / width, 152f / barHeight)); // T614 で右へ広げた（旧 304、中身が 0.88 倍）
-            // T384: 左に「強化」とその下に段階の点、右の上に矢印、右の下に値段（重ならないように）。
-            // 上の段に「強化」と値段を横に並べ、下の段に矢印と段階の点（上下に積むと重なる: T384）。
-            // T614: 外枠で中身が縮んだので強化の板を右へ広げ、「強化」（字は 36 のまま）と値段を分け直す（狭いと2行に折り返す）。
-            SetLabel(Child(upgrade, "Text Label bar_upgrade"), new Vector2(0f, 0.36f), new Vector2(0.6f, 1f), Vector2.zero, Vector2.zero,
-                ButtonFont);
-            SetRect(Child(upgrade, "Cost"), new Vector2(0.61f, 0.36f), new Vector2(1f, 1f));
-            SetRect(Child(upgrade, "Arrow"), new Vector2(0.04f, 0.02f), new Vector2(0.14f, 0.32f));
-            for (var level = 0; level < 5; level++)
-            {
-                var x = 0.2f + level * 0.16f;
-                SetRect(Child(upgrade, $"Level {level + 1}"), new Vector2(x, 0.06f), new Vector2(x + 0.12f, 0.26f));
-            }
-
-            var card = Child(bar, $"Card Frame {slot + 1}");
-            // 札の枠は 220 px（操作バーの 10〜230 px）。
-            SetRect(Child(card, "Block"), new Vector2(158f / 347f, (160f - 10f) / 220f), new Vector2(262f / 347f, (218f - 10f) / 220f));
+            // 強化ボタン（右の列）の両方の版の配置は CardUpgradeButtonSetup が置く（2026-12-03、札のブロック数はなくした）。
         }
 
         // 帯（T383、Top Band の子）: ライフ・残りの敵・所持金（左）、倍率（中、BuildRates）、撤退・倍速・一時停止（右）。名前は数字の上。

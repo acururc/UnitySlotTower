@@ -198,7 +198,6 @@ namespace UnitySlotTower.Editor.Setup
         {
             var left = CardLeft + slot * CardStep;
             var icon = bar.Find($"Unit Icon {slot + 1}") as RectTransform;
-            var upgrade = bar.Find($"Upgrade Icon {slot + 1}") as RectTransform;
             if (icon == null)
             {
                 Debug.LogWarning($"[SlotTower Setup] Unit Icon {slot + 1} がない。");
@@ -300,81 +299,18 @@ namespace UnitySlotTower.Editor.Setup
             Px(strip, 12f, 20f, 184f, 28f);
             strip.GetComponent<Image>().color = UiStyle.PanelBorder;
 
-            // ブロック数: 盾＋数字（アイコンの右上）。
-            var block = card.Find("Block") as RectTransform;
-            TMP_Text blockText;
-            if (block == null)
+            // ブロック数は札から外した。右の列の強化ボタンは CardUpgradeButtonSetup が置く（2026-12-03、この Setup の後に実行する）。
+            var oldBlock = card.Find("Block");
+            if (oldBlock != null)
             {
-                block = CreateRect("Block", card);
-                var shield = CreateRect("Shield", block).gameObject.AddComponent<UiPanel>();
-                shield.raycastTarget = false;
-                var valueObject = CreateRect("Value", block).gameObject;
-                valueObject.AddComponent<CanvasRenderer>();
-                var number = valueObject.AddComponent<TextMeshProUGUI>();
-                number.raycastTarget = false;
-                number.text = "1";
-            }
-
-            Anchor(block, Vector2.zero, Vector2.zero);
-            Px(block, 192f, 160f, 296f, 218f);
-            // ブロック数の絵は説明画面と同じ「壁と、それに当たる赤い三角（敵）」。
-            var shieldRect = (RectTransform)block.Find("Shield");
-            Anchor(shieldRect, new Vector2(0.02f, 0.05f), new Vector2(0.14f, 0.95f));
-            var shieldPanel = shieldRect.GetComponent<UiPanel>();
-            shieldPanel.color = new Color(0.62f, 0.66f, 0.72f);
-            shieldPanel.SetBorder(new Color(0f, 0f, 0f, 0f));
-            var enemy = block.Find("Enemy") as RectTransform;
-            if (enemy == null)
-            {
-                enemy = CreateRect("Enemy", block);
-                enemy.gameObject.AddComponent<CanvasRenderer>();
-                var triangle = enemy.gameObject.AddComponent<TriangleGraphic>();
-                triangle.color = UiStyle.Danger;
-                triangle.raycastTarget = false;
-            }
-
-            Anchor(enemy, new Vector2(0.16f, 0.2f), new Vector2(0.42f, 0.8f));
-            enemy.localEulerAngles = new Vector3(0f, 0f, 180f);
-            blockText = block.Find("Value").GetComponent<TMP_Text>();
-            Anchor((RectTransform)blockText.transform, new Vector2(0.48f, 0f), Vector2.one);
-            Number(blockText, 46f, TextAlignmentOptions.Left);
-
-            if (upgrade != null)
-            {
-                Px(upgrade, left + 192f, 36f, left + 300f, 150f);
-                // T384: 矢印（上向き）と値段が重ならないように、上の段に矢印と値段、下の段に強化段階の点。
-                var arrow = upgrade.Find("Arrow") as RectTransform;
-                if (arrow != null)
-                {
-                    arrow.anchorMin = arrow.anchorMax = new Vector2(0.17f, 0.66f);
-                    arrow.pivot = new Vector2(0.5f, 0.5f);
-                    arrow.sizeDelta = new Vector2(30f, 28f);
-                    arrow.anchoredPosition = Vector2.zero;
-                }
-
-                var upgradeCost = upgrade.Find("Cost") as RectTransform;
-                if (upgradeCost != null)
-                {
-                    Anchor(upgradeCost, new Vector2(0.33f, 0.4f), new Vector2(0.98f, 0.94f));
-                    Number(upgradeCost.GetComponent<TMP_Text>(), 34f, TextAlignmentOptions.Right);
-                }
-
-                for (var level = 0; level < 5; level++)
-                {
-                    var pip = upgrade.Find($"Level {level + 1}") as RectTransform;
-                    if (pip != null)
-                    {
-                        var x = 0.08f + level * 0.18f;
-                        Anchor(pip, new Vector2(x, 0.1f), new Vector2(x + 0.13f, 0.26f));
-                    }
-                }
+                Object.DestroyImmediate(oldBlock.gameObject);
             }
 
             var barIcon = icon.GetComponent<UnitBarIcon>();
             if (barIcon != null)
             {
                 var serialized = new SerializedObject(barIcon);
-                SetObject(serialized, "blockText", blockText);
+                SetObject(serialized, "blockText", null);
                 SetObject(serialized, "stateFrame", strip.GetComponent<Image>());
                 SetObject(serialized, "stockBadge", icon.Find("Stock Badge")?.gameObject);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
