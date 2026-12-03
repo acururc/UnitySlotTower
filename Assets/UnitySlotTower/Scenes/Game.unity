@@ -26907,8 +26907,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.6, y: 0.68}
-    anchorMax: {x: 1, y: 1}
+    anchorMin: {x: 0, y: 0.18}
+    anchorMax: {x: 1, y: 0.42}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -71704,8 +71704,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.28}
-    anchorMax: {x: 0.66, y: 0.5}
+    anchorMin: {x: 0.38, y: 0.42}
+    anchorMax: {x: 0.62, y: 0.6}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -92265,8 +92265,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.42}
-    anchorMax: {x: 0.66, y: 0.64}
+    anchorMin: {x: 0.38, y: 0.52}
+    anchorMax: {x: 0.62, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -92695,8 +92695,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.28}
-    anchorMax: {x: 0.66, y: 0.5}
+    anchorMin: {x: 0.38, y: 0.42}
+    anchorMax: {x: 0.62, y: 0.6}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -95682,8 +95682,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.42}
-    anchorMax: {x: 0.66, y: 0.64}
+    anchorMin: {x: 0.38, y: 0.52}
+    anchorMax: {x: 0.62, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -104697,7 +104697,7 @@ MonoBehaviour:
     hidden: 0
   text:
     anchorMin: {x: 0.3, y: 0.2}
-    anchorMax: {x: 0.7, y: 0.66}
+    anchorMax: {x: 0.7, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -108560,8 +108560,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.28}
-    anchorMax: {x: 0.66, y: 0.5}
+    anchorMin: {x: 0.38, y: 0.42}
+    anchorMax: {x: 0.62, y: 0.6}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -140406,8 +140406,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.42}
-    anchorMax: {x: 0.66, y: 0.64}
+    anchorMin: {x: 0.38, y: 0.52}
+    anchorMax: {x: 0.62, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -143747,8 +143747,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.6, y: 0.68}
-    anchorMax: {x: 1, y: 1}
+    anchorMin: {x: 0, y: 0.18}
+    anchorMax: {x: 1, y: 0.42}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -155893,7 +155893,7 @@ MonoBehaviour:
     hidden: 0
   text:
     anchorMin: {x: 0.3, y: 0.2}
-    anchorMax: {x: 0.7, y: 0.66}
+    anchorMax: {x: 0.7, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -177376,8 +177376,8 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0.68}
-    anchorMax: {x: 0.6, y: 1}
+    anchorMin: {x: 0, y: 0.72}
+    anchorMax: {x: 1, y: 1}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -199950,8 +199950,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.6, y: 0.68}
-    anchorMax: {x: 1, y: 1}
+    anchorMin: {x: 0, y: 0.18}
+    anchorMax: {x: 1, y: 0.42}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -232835,7 +232835,7 @@ MonoBehaviour:
     hidden: 0
   text:
     anchorMin: {x: 0.3, y: 0.2}
-    anchorMax: {x: 0.7, y: 0.66}
+    anchorMax: {x: 0.7, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -240871,7 +240871,7 @@ MonoBehaviour:
     hidden: 0
   text:
     anchorMin: {x: 0.3, y: 0.2}
-    anchorMax: {x: 0.7, y: 0.66}
+    anchorMax: {x: 0.7, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -242604,8 +242604,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.6, y: 0.68}
-    anchorMax: {x: 1, y: 1}
+    anchorMin: {x: 0, y: 0.18}
+    anchorMax: {x: 1, y: 0.42}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -247971,8 +247971,8 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0.68}
-    anchorMax: {x: 0.6, y: 1}
+    anchorMin: {x: 0, y: 0.72}
+    anchorMax: {x: 1, y: 1}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -255771,8 +255771,8 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0.68}
-    anchorMax: {x: 0.6, y: 1}
+    anchorMin: {x: 0, y: 0.72}
+    anchorMax: {x: 1, y: 1}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -263652,8 +263652,8 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0.68}
-    anchorMax: {x: 0.6, y: 1}
+    anchorMin: {x: 0, y: 0.72}
+    anchorMax: {x: 1, y: 1}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -264488,8 +264488,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.42}
-    anchorMax: {x: 0.66, y: 0.64}
+    anchorMin: {x: 0.38, y: 0.52}
+    anchorMax: {x: 0.62, y: 0.7}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -264606,8 +264606,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.34, y: 0.28}
-    anchorMax: {x: 0.66, y: 0.5}
+    anchorMin: {x: 0.38, y: 0.42}
+    anchorMax: {x: 0.62, y: 0.6}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}

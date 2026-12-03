@@ -11,7 +11,7 @@ namespace UnitySlotTower.Editor.Setup
     /// 札の右の列を強化ボタンにする（2026-12-03、見本 `Artifacts/design/card-upgrade.html` の案 A）。開いている Game シーンで、
     /// 札のブロック数（Card Frame n/Block）を取り除き、強化アイコン（Upgrade Icon n）を右の列いっぱいに広げて、
     /// 2つの上向き矢印（揺らす入れ物 Chevrons の子）・値段・段階の目盛り・横切る光・最大の星を置く。
-    /// 文字なし版はシーンの値、文字あり版は <see cref="TextModeLayout"/> の値を両方とも置き直す（文字あり版は上の段に「強化」と値段を横に並べる。縦に積むと重なる）。
+    /// 文字なし版はシーンの値、文字あり版は <see cref="TextModeLayout"/> の値を両方とも置き直す（文字あり版は上の段の全幅に「強化」、中段に小さい矢印、下の段に値段。横に並べると値段が入りきらず折り返した）。
     /// BattleHudRestyleSetup・TextModeLayoutSetup の後に実行する。何度実行しても同じ結果になる。
     /// </summary>
     internal static class CardUpgradeButtonSetup
@@ -83,15 +83,15 @@ namespace UnitySlotTower.Editor.Setup
             Triangle(arrow);
             Triangle(arrowBack);
             arrowBack.SetAsFirstSibling();
-            Place(arrow, new Rect4(0.24f, 0.6f, 0.76f, 0.88f), new Rect4(0.34f, 0.42f, 0.66f, 0.64f));
-            Place(arrowBack, new Rect4(0.24f, 0.45f, 0.76f, 0.73f), new Rect4(0.34f, 0.28f, 0.66f, 0.5f));
+            Place(arrow, new Rect4(0.24f, 0.6f, 0.76f, 0.88f), new Rect4(0.38f, 0.52f, 0.62f, 0.7f));
+            Place(arrowBack, new Rect4(0.24f, 0.45f, 0.76f, 0.73f), new Rect4(0.38f, 0.42f, 0.62f, 0.6f));
 
             var cost = (RectTransform)button.Find("Cost");
             var costText = cost.GetComponent<TMPro.TMP_Text>();
             costText.alignment = TMPro.TextAlignmentOptions.Center;
             costText.enableAutoSizing = false;
             costText.fontSize = 44f;
-            Place(cost, new Rect4(0f, 0.2f, 1f, 0.46f), new Rect4(0.6f, 0.68f, 1f, 1f));
+            Place(cost, new Rect4(0f, 0.2f, 1f, 0.46f), new Rect4(0f, 0.18f, 1f, 0.42f));
 
             var star = Child(button, "Max Star");
             if (star.GetComponent<StarGraphic>() == null)
@@ -99,7 +99,7 @@ namespace UnitySlotTower.Editor.Setup
                 star.gameObject.AddComponent<StarGraphic>().raycastTarget = false;
             }
 
-            Place(star, new Rect4(0.15f, 0.26f, 0.85f, 0.9f), new Rect4(0.3f, 0.2f, 0.7f, 0.66f));
+            Place(star, new Rect4(0.15f, 0.26f, 0.85f, 0.9f), new Rect4(0.3f, 0.2f, 0.7f, 0.7f));
             star.gameObject.SetActive(false);
 
             var pips = new Image[Levels];
@@ -115,7 +115,7 @@ namespace UnitySlotTower.Editor.Setup
             var label = FindLabel(button);
             if (label != null)
             {
-                PlaceTextOnly(label, new Rect4(0f, 0.68f, 0.6f, 1f));
+                PlaceTextOnly(label, new Rect4(0f, 0.72f, 1f, 1f));
                 label.SetAsLastSibling();
             }
 
