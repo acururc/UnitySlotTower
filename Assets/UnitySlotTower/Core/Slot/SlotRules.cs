@@ -76,6 +76,9 @@ namespace UnitySlotTower.Core.Slot
         /// <summary>同じ回に3本揃ったときの効果の倍率（spec 018 FR-002）。</summary>
         public double MultiHitRate3 { get; private set; }
 
+        /// <summary>二重・三重のとき、リールの段の後に倍率を見せる間（秒、spec 018 FR-006）。盤面の段と玉はその分遅れる。</summary>
+        public double MultiHitPauseSeconds { get; private set; }
+
         /// <summary>同じ回に揃ったライン数 hits（1〜3）の効果の倍率: 1本＝1、2本＝<see cref="MultiHitRate2"/>、3本＝<see cref="MultiHitRate3"/>（spec 018 FR-002）。</summary>
         public double MultiHitRate(int hits)
         {
@@ -123,6 +126,7 @@ namespace UnitySlotTower.Core.Slot
                 ShowcaseCoins = values.GetInt("showcase_coins"),
                 MultiHitRate2 = values.GetDouble("multi_hit_rate_2"),
                 MultiHitRate3 = values.GetDouble("multi_hit_rate_3"),
+                MultiHitPauseSeconds = values.GetDouble("multi_hit_pause_seconds"),
             };
         }
     }

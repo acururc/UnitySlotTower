@@ -20,7 +20,8 @@ namespace UnitySlotTower.Tests.EditMode.Slot
             double coinStep = 0.1, double coinCap = 1.5, double redDelaySeconds = 0, double blueDelaySeconds = 0,
             double greenDelaySeconds = 0, double yellowDelaySeconds = 0, double barDelaySeconds = 0, double coinDelaySeconds = 0,
             double bossDamageRate = 0.5, double lineHitRate = 0.6, double lineGapSeconds = 0.4, int showcaseCoins = 3,
-            double reelLineSeconds = 0.5, double alignTurnTailSeconds = 0.6, double multiHitRate2 = 1.2, double multiHitRate3 = 1.5) =>
+            double reelLineSeconds = 0.5, double alignTurnTailSeconds = 0.6, double multiHitRate2 = 1.2, double multiHitRate3 = 1.5,
+            double multiHitPauseSeconds = 0) =>
             SlotRules.Load(CsvParser.Parse(SlotRules.FileName,
                 "key,value\nfirst_stop_seconds,1\nstop_interval_seconds,0.4\n" +
                 $"red_hp_rate,{N(redHpRate)}\nred_delay_seconds,{N(redDelaySeconds)}\nblue_stop_seconds,{N(blueStopSeconds)}\nblue_delay_seconds,{N(blueDelaySeconds)}\ngreen_heal_rate,{N(greenHealRate)}\n" +
@@ -30,7 +31,7 @@ namespace UnitySlotTower.Tests.EditMode.Slot
                 $"coin_step,{N(coinStep)}\ncoin_cap,{N(coinCap)}\ncoin_delay_seconds,{N(coinDelaySeconds)}\n" +
                 $"boss_damage_rate,{N(bossDamageRate)}\nline_hit_rate,{N(lineHitRate)}\nline_gap_seconds,{N(lineGapSeconds)}\nshowcase_coins,{showcaseCoins}\n" +
                 $"reel_line_seconds,{N(reelLineSeconds)}\nalign_turn_tail_seconds,{N(alignTurnTailSeconds)}\n" +
-                $"multi_hit_rate_2,{N(multiHitRate2)}\nmulti_hit_rate_3,{N(multiHitRate3)}\n"));
+                $"multi_hit_rate_2,{N(multiHitRate2)}\nmulti_hit_rate_3,{N(multiHitRate3)}\nmulti_hit_pause_seconds,{N(multiHitPauseSeconds)}\n"));
 
         /// <summary>3本の並び（図柄 ID を空白区切り）から slot_reels を作る。</summary>
         public static SlotReels Reels(string left = PlanLeft, string center = PlanCenter, string right = PlanRight) =>

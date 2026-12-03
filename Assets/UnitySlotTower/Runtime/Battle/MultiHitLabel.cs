@@ -8,84 +8,92 @@ using UnitySlotTower.Slot;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// spec 018 FR-006: 二重・三重の倍率の数字（案 A「リールで数えて、盤面に叩き込む」、見本は Artifacts/design/multihit.html）。
-    /// 1. リールの段の2本目でリール窓の上の縁に ×1.2 がハンコのように押される。3本目で ×1.5 に跳ね上がり、色が燃える色に変わる。
-    /// 2. 玉（<see cref="ReelSweepEffect"/>）が飛び立つと一緒に右側を上がり、盤面の上で溜めて震え、玉と一緒に盤面の中央へ叩きつけられる。
-    /// 3. 盤面の上端へ縮んで残り、盤面の段で効果が出るたびに脈打つ。揃いのターンが終わると消える。
-    /// 一重では出さない。数字だけなので文字なし版でも出す。座標は層の中心から（<see cref="ReelSweepEffect"/> と同じ大きさの層に置く）。
+    /// spec 018 FR-006: 二重・三重の倍率の数字（案 A2「台が溜めて、一発で決める」、見本は Artifacts/design/multihit.html）。
+    /// 1. 溜め: リールの段で揃うたびにリール窓の縁が熱くなる（数字はまだ出さない）。
+    /// 2. 止め: 最後の1本が走り切る瞬間に画面を一瞬暗くして止める。
+    /// 3. ドン: 倍率をリール窓の真ん中に最初から最大の大きさで出す（拡大縮小なし）。明暗のフラッシュ、強→弱の揺れ、台の LED の波。
+    /// 4. 静止して見せ、横につぶれて一瞬で消える。玉と盤面の段はその後（slot_rules.csv の multi_hit_pause_seconds だけ遅れる）。
+    /// 一重では何もしない。数字だけなので文字なし版でも出す。座標は層の中心から（<see cref="ReelSweepEffect"/> と同じ大きさの層に置く）。
     /// </summary>
     public sealed class MultiHitLabel : MonoBehaviour
     {
-        private enum Phase { Hidden, OnReels, Following, Slammed, Docked, Leaving }
+        private enum Phase { Idle, Building, Frozen, Shown, Leaving }
 
         [SerializeField] private SlotCabinet cabinet;
-        [SerializeField] private BattleController battle;
-        [SerializeField] private ReelSweepEffect sweep;
         [SerializeField] private TMP_Text label;
-        [SerializeField] private Texture2D sparkTexture;
-        [SerializeField] private Texture2D ringTexture;
-        [SerializeField] private Shader additiveShader;
+        [SerializeField] private SlotCabinetLights lights;
+        [Tooltip("揺らす画面（Portrait Root）。")]
+        [SerializeField] private RectTransform shakeTarget;
 
-        [Header("大きさ（文字の大きさ）と傾き")]
-        [SerializeField] private float reelFontSize = 150f;
-        [SerializeField] private float slamFontSize = 240f;
-        [SerializeField] private float dockScale = 0.5f;
-        [SerializeField] private float tilt = -6f;
-
-        [Header("位置")]
-        [Tooltip("リール窓の上の縁からの高さ（層の高さに対する割合）。")]
-        [SerializeField] private float reelLift = 0.03f;
-        [Tooltip("盤面に着いた所から、残る位置までの高さ（層の高さに対する割合）。")]
-        [SerializeField] private float dockRise = 0.12f;
-        [Tooltip("玉が来ないときに叩きつける位置（層の中心から、層の高さに対する割合）。")]
-        [SerializeField] private float fallbackBoardY = 0.22f;
+        [Header("数字")]
+        [SerializeField] private float doubleFontSize = 230f;
+        [SerializeField] private float tripleFontSize = 280f;
+        [SerializeField] private float tilt = -4f;
 
         [Header("時間（秒）")]
-        [SerializeField] private float stampSeconds = 0.35f;
-        [SerializeField] private float slamHoldSeconds = 0.45f;
-        [SerializeField] private float dockSeconds = 0.3f;
-        [SerializeField] private float fadeSeconds = 0.3f;
-        [SerializeField] private float orbWaitSeconds = 3f;
+        [Tooltip("最後のラインが走り始めてから止めるまで（リール1本ぶんの秒数に対する割合）。")]
+        [SerializeField] private float freezeAtLineRatio = 0.8f;
+        [SerializeField] private float doubleFreezeSeconds = 0.12f;
+        [SerializeField] private float tripleFreezeSeconds = 0.18f;
+        [SerializeField] private float holdSeconds = 0.6f;
+        [SerializeField] private float squashSeconds = 0.12f;
+        [SerializeField] private float flashSeconds = 0.42f;
+        [SerializeField] private float frameFadeSeconds = 0.5f;
 
-        [Header("色（上・下）")]
+        [Header("揺れ・暗さ")]
+        [SerializeField] private float doubleShakePixels = 14f;
+        [SerializeField] private float tripleShakePixels = 24f;
+        [SerializeField] private float shakeSeconds = 0.3f;
+        [SerializeField, Range(0f, 1f)] private float freezeDim = 0.55f;
+
+        [Header("リール窓の縁（揃うたびに熱くなる）")]
+        [SerializeField] private float[] frameThickness = { 10f, 16f, 24f };
+        [SerializeField] private float[] framePulseSpeed = { 0f, 18f, 32f };
+        [SerializeField] private Color[] frameColors =
+        {
+            new Color(1f, 0.82f, 0.35f, 0.55f), new Color(1f, 0.78f, 0.3f, 0.85f), new Color(1f, 0.4f, 0.12f, 1f),
+        };
+
+        [Header("数字の色（上・下）")]
         [SerializeField] private Color doubleTop = new Color(1f, 0.97f, 0.75f);
         [SerializeField] private Color doubleBottom = new Color(0.9f, 0.55f, 0f);
-        [SerializeField] private Color tripleTop = new Color(1f, 0.92f, 0.45f);
+        [SerializeField] private Color tripleTop = new Color(1f, 0.95f, 0.5f);
         [SerializeField] private Color tripleBottom = new Color(0.85f, 0.08f, 0.04f);
 
-        private const int SparkCount = 28;
-        private const int RingCount = 3;
+        // 明暗のフラッシュ（明るい・暗いを交互に、見本と同じ並び）。
+        private static readonly Color[] FlashSteps =
+        {
+            new Color(1f, 0.94f, 0.78f, 0.75f), new Color(0f, 0f, 0f, 0.45f), new Color(1f, 0.78f, 0.47f, 0.45f), new Color(0f, 0f, 0f, 0.25f),
+        };
 
         private RectTransform _layer;
         private RectTransform _rect;
-        private readonly RawImage[] _sparks = new RawImage[SparkCount];
-        private readonly Vector2[] _sparkVelocity = new Vector2[SparkCount];
-        private readonly float[] _sparkLife = new float[SparkCount];
-        private readonly float[] _sparkAge = new float[SparkCount];
-        private readonly RawImage[] _rings = new RawImage[RingCount];
-        private readonly float[] _ringAge = new float[RingCount];
-        private readonly float[] _ringSize = new float[RingCount];
+        private readonly Image[] _edges = new Image[4];
+        private Image _dim;
+        private Image _flash;
         private readonly Vector3[] _corners = new Vector3[4];
-        private Material _additive;
 
         private Phase _phase;
         private int _hits;
-        private int _tier;
+        private int _level;
         private float _phaseAge;
-        private float _popAge = 99f;
-        private float _popFrom = 1f;
-        private float _popTo = 1f;
-        private float _pulseAge = 99f;
-        private Vector2 _position;
-        private Vector2 _from;
-        private Vector2 _dock;
-        private bool _trembling;
+        private float _freezeWait = -1f;
+        private float _frameAge;
+        private float _frameFade = -1f;
+        private float _flashAge = 99f;
+        private float _shakeAge = 99f;
+        private float _shakePixels;
+        private Vector2 _shakeBase;
+        private bool _shaking;
 
         /// <summary>今出している倍率の文字（出していなければ空）。テスト用。</summary>
         public string ShownText => label != null && label.enabled ? label.text : string.Empty;
 
-        /// <summary>盤面に叩きつけた回数（テスト用）。</summary>
-        public int SlamCount { get; private set; }
+        /// <summary>倍率を出した（ドン）回数（テスト用）。</summary>
+        public int BangCount { get; private set; }
+
+        /// <summary>リール窓の縁の熱さ（0〜3、テスト用）。</summary>
+        public int FrameLevel => _level;
 
         private void Awake()
         {
@@ -98,30 +106,15 @@ namespace UnitySlotTower.Battle
             _rect = label.rectTransform;
             _rect.anchorMin = _rect.anchorMax = _rect.pivot = new Vector2(0.5f, 0.5f);
             label.enabled = false;
-            if (additiveShader != null)
+            for (var i = 0; i < _edges.Length; i++)
             {
-                _additive = new Material(additiveShader);
+                _edges[i] = CreateImage("Frame Edge", false);
             }
 
-            for (var i = 0; i < SparkCount; i++)
-            {
-                _sparks[i] = CreateImage("Spark", sparkTexture);
-            }
-
-            for (var i = 0; i < RingCount; i++)
-            {
-                _rings[i] = CreateImage("Ring", ringTexture);
-            }
-
+            _dim = CreateImage("Freeze Dim", true);
+            _flash = CreateImage("Bang Flash", true);
+            _dim.color = Color.black;
             _rect.SetAsLastSibling();
-        }
-
-        private void OnDestroy()
-        {
-            if (_additive != null)
-            {
-                Destroy(_additive);
-            }
         }
 
         private void OnEnable()
@@ -130,12 +123,6 @@ namespace UnitySlotTower.Battle
             {
                 cabinet.Settled += OnSettled;
                 cabinet.LineSwept += OnLineSwept;
-                cabinet.Aligned += OnAligned;
-            }
-
-            if (sweep != null)
-            {
-                sweep.OrbArrived += OnOrbArrived;
             }
         }
 
@@ -145,13 +132,9 @@ namespace UnitySlotTower.Battle
             {
                 cabinet.Settled -= OnSettled;
                 cabinet.LineSwept -= OnLineSwept;
-                cabinet.Aligned -= OnAligned;
             }
 
-            if (sweep != null)
-            {
-                sweep.OrbArrived -= OnOrbArrived;
-            }
+            StopShake();
         }
 
         private void OnSettled(int hits)
@@ -159,306 +142,262 @@ namespace UnitySlotTower.Battle
             _hits = hits;
             if (hits < 2)
             {
-                Hide();
+                ResetAll();
             }
         }
 
-        // リールの段: 2本目で押し、3本目で跳ね上げる。
+        // 溜め: 揃うたびに縁が熱くなる。最後の1本で止める時刻を決める。
         private void OnLineSwept(SlotLineHit hit, int index)
         {
-            if (label == null || cabinet.Rules == null || _hits < 2 || index < 2)
+            if (label == null || _hits < 2)
             {
                 return;
             }
 
-            var window = LocalRect(cabinet.ReelWindowRect);
-            _position = new Vector2(window.center.x, window.yMax + _layer.rect.height * reelLift);
-            _tier = index;
-            SetText(cabinet.Rules.MultiHitRate(index), index);
-            label.fontSize = reelFontSize;
-            label.enabled = true;
-            if (index == 2)
+            _level = Mathf.Clamp(index, 1, 3);
+            _frameFade = -1f;
+            _phase = Phase.Building;
+            if (index >= _hits)
             {
-                Pop(2.6f, 1f);
-                Burst(_position, 12, 0.6f, false);
+                _freezeWait = cabinet.ReelLineSeconds * freezeAtLineRatio;
             }
-            else
-            {
-                Pop(1.5f, 1.1f);
-                Burst(_position, 22, 0.8f, true);
-            }
-
-            _phase = Phase.OnReels;
-            _phaseAge = 0f;
-        }
-
-        // 盤面の段: 効果が出るたびに脈打つ。
-        private void OnAligned(SlotSymbol symbol)
-        {
-            if (_phase == Phase.Slammed || _phase == Phase.Docked)
-            {
-                _pulseAge = 0f;
-            }
-        }
-
-        private void OnOrbArrived(Vector2 position)
-        {
-            if (_phase == Phase.OnReels || _phase == Phase.Following)
-            {
-                Slam(position);
-            }
-        }
-
-        private void Slam(Vector2 position)
-        {
-            _position = position;
-            _dock = position + new Vector2(0f, _layer.rect.height * dockRise);
-            label.fontSize = slamFontSize;
-            _trembling = false;
-            Pop(1.8f, 1f);
-            Burst(position, 30, 1.2f, _tier >= 3);
-            _phase = Phase.Slammed;
-            _phaseAge = 0f;
-            SlamCount++;
         }
 
         private void Update()
         {
             var dt = Time.deltaTime;
-            StepEffects(dt);
-            if (_phase == Phase.Hidden || label == null)
+            _frameAge += dt;
+            _flashAge += dt;
+            StepShake(dt);
+            if (label == null)
             {
                 return;
             }
 
+            if (_freezeWait >= 0f)
+            {
+                _freezeWait -= dt;
+                if (_freezeWait < 0f)
+                {
+                    _phase = Phase.Frozen;
+                    _phaseAge = 0f;
+                }
+            }
+
             _phaseAge += dt;
-            _popAge += dt;
-            _pulseAge += dt;
-            var turnOver = battle == null || !battle.IsAlignTurn;
             switch (_phase)
             {
-                case Phase.OnReels:
-                    if (sweep != null && sweep.TryGetLeadOrb(out _, out _))
+                case Phase.Frozen:
+                    _dim.enabled = true;
+                    _dim.color = new Color(0f, 0f, 0f, freezeDim);
+                    if (_phaseAge >= (_hits >= 3 ? tripleFreezeSeconds : doubleFreezeSeconds))
                     {
-                        _phase = Phase.Following;
+                        Bang();
+                    }
+
+                    break;
+                case Phase.Shown:
+                    if (_phaseAge >= holdSeconds)
+                    {
+                        _phase = Phase.Leaving;
                         _phaseAge = 0f;
-                    }
-                    else if (_phaseAge > orbWaitSeconds || (turnOver && !cabinet.IsSpinning))
-                    {
-                        Slam(new Vector2(0f, _layer.rect.height * fallbackBoardY));
-                    }
-
-                    break;
-                case Phase.Following:
-                    if (sweep != null && sweep.TryGetLeadOrb(out var orb, out var charging))
-                    {
-                        // 玉の少し上を一緒に飛ぶ。
-                        _position = orb + new Vector2(0f, reelFontSize * 0.45f);
-                        _trembling = charging;
-                    }
-                    else if (_phaseAge > orbWaitSeconds)
-                    {
-                        Slam(new Vector2(0f, _layer.rect.height * fallbackBoardY));
-                    }
-
-                    break;
-                case Phase.Slammed:
-                    if (_phaseAge >= slamHoldSeconds)
-                    {
-                        _phase = Phase.Docked;
-                        _phaseAge = 0f;
-                        _from = _position;
-                    }
-
-                    break;
-                case Phase.Docked:
-                    {
-                        var t = dockSeconds > 0f ? Mathf.Clamp01(_phaseAge / dockSeconds) : 1f;
-                        var eased = 1f - (1f - t) * (1f - t);
-                        _position = Vector2.Lerp(_from, _dock, eased);
-                        if (t >= 1f && turnOver)
-                        {
-                            _phase = Phase.Leaving;
-                            _phaseAge = 0f;
-                        }
+                        _frameFade = 0f;
                     }
 
                     break;
                 case Phase.Leaving:
-                    if (_phaseAge >= fadeSeconds)
                     {
-                        Hide();
-                        return;
+                        // 横につぶれて消える。
+                        var t = squashSeconds > 0f ? Mathf.Clamp01(_phaseAge / squashSeconds) : 1f;
+                        _rect.localScale = new Vector3(Mathf.Lerp(1f, 1.25f, t), Mathf.Lerp(1f, 0.05f, t * t), 1f);
+                        if (t >= 1f)
+                        {
+                            label.enabled = false;
+                            _phase = Phase.Idle;
+                        }
                     }
 
                     break;
             }
 
-            Draw();
+            DrawFrame(dt);
+            DrawFlash();
         }
 
-        private void Draw()
+        private void Bang()
         {
-            var pop = Mathf.Clamp01(_popAge / stampSeconds);
-            // 行き過ぎて戻る（オーバーシュート）。
-            var back = 1f + 2.2f * Mathf.Pow(pop - 1f, 3f) + 1.2f * Mathf.Pow(pop - 1f, 2f);
-            var scale = Mathf.LerpUnclamped(_popFrom, _popTo, back);
-            if (_phase == Phase.Docked)
-            {
-                var t = dockSeconds > 0f ? Mathf.Clamp01(_phaseAge / dockSeconds) : 1f;
-                scale = Mathf.Lerp(_popTo, dockScale, 1f - (1f - t) * (1f - t));
-            }
-            else if (_phase == Phase.Leaving)
-            {
-                scale = dockScale;
-            }
-
-            if (_pulseAge < 0.3f)
-            {
-                scale *= 1f + 0.25f * (1f - _pulseAge / 0.3f);
-            }
-
-            var shake = _trembling ? new Vector2(Random.Range(-4f, 4f), Random.Range(-3f, 3f)) : Vector2.zero;
-            _rect.anchoredPosition = _position + shake;
-            _rect.localScale = Vector3.one * scale;
-            _rect.localRotation = Quaternion.Euler(0f, 0f, tilt);
-
-            var alpha = _phase == Phase.Leaving ? 1f - Mathf.Clamp01(_phaseAge / fadeSeconds) : 1f;
-            // 押された瞬間と脈打つ瞬間は白く光る。
-            var flash = Mathf.Max(1f - Mathf.Clamp01(_popAge / 0.15f), _pulseAge < 0.2f ? 1f - _pulseAge / 0.2f : 0f);
-            label.color = new Color(1f, 1f, 1f, alpha);
-            var top = _tier >= 3 ? tripleTop : doubleTop;
-            var bottom = _tier >= 3 ? tripleBottom : doubleBottom;
-            top = Color.Lerp(top, Color.white, flash);
-            bottom = Color.Lerp(bottom, Color.white, flash * 0.7f);
-            label.colorGradient = new VertexGradient(top, top, bottom, bottom);
-        }
-
-        private void SetText(double rate, int tier)
-        {
+            _dim.enabled = false;
+            var rate = cabinet.Rules != null ? cabinet.Rules.MultiHitRate(Mathf.Clamp(_hits, 1, 3)) : 1.0;
             label.SetText("×" + rate.ToString("0.##", CultureInfo.InvariantCulture));
+            label.fontSize = _hits >= 3 ? tripleFontSize : doubleFontSize;
             label.enableVertexGradient = true;
-            _tier = tier;
+            var top = _hits >= 3 ? tripleTop : doubleTop;
+            var bottom = _hits >= 3 ? tripleBottom : doubleBottom;
+            label.colorGradient = new VertexGradient(top, top, bottom, bottom);
+            label.color = Color.white;
+            var window = LocalRect(cabinet.ReelWindowRect);
+            _rect.anchoredPosition = window.center;
+            _rect.localScale = Vector3.one;
+            _rect.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            label.enabled = true;
+            _level = 3;
+            _flashAge = 0f;
+            Shake(_hits >= 3 ? tripleShakePixels : doubleShakePixels);
+            if (lights != null)
+            {
+                lights.Flash(_hits >= 3 ? SlotSymbol.Red7 : SlotSymbol.Coin, SlotMachine.MaxBet);
+            }
+
+            _phase = Phase.Shown;
+            _phaseAge = 0f;
+            BangCount++;
         }
 
-        private void Pop(float from, float to)
+        private void DrawFrame(float dt)
         {
-            _popFrom = from;
-            _popTo = to;
-            _popAge = 0f;
+            if (_frameFade >= 0f)
+            {
+                _frameFade += dt;
+                if (_frameFade >= frameFadeSeconds)
+                {
+                    _level = 0;
+                    _frameFade = -1f;
+                }
+            }
+
+            var on = _level > 0;
+            for (var i = 0; i < _edges.Length; i++)
+            {
+                _edges[i].enabled = on;
+            }
+
+            if (!on)
+            {
+                return;
+            }
+
+            var k = Mathf.Clamp(_level, 1, 3) - 1;
+            var thickness = Pick(frameThickness, k, 12f);
+            var speed = Pick(framePulseSpeed, k, 0f);
+            var color = k < frameColors.Length ? frameColors[k] : Color.white;
+            var pulse = speed > 0f ? 0.75f + 0.25f * Mathf.Sin(_frameAge * speed) : 1f;
+            var fade = _frameFade >= 0f && frameFadeSeconds > 0f ? 1f - _frameFade / frameFadeSeconds : 1f;
+            var c = new Color(color.r * pulse, color.g * pulse, color.b * pulse, color.a * fade);
+            var r = LocalRect(cabinet.ReelWindowRect);
+            // 上・下・左・右の4本で縁を囲む（外側にはみ出す）。
+            Place(_edges[0], new Vector2(r.center.x, r.yMax + thickness * 0.5f), new Vector2(r.width + thickness * 2f, thickness), c);
+            Place(_edges[1], new Vector2(r.center.x, r.yMin - thickness * 0.5f), new Vector2(r.width + thickness * 2f, thickness), c);
+            Place(_edges[2], new Vector2(r.xMin - thickness * 0.5f, r.center.y), new Vector2(thickness, r.height), c);
+            Place(_edges[3], new Vector2(r.xMax + thickness * 0.5f, r.center.y), new Vector2(thickness, r.height), c);
         }
 
-        private void Hide()
+        private void DrawFlash()
         {
-            _phase = Phase.Hidden;
-            _trembling = false;
+            if (flashSeconds <= 0f || _flashAge >= flashSeconds)
+            {
+                _flash.enabled = false;
+                return;
+            }
+
+            var step = Mathf.Min(FlashSteps.Length - 1, (int)(_flashAge / flashSeconds * (FlashSteps.Length + 1)));
+            _flash.enabled = true;
+            _flash.color = FlashSteps[step];
+        }
+
+        private void Shake(float pixels)
+        {
+            if (shakeTarget == null || pixels <= 0f)
+            {
+                return;
+            }
+
+            if (!_shaking)
+            {
+                _shakeBase = shakeTarget.anchoredPosition;
+                _shaking = true;
+            }
+
+            _shakePixels = pixels;
+            _shakeAge = 0f;
+        }
+
+        // 最初に強く、だんだん収まる。少しだけランダム。
+        private void StepShake(float dt)
+        {
+            if (!_shaking)
+            {
+                return;
+            }
+
+            _shakeAge += dt;
+            var t = shakeSeconds > 0f ? _shakeAge / shakeSeconds : 1f;
+            if (t >= 1f)
+            {
+                StopShake();
+                return;
+            }
+
+            var amplitude = _shakePixels * (1f - t) * (1f - t);
+            var sign = ((int)(_shakeAge * 40f) & 1) == 0 ? 1f : -1f;
+            var offset = new Vector2(sign * amplitude, -sign * amplitude * 0.6f) + Random.insideUnitCircle * amplitude * 0.3f;
+            shakeTarget.anchoredPosition = _shakeBase + offset;
+        }
+
+        private void StopShake()
+        {
+            if (_shaking && shakeTarget != null)
+            {
+                shakeTarget.anchoredPosition = _shakeBase;
+            }
+
+            _shaking = false;
+        }
+
+        private void ResetAll()
+        {
+            _phase = Phase.Idle;
+            _freezeWait = -1f;
+            _level = 0;
+            _frameFade = -1f;
             if (label != null)
             {
                 label.enabled = false;
             }
+
+            if (_dim != null)
+            {
+                _dim.enabled = false;
+            }
         }
 
-        // 星の粒と輪を散らす。hot は三重（燃える色）。
-        private void Burst(Vector2 at, int count, float size, bool hot)
+        private static void Place(Image image, Vector2 center, Vector2 size, Color color)
         {
-            var spark = hot ? new Color(1f, 0.55f, 0.15f) : new Color(1f, 0.9f, 0.45f);
-            var spawned = 0;
-            for (var i = 0; i < SparkCount && spawned < count; i++)
-            {
-                if (_sparks[i] == null || _sparks[i].enabled)
-                {
-                    continue;
-                }
-
-                var dir = Random.insideUnitCircle.normalized;
-                _sparks[i].enabled = true;
-                _sparks[i].color = spark;
-                _sparks[i].rectTransform.anchoredPosition = at;
-                _sparkVelocity[i] = dir * Random.Range(500f, 1100f) * size;
-                _sparkLife[i] = Random.Range(0.35f, 0.6f);
-                _sparkAge[i] = 0f;
-                spawned++;
-            }
-
-            for (var r = 0; r < 2; r++)
-            {
-                for (var i = 0; i < RingCount; i++)
-                {
-                    if (_rings[i] == null || _rings[i].enabled)
-                    {
-                        continue;
-                    }
-
-                    _rings[i].enabled = true;
-                    _rings[i].color = r == 0 ? Color.white : spark;
-                    _rings[i].rectTransform.anchoredPosition = at;
-                    _ringAge[i] = -0.06f * r;
-                    _ringSize[i] = 700f * size * (r == 0 ? 1f : 1.4f);
-                    break;
-                }
-            }
+            image.rectTransform.anchoredPosition = center;
+            image.rectTransform.sizeDelta = size;
+            image.color = color;
         }
 
-        private void StepEffects(float dt)
-        {
-            for (var i = 0; i < SparkCount; i++)
-            {
-                var s = _sparks[i];
-                if (s == null || !s.enabled)
-                {
-                    continue;
-                }
+        private static float Pick(float[] values, int index, float fallback) =>
+            values != null && values.Length > 0 ? values[Mathf.Min(index, values.Length - 1)] : fallback;
 
-                _sparkAge[i] += dt;
-                var t = _sparkAge[i] / _sparkLife[i];
-                if (t >= 1f)
-                {
-                    s.enabled = false;
-                    continue;
-                }
-
-                _sparkVelocity[i] *= Mathf.Exp(-4f * dt);
-                var rect = s.rectTransform;
-                rect.anchoredPosition += _sparkVelocity[i] * dt;
-                var size = Mathf.Lerp(70f, 12f, t);
-                rect.sizeDelta = new Vector2(size, size);
-                rect.localRotation = Quaternion.Euler(0f, 0f, _sparkAge[i] * 400f + i * 37f);
-                var c = s.color;
-                s.color = new Color(c.r, c.g, c.b, 1f - t);
-            }
-
-            for (var i = 0; i < RingCount; i++)
-            {
-                var r = _rings[i];
-                if (r == null || !r.enabled)
-                {
-                    continue;
-                }
-
-                _ringAge[i] += dt;
-                var t = Mathf.Clamp01(_ringAge[i] / 0.45f);
-                if (_ringAge[i] >= 0.45f)
-                {
-                    r.enabled = false;
-                    continue;
-                }
-
-                var size = Mathf.Lerp(60f, _ringSize[i], 1f - (1f - t) * (1f - t));
-                r.rectTransform.sizeDelta = new Vector2(size, size);
-                var c = r.color;
-                r.color = new Color(c.r, c.g, c.b, _ringAge[i] < 0f ? 0f : 1f - t);
-            }
-        }
-
-        private RawImage CreateImage(string name, Texture2D texture)
+        private Image CreateImage(string name, bool fullScreen)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             rect.gameObject.layer = gameObject.layer;
             rect.SetParent(_layer, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            var image = rect.gameObject.AddComponent<RawImage>();
-            image.texture = texture;
-            image.material = _additive;
+            if (fullScreen)
+            {
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            }
+
+            var image = rect.gameObject.AddComponent<Image>();
             image.raycastTarget = false;
             image.enabled = false;
             return image;

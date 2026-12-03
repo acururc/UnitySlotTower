@@ -83,6 +83,8 @@ namespace UnitySlotTower.Battle
         private readonly Vector3[] _corners = new Vector3[4];
         private readonly List<Pulse> _pulses = new List<Pulse>();
         private readonly List<Orb> _orbs = new List<Orb>();
+        private float _nextLaunchDelay;
+        private float _launchDelay;
         private Particle[] _particles;
         private RawImage[] _images;
         private int _activeParticles;
@@ -264,6 +266,12 @@ namespace UnitySlotTower.Battle
                 sweep.Height = Mathf.Max(sweep.Height, sweep.Cells[i].height);
             }
 
+            if (index >= total)
+            {
+                // 二重・三重は倍率を見せる間だけ玉の飛び立ちを遅らせる（spec 018 FR-006）。
+                _nextLaunchDelay = cabinet != null ? cabinet.MultiHitPause(total) : 0f;
+            }
+
             _ = Run(sweep, cells, Mathf.Max(0.05f, seconds), index >= total);
         }
 
@@ -317,7 +325,11 @@ namespace UnitySlotTower.Battle
                 AddOrb(sweep, new Vector2(right, sweep.Cells[sweep.Cells.Length - 1].center.y));
                 if (last)
                 {
-                    LaunchOrbs();
+                    _launchDelay = _nextLaunchDelay;
+                    if (_launchDelay <= 0f)
+                    {
+                        LaunchOrbs();
+                    }
                 }
 
                 // 帯を消す。
@@ -737,12 +749,21 @@ namespace UnitySlotTower.Battle
                 return;
             }
 
+            if (_launchDelay > 0f)
+            {
+                _launchDelay -= dt;
+                if (_launchDelay <= 0f)
+                {
+                    LaunchOrbs();
+                }
+            }
+
             var target = MonitorTarget();
             for (var i = _orbs.Count - 1; i >= 0; i--)
             {
                 var orb = _orbs[i];
                 orb.Age += dt;
-                if (!orb.Launched && orb.Age > orbMaxWait)
+                if (!orb.Launched && _launchDelay <= 0f && orb.Age > orbMaxWait)
                 {
                     LaunchOrbs();
                 }

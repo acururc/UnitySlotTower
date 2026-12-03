@@ -25,3 +25,4 @@ align_turn_tail_seconds,0.6
 showcase_coins,3
 multi_hit_rate_2,1.2
 multi_hit_rate_3,1.5
+multi_hit_pause_seconds,0.9

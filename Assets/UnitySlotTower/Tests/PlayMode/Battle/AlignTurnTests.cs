@@ -223,7 +223,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("spec 018 AC-004 / AC-001: 二重で ×1.2 が出てターンの後に消える。3枚賭けでも一重なら出ず、効果の倍率は 1")]
+        [Description("spec 018 AC-004 / AC-001: 二重はリールの段で溜めて最後に ×1.2 を一度だけ出し、盤面の段はその後、ターンの後に消える。3枚賭けでも一重なら出ず、効果の倍率は 1")]
         public IEnumerator Multi_Hit_Shows_Its_Rate_And_Single_Hit_Does_Not()
         {
             var label = Object.FindAnyObjectByType<MultiHitLabel>();
@@ -233,14 +233,16 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             _cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7), new SlotLineHit(-1, SlotSymbol.Coin) };
             yield return Spin();
             yield return WaitUntil(() => _battle.IsAlignTurn, 5f, "揃っても揃いのターンにならない");
-            // リールの段の2本目で押される。
-            yield return WaitUntil(() => label.ShownText.Length > 0, 5f, "二重なのに倍率の数字が出ない");
+            // 溜め: リールの段では縁が熱くなるだけで、数字はまだ出ない。
+            var bangs = label.BangCount;
+            yield return WaitUntil(() => label.FrameLevel >= 1, 5f, "揃ってもリール窓の縁が熱くならない");
+            var hiddenWhileBuilding = label.ShownText.Length == 0;
+            // ドン: 最後の1本の後に一度だけ出す。盤面の段はその後。
+            yield return WaitUntil(() => label.BangCount > bangs, 5f, "二重なのに倍率の数字が出ない");
             var during = label.ShownText;
-            var slams = label.SlamCount;
-            // 玉と一緒に盤面へ叩きつけられる。
-            yield return WaitUntil(() => label.SlamCount > slams, 5f, "倍率の数字が盤面に叩きつけられない");
-            var slammed = label.SlamCount > slams;
+            var boardWaited = _cabinet.LastAlignedIndex < 1;
             yield return WaitUntil(() => _cabinet.LastAlignedIndex >= 1, 5f, "揃いの通知が来ない");
+            var slammed = hiddenWhileBuilding && boardWaited && label.BangCount == bangs + 1;
             var doubleRate = _cabinet.LastAlignedRate;
             yield return WaitUntil(() => !_battle.IsAlignTurn, 10f, "揃いのターンが終わらない");
             yield return new WaitForSecondsRealtime(0.5f);

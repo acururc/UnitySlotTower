@@ -146,6 +146,9 @@ namespace UnitySlotTower.Slot
         /// <summary>揃ったライン1本ぶんのリールの演出の秒数（spec 017 FR-003）。</summary>
         public float ReelLineSeconds => Rules != null ? (float)Rules.ReelLineSeconds : 0f;
 
+        /// <summary>揃った数 hits の回で、リールの段の後に倍率を見せる間（秒、spec 018 FR-006）。一重は 0。</summary>
+        public float MultiHitPause(int hits) => Rules != null && hits >= 2 ? (float)Rules.MultiHitPauseSeconds : 0f;
+
         /// <summary>今見せている賭け枚数（回転中・揃いの通知中はその回の枚数、止まっている間は次に賭ける枚数、spec 017 FR-006）。</summary>
         public int DisplayBet => _machine == null ? _selectedBet
             : _machine.IsSpinning || _pendingHits.Count > 0 ? _machine.SpinBet : _machine.EffectiveBet;
@@ -416,7 +419,8 @@ namespace UnitySlotTower.Slot
                     _sweeps.AddRange(_pendingHits);
                     _sweepIndex = 0;
                     _nextSweepAt = now;
-                    _nextHitAt = now + _sweeps.Count * Rules.ReelLineSeconds;
+                    // 二重・三重は倍率を見せる間だけ盤面の段を遅らせる（spec 018 FR-006）。
+                    _nextHitAt = now + _sweeps.Count * Rules.ReelLineSeconds + MultiHitPause(_sweeps.Count);
                     Settled?.Invoke(_pendingHits.Count);
                 }
             }

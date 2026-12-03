@@ -104,6 +104,19 @@ namespace UnitySlotTower.Tests.EditMode.Ui
         }
 
         [Test]
+        [Description("spec 018: 倍率の字体は数字専用と同じく文字を描けない（静的・許された字だけ）。ふつうのフォントは通らない")]
+        public void Multi_Hit_Font_Counts_As_Digit_Only_And_A_Normal_Font_Does_Not()
+        {
+            var multiHit = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/UnitySlotTower/Art/Fonts/MultiHit SDF.asset");
+            var other = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            Assert.That((multiHit != null, other != null), Is.EqualTo((true, true)));
+
+            Assert.That((TextAudit.IsDigitOnlyFont(multiHit), TextAudit.IsDigitOnlyFont(other), TextAudit.IsDigitOnlyFont(null)),
+                Is.EqualTo((true, false, false)));
+        }
+
+        [Test]
         public void Numeric_Font_Contains_Exactly_The_Allowed_Characters()
         {
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
