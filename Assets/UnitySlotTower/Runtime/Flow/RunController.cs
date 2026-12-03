@@ -19,20 +19,9 @@ namespace UnitySlotTower.Flow
         [SerializeField] private BattleController battle;
         [Tooltip("コインを RunState と共有するスロット筐体。")]
         [SerializeField] private SlotCabinet slotCabinet;
-        [Tooltip("ステージクリアの報酬の3択（spec 019）。なければ報酬なしで次のステージへ進む。")]
-        [SerializeField] private RewardChoiceScreen rewardScreen;
 
-        /// <summary>報酬の3択を出せる候補の数（spec 019 FR-301）。</summary>
-        public const int RewardChoiceCount = 3;
-
-        /// <summary>テスト用: true なら報酬の3択を出さずにすぐ次のステージへ進む（2026-12-03 以前の流れ）。</summary>
-        public static bool SkipRewardChoice { get; set; }
-
-        /// <summary>テスト用: 報酬の抽選と出現のパターンの選択に使う乱数。null なら時刻のシード（spec 019 G-06）。</summary>
+        /// <summary>テスト用: 出現のパターンの選択に使う乱数。null なら時刻のシード（spec 019 G-06）。</summary>
         public static IRandom RandomOverride { get; set; }
-
-        /// <summary>報酬の3択の画面（なければ null）。</summary>
-        public RewardChoiceScreen RewardScreen => rewardScreen;
 
         /// <summary>ゲーム1回分の状態。Start まで null。</summary>
         public RunState State { get; private set; }
@@ -75,29 +64,9 @@ namespace UnitySlotTower.Flow
             }
         }
 
-        // 最後以外のステージをクリアして勝利の帯が消えた。報酬の3択を出し、選んだら次のステージへ（spec 019 FR-301）。
-        // 持ち越す状態はそのまま（FR-105）。
+        // 最後以外のステージをクリアして勝利の帯が消えた。持ち越す状態はそのままで次のステージへ（FR-105）。
+        // ステージクリアの報酬の3択（spec 019 FR-301〜304）は 2026-12-03 に保留。RunState の報酬の仕組みは残してある。
         private void OnStageCompleted()
-        {
-            var choices = SkipRewardChoice || rewardScreen == null
-                ? Array.Empty<RunReward>()
-                : State.DrawRewards(RewardChoiceCount);
-            if (choices.Count == 0)
-            {
-                AdvanceStage();
-                return;
-            }
-
-            rewardScreen.Open(choices, OnRewardChosen);
-        }
-
-        private void OnRewardChosen(RunReward reward)
-        {
-            State.ApplyReward(reward);
-            AdvanceStage();
-        }
-
-        private void AdvanceStage()
         {
             State.AdvanceStage();
             BeginStage();

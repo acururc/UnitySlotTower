@@ -51,28 +51,6 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>symbol のときの図柄。</summary>
         public SlotSymbol Symbol => (SlotSymbol)Array.IndexOf(SlotSymbols.Ids, Target);
-
-        /// <summary>日本語モードの文言の id（ui_texts.csv、<c>{0}</c> に <see cref="DisplayValue"/> が入る）。</summary>
-        public string TextId
-        {
-            get
-            {
-                switch (Kind)
-                {
-                    case RunRewardKind.Symbol: return "reward_symbol_" + Target;
-                    case RunRewardKind.Upgrade: return "reward_upgrade_" + Target;
-                    case RunRewardKind.Cooldown: return "reward_cooldown_" + Target;
-                    case RunRewardKind.Coins: return "reward_coins";
-                    default: return "reward_money";
-                }
-            }
-        }
-
-        /// <summary>札に出す数: 図柄・待ち時間は割合（%）、強化は1、コイン・所持金は量。</summary>
-        public int DisplayValue =>
-            Kind == RunRewardKind.Symbol || Kind == RunRewardKind.Cooldown ? (int)Math.Round(Amount * 100)
-            : Kind == RunRewardKind.Upgrade ? 1
-            : (int)Math.Round(Amount);
     }
 
     /// <summary>報酬の候補の表（spec 019 plan、run_rewards.csv）。</summary>
