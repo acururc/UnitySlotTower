@@ -72,3 +72,20 @@ pause_home,タイトル
 pause_question,タイトルに戻りますか？
 pause_yes,戻る
 pause_no,やめる
+reward_title,報酬をひとつ選ぶ
+reward_symbol_red7,赤7の効果 +{0}%
+reward_symbol_blue7,青7の効果 +{0}%
+reward_symbol_green7,緑7の効果 +{0}%
+reward_symbol_yellow7,黄7の効果 +{0}%
+reward_symbol_bar,バーの効果 +{0}%
+reward_symbol_coin,コインの効果 +{0}%
+reward_upgrade_tank,タンクを無料で1段強化
+reward_upgrade_sword,剣士を無料で1段強化
+reward_upgrade_archer,弓兵を無料で1段強化
+reward_upgrade_buffer,バッファーを無料で1段強化
+reward_cooldown_tank,タンクの待ち時間 -{0}%
+reward_cooldown_sword,剣士の待ち時間 -{0}%
+reward_cooldown_archer,弓兵の待ち時間 -{0}%
+reward_cooldown_buffer,バッファーの待ち時間 -{0}%
+reward_coins,コイン +{0}枚
+reward_money,所持金 +{0}

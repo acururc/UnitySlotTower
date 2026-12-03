@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnitySlotTower.Battle;
+using UnitySlotTower.Flow;
 
 namespace UnitySlotTower.Tests.PlayMode
 {
@@ -24,6 +25,9 @@ namespace UnitySlotTower.Tests.PlayMode
         public void SetUp()
         {
             BattleController.SkipShowcase = true;
+            // 報酬の3択（spec 019）は既定で出さず、出現はパターン1に固定する。3択を見るテストは自分で切り替えて戻す。
+            RunController.SkipRewardChoice = true;
+            RunController.RandomOverride = new FirstChoiceRandom();
             _editorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
             _backgroundBehavior = InputSystem.settings.backgroundBehavior;
             _runInBackground = Application.runInBackground;
@@ -35,6 +39,8 @@ namespace UnitySlotTower.Tests.PlayMode
         public void TearDown()
         {
             BattleController.SkipShowcase = false;
+            RunController.SkipRewardChoice = false;
+            RunController.RandomOverride = null;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorBehavior;
             InputSystem.settings.backgroundBehavior = _backgroundBehavior;
             Application.runInBackground = _runInBackground;

@@ -116,6 +116,19 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
+        [Description("FR-304: 報酬ごとに日本語モードの文言がある")]
+        public void Project_Rewards_Have_Texts()
+        {
+            var files = TablePaths.ReadAll();
+            var units = UnitTable.Load(CsvParser.Parse(UnitTable.FileName, files[UnitTable.FileName]));
+            var rewards = RunRewardTable.Load(CsvParser.Parse(RunRewardTable.FileName, files[RunRewardTable.FileName]), units);
+            var texts = Core.Ui.UiTexts.Parse(files[Core.Ui.UiTexts.FileName]);
+
+            Assert.That(rewards.All.Where(r => !texts.TryGet(r.TextId, out _)).Select(r => r.TextId), Is.Empty);
+            Assert.That(texts.TryGet("reward_title", out _), Is.True);
+        }
+
+        [Test]
         public void Broken_Reward_Row_Fails()
         {
             var files = TablePaths.ReadAll();
