@@ -220,7 +220,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             // 吸い込みの瞬間: 倍率が1段上がって表示が弾み、ヒットストップはしない（spec 009 FR-002・FR-003）。
             Assert.That((_battle.IsHitStopping, fountain.IsPunching, _battle.Field.Effects.MoneyRate),
-                Is.EqualTo((false, true, System.Math.Round(rate + 0.1, 6))), "吸い込みで弾まない・ヒットストップする・倍率が上がらない");
+                Is.EqualTo((false, true, System.Math.Round(rate + _cabinet.Rules.CoinStep, 6))), "吸い込みで弾まない・ヒットストップする・倍率が上がらない");
             yield return null;
             Assert.That(fountain.SparkleCount, Is.GreaterThan(0), "倍率が上がっても倍率の表示がきらめかない");
             yield return WaitForFountainOnly(fountain);
@@ -489,8 +489,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 Is.EqualTo((0, 0, money, credit)), "着いても表示が実際の値にそろわない");
 
             // 倍率 1.2: お札は3枚に分かれる。倍率の表示のきらめきは2つ。
-            _battle.Field.Effects.AddCoin();
-            _battle.Field.Effects.AddCoin();
+            // 倍率をちょうど 1.2 にする（coin_step は slot_rules.csv の値）。
+            _battle.Field.Effects.AddCoin(0.2 / _cabinet.Rules.CoinStep);
             fountain.ShowDefeated(enemy, 30, 0);
             Assert.That((fountain.BillCount, status.MoneyHeldBack), Is.EqualTo((4, 30)), "倍率 1.2 でお札が3枚にならない");
             yield return null;

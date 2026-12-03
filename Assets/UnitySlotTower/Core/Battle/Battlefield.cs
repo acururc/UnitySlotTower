@@ -26,11 +26,11 @@ namespace UnitySlotTower.Core.Battle
 
         // 待っている赤7ごとの、ダメージが入るまでの残りステップ（spec 003 FR-005）。
         private readonly List<int> _redStrikes = new List<int>();
-        private readonly List<int> _redPowers = new List<int>();
+        private readonly List<double> _redRates = new List<double>();
 
         // 待っている緑7ごとの、回復するまでの残りステップ（spec 005 FR-002）。
         private readonly List<int> _greenHeals = new List<int>();
-        private readonly List<int> _greenPowers = new List<int>();
+        private readonly List<double> _greenRates = new List<double>();
 
         /// <summary>全ウェーブを決めた時刻に出す（時刻が絶対の1ウェーブの表として扱う）。</summary>
         public Battlefield(WaveSchedule wave, UnitRanges ranges, int life, IRandom random, SlotEffects effects = null)
@@ -116,23 +116,23 @@ namespace UnitySlotTower.Core.Battle
         public int ArrivedCount { get; private set; }
 
         /// <summary>
-        /// 揃った出目の効果をすぐ出す（FR-112）。強さは賭け枚数 <paramref name="power"/>（1〜3）倍（spec 011 FR-020）。
+        /// 揃った出目の効果をすぐ出す（FR-112）。強さは同じ回に揃った数の倍率 <paramref name="rate"/>（1 / 1.2 / 1.5、spec 018 FR-002）倍。
         /// 赤7は空中を含む全ての敵に防御を無視した最大 HP の割合のダメージ（spec 011 FR-021、倒した敵はドロップする）。
         /// ただし赤7のダメージは <see cref="SlotEffects.RedDelaySteps"/> だけ戦闘を進めてから入る（spec 003 FR-005、息吹が爆発する瞬間）。
         /// 待っている間に出た敵にも当たり、ステージが先に終わって進めなくなれば入らない。
         /// 緑7は配置中の味方の HP を最大 HP × 率だけ回復（最大値で止め、ライフは回復しない）。回復は <see cref="SlotEffects.GreenDelaySteps"/>
         /// だけ戦闘を進めてから、その時点の味方に入る（spec 005 FR-002、光の柱が立つ瞬間）。青7・黄7・バーは時間の効果を始め、コインは倍率を上げる。
         /// </summary>
-        public void ApplySlot(SlotSymbol symbol, int power = 1)
+        public void ApplySlot(SlotSymbol symbol, double rate = 1)
         {
             if (Effects == null)
             {
                 throw new InvalidOperationException("この戦闘には出目の効果がない。");
             }
 
-            if (power < SlotMachine.MinBet || power > SlotMachine.MaxBet)
+            if (!(rate > 0))
             {
-                throw new ArgumentOutOfRangeException(nameof(power), power, "1〜3");
+                throw new ArgumentOutOfRangeException(nameof(rate), rate, "0 より大きい倍率");
             }
 
             switch (symbol)
@@ -141,17 +141,17 @@ namespace UnitySlotTower.Core.Battle
                     if (Effects.RedDelaySteps > 0)
                     {
                         _redStrikes.Add(Effects.RedDelaySteps);
-                        _redPowers.Add(power);
+                        _redRates.Add(rate);
                     }
                     else
                     {
-                        StrikeRed(power);
+                        StrikeRed(rate);
                         RemoveDefeatedEnemies();
                     }
 
                     break;
                 case SlotSymbol.Blue7:
-                    if (Effects.QueueStop(power))
+                    if (Effects.QueueStop(rate))
                     {
                         BlueFroze?.Invoke();
                     }
@@ -161,30 +161,30 @@ namespace UnitySlotTower.Core.Battle
                     if (Effects.GreenDelaySteps > 0)
                     {
                         _greenHeals.Add(Effects.GreenDelaySteps);
-                        _greenPowers.Add(power);
+                        _greenRates.Add(rate);
                     }
                     else
                     {
-                        HealGreen(power);
+                        HealGreen(rate);
                     }
 
                     break;
                 case SlotSymbol.Yellow7:
-                    if (Effects.QueuePoison(power))
+                    if (Effects.QueuePoison(rate))
                     {
                         YellowBurst?.Invoke();
                     }
 
                     break;
                 case SlotSymbol.Bar:
-                    if (Effects.QueueAttack(power))
+                    if (Effects.QueueAttack(rate))
                     {
                         BarBurst?.Invoke();
                     }
 
                     break;
                 case SlotSymbol.Coin:
-                    if (Effects.QueueCoin(power))
+                    if (Effects.QueueCoin(rate))
                     {
                         CoinGained?.Invoke();
                     }
@@ -223,13 +223,13 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>緑7の回復が入った（光の柱が立った、spec 005 FR-001）。回復した後に呼ぶ。待ちが 0 なら <see cref="ApplySlot"/> の中から呼ぶ。</summary>
         public event Action GreenHealed;
 
-        private void HealGreen(int power)
+        private void HealGreen(double rate)
         {
             foreach (var unit in _units)
             {
                 if (unit.IsAlive)
                 {
-                    unit.Heal((int)Math.Round(unit.MaxHp * Effects.GreenHealRate * power, MidpointRounding.AwayFromZero));
+                    unit.Heal((int)Math.Round(unit.MaxHp * Effects.GreenHealRate * rate, MidpointRounding.AwayFromZero));
                 }
             }
 
@@ -243,17 +243,17 @@ namespace UnitySlotTower.Core.Battle
             {
                 if (--_greenHeals[i] <= 0)
                 {
-                    var power = _greenPowers[i];
+                    var rate = _greenRates[i];
                     _greenHeals.RemoveAt(i);
-                    _greenPowers.RemoveAt(i);
-                    HealGreen(power);
+                    _greenRates.RemoveAt(i);
+                    HealGreen(rate);
                 }
             }
         }
 
-        private void StrikeRed(int power)
+        private void StrikeRed(double rate)
         {
-            DamageAllEnemies(Effects.RedHpRate(power));
+            DamageAllEnemies(Effects.RedHpRate(rate));
             RedStruck?.Invoke();
         }
 
@@ -264,10 +264,10 @@ namespace UnitySlotTower.Core.Battle
             {
                 if (--_redStrikes[i] <= 0)
                 {
-                    var power = _redPowers[i];
+                    var rate = _redRates[i];
                     _redStrikes.RemoveAt(i);
-                    _redPowers.RemoveAt(i);
-                    StrikeRed(power);
+                    _redRates.RemoveAt(i);
+                    StrikeRed(rate);
                 }
             }
         }

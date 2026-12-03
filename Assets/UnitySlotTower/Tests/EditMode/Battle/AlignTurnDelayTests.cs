@@ -77,7 +77,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
 
             Assert.That((at60, at90, effects.StopStepsLeft == effects.StopSteps, effects.PoisonStepsLeft == effects.PoisonSteps,
                     effects.AttackStepsLeft == effects.AttackSteps, effects.Coins),
-                Is.EqualTo(((4, true), (5, false), true, true, true, 1)));
+                Is.EqualTo(((4, true), (5, false), true, true, true, 1.0)));
         }
 
         [Test]

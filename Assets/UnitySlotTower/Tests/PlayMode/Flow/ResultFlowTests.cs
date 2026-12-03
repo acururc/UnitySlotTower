@@ -188,7 +188,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That((state.Life, state.Money.Coins, state.Coins.Coins, state.Upgrades.Level("sword")), Is.EqualTo(start),
                 "ライフ・所持金・コイン・強化がステージ2の開始時の値に戻らない");
             Assert.That((battle.Field.Units.Count, battle.Field.Enemies.Count, battle.Run.RemainingEnemies, battle.Field.Effects.Coins),
-                Is.EqualTo((0, 0, total, 0)), "盤面・残りの敵の数・コインの倍率がステージの開始時と違う");
+                Is.EqualTo((0, 0, total, 0.0)), "盤面・残りの敵の数・コインの倍率がステージの開始時と違う");
         }
 
         [UnityTest]

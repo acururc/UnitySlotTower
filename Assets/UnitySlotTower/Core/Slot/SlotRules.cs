@@ -70,6 +70,28 @@ namespace UnitySlotTower.Core.Slot
         /// <summary>ステージ1の見せ場で補うコインの枚数（spec 011 FR-031）。</summary>
         public int ShowcaseCoins { get; private set; }
 
+        /// <summary>同じ回に2本揃ったときの効果の倍率（spec 018 FR-002）。</summary>
+        public double MultiHitRate2 { get; private set; }
+
+        /// <summary>同じ回に3本揃ったときの効果の倍率（spec 018 FR-002）。</summary>
+        public double MultiHitRate3 { get; private set; }
+
+        /// <summary>同じ回に揃ったライン数 hits（1〜3）の効果の倍率: 1本＝1、2本＝<see cref="MultiHitRate2"/>、3本＝<see cref="MultiHitRate3"/>（spec 018 FR-002）。</summary>
+        public double MultiHitRate(int hits)
+        {
+            switch (hits)
+            {
+                case 1:
+                    return 1;
+                case 2:
+                    return MultiHitRate2;
+                case 3:
+                    return MultiHitRate3;
+                default:
+                    throw new System.ArgumentOutOfRangeException(nameof(hits), hits, "1〜3");
+            }
+        }
+
         public static SlotRules Load(CsvTable table)
         {
             var values = new KeyValueTable(table);
@@ -99,6 +121,8 @@ namespace UnitySlotTower.Core.Slot
                 ReelLineSeconds = values.GetDouble("reel_line_seconds"),
                 AlignTurnTailSeconds = values.GetDouble("align_turn_tail_seconds"),
                 ShowcaseCoins = values.GetInt("showcase_coins"),
+                MultiHitRate2 = values.GetDouble("multi_hit_rate_2"),
+                MultiHitRate3 = values.GetDouble("multi_hit_rate_3"),
             };
         }
     }

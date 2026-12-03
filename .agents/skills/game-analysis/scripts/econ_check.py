@@ -4,11 +4,12 @@
 出す数字:
   1. ステージごとの敵数・期待所持金・期待コイン（コイン倍率なし／上限）と累計
   2. 使い道の総額（全職の強化を最大まで・配置上限まで最も高い職を置く）との比
-  3. 賭け枚数ごとのコイン1枚あたりの効果量の期待値・何も揃わない確率
+  3. 賭け枚数ごとのコイン1枚あたりの効果量の期待値（揃った数の倍率込み、spec 018）・何も揃わない確率
 仮定: 敵はすべて倒す。見せ場の群れ（落とさない）は waves.csv に無いので数えない。
 """
 import csv
 import sys
+from math import comb
 from collections import defaultdict
 from pathlib import Path
 
@@ -62,13 +63,19 @@ def main():
     print(f"累計所持金(x1) / 合計 = {total_m / sinks:.2f}（1 を超えるほど後半はお金で迷わない）")
 
     hit = rules["line_hit_rate"]
-    print("\n3. 賭け枚数（=有効ライン数、効果も枚数倍）")
-    print("枚数  揃うライン期待数  効果量の期待値  コイン1枚あたり  何も揃わない確率")
+    mult = {0: 0.0, 1: 1.0, 2: rules["multi_hit_rate_2"], 3: rules["multi_hit_rate_3"]}
+    print("\n3. 賭け枚数（=有効ライン数）。効果は同じ回に揃った数の倍率（1本×1・2本×%.2g・3本×%.2g）" % (mult[2], mult[3]))
+    print("枚数  揃うライン期待数  効果量の期待値  コイン1枚あたり  何も揃わない確率  赤7の期待値(最大HP比)")
+    per_coin = {}
     for n in (1, 2, 3):
-        lines = n * hit
-        power = lines * n
-        print(f"{n:>4}  {lines:>16.2f}  {power:>14.2f}  {power / n:>14.2f}  {(1 - hit) ** n:>16.1%}")
-    print("（同じ図柄は2ラインに揃わない・発動中の図柄は外れる決まりで、実際の期待値は少し下がる）")
+        power = 0.0
+        for k in range(n + 1):
+            p = comb(n, k) * hit ** k * (1 - hit) ** (n - k)
+            power += p * k * mult[k]
+        per_coin[n] = power / n
+        print(f"{n:>4}  {n * hit:>16.2f}  {power:>14.2f}  {power / n:>14.2f}  {(1 - hit) ** n:>16.1%}  {power * rules['red_hp_rate']:>20.2f}")
+    print(f"3枚/1枚（コイン1枚あたり）= {per_coin[3] / per_coin[1]:.2f}")
+    print("（効果量は一重1本を1とした量。同じ図柄は2ラインに揃わない・発動中の図柄は外れる決まりで、実際は少し下がる）")
 
 
 if __name__ == "__main__":

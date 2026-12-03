@@ -202,8 +202,8 @@ namespace UnitySlotTower.Slot
         /// <summary>通知中（直近に通知した）揃いの行（上段 -1・中段 0・下段 1）。</summary>
         public int LastAlignedRow { get; private set; }
 
-        /// <summary>通知中（直近に通知した）揃いの賭け枚数（効果の強さ）。</summary>
-        public int LastAlignedPower { get; private set; } = SlotMachine.MinBet;
+        /// <summary>通知中（直近に通知した）揃いの効果の倍率（この回に揃った数で決まる、spec 018 FR-002）。賭け枚数では変わらない。</summary>
+        public double LastAlignedRate { get; private set; } = 1;
 
         /// <summary>通知中（直近に通知した）揃いがこの回の何本目か（1〜3）。二重・三重の演出に使う。</summary>
         public int LastAlignedIndex { get; private set; }
@@ -435,7 +435,7 @@ namespace UnitySlotTower.Slot
                 var hit = _pendingHits.Dequeue();
                 _alignedIndex++;
                 LastAlignedRow = hit.Row;
-                LastAlignedPower = _machine.SpinBet;
+                LastAlignedRate = Rules.MultiHitRate(_machine.Hits.Count);
                 LastAlignedIndex = _alignedIndex;
                 _nextHitAt = now + Rules.LineGapSeconds;
                 Aligned?.Invoke(hit.Symbol);

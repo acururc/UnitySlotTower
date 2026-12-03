@@ -607,7 +607,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             field.Advance(1);
 
             Assert.That((waiting, field.Effects.MoneyRate, field.Effects.PendingCoins, gained),
-                Is.EqualTo(((1d, 1, 0), 1.1, 0, 1)));
+                Is.EqualTo(((1d, 1.0, 0), 1.1, 0.0, 1)));
         }
 
         [Test]
@@ -637,7 +637,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             fast.Advance(91);
 
             Assert.That((idle.Effects.MoneyRate, idle.Effects.PendingCoins, fast.Effects.MoneyRate, fast.Effects.PendingCoins),
-                Is.EqualTo((1d, 1, 1.1, 0)));
+                Is.EqualTo((1d, 1.0, 1.1, 0.0)));
         }
 
         [Test]
@@ -660,7 +660,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             field.Advance(30);
 
             Assert.That((beforeCap, atCap, first, field.Effects.MoneyRate, field.Effects.CanRoll(SlotSymbol.Coin)),
-                Is.EqualTo((true, (1d, 5, false), (1.4, 1), 1.5, false)));
+                Is.EqualTo((true, (1d, 5.0, false), (1.4, 1.0), 1.5, false)));
         }
 
         [Test]
@@ -674,7 +674,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
 
             field.ApplySlot(SlotSymbol.Coin);
 
-            Assert.That((field.Effects.MoneyRate, field.Effects.PendingCoins, gained), Is.EqualTo((1.1, 0, 1)));
+            Assert.That((field.Effects.MoneyRate, field.Effects.PendingCoins, gained), Is.EqualTo((1.1, 0.0, 1)));
         }
 
         [Test]

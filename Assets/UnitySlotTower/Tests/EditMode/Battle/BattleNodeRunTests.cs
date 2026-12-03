@@ -349,12 +349,12 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             SkipIntro(first);
             first.ApplySlot(SlotSymbol.Bar);
             first.ApplySlot(SlotSymbol.Coin);
-            Assert.That((first.Field.Effects.IsAttackUp, first.Field.Effects.Coins), Is.EqualTo((true, 1)));
+            Assert.That((first.Field.Effects.IsAttackUp, first.Field.Effects.Coins), Is.EqualTo((true, 1.0)));
 
             var next = Next();
 
             Assert.That((next.Field.Effects.IsAttackUp, next.Field.Effects.Coins, next.Field.Effects.MoneyRate),
-                Is.EqualTo((false, 0, 1.0)));
+                Is.EqualTo((false, 0.0, 1.0)));
         }
 
         [Test]

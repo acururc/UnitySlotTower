@@ -431,7 +431,7 @@ namespace UnitySlotTower.Battle
                 _showcaseLeverPulled = false;
             }
 
-            Run.ApplySlot(symbol, slotCabinet.LastAlignedPower);
+            Run.ApplySlot(symbol, slotCabinet.LastAlignedRate);
         }
 
         /// <summary>ステージ1の見せ場の決め打ちの三重当たり（中段 赤7・上段 青7・下段 黄7、spec 015 FR-002）。</summary>

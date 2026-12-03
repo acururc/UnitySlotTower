@@ -9,7 +9,7 @@ namespace UnitySlotTower.Core.Battle
     /// 1つの戦闘の間だけ効く出目の効果（FR-112、plan 2.3）。停止（青7）・毒（黄7）・攻撃力（バー）は残りステップ数で持ち、
     /// <see cref="Battlefield.Advance"/> の中でだけ減る（倍速・スロー・一時停止に従う、E-26）。コインは所持金のドロップの倍率を上げる。
     /// 全体ダメージ（赤7）と回復（緑7）はその場の効果なので <see cref="Battlefield.ApplySlot"/> が直接出す。
-    /// 効果の強さは揃えたときの賭け枚数（power、1〜3）倍（spec 011 FR-020・D6）。
+    /// 効果の強さは同じ回に揃った数の倍率（rate、1 / 1.2 / 1.5、spec 018 FR-002・FR-003）。賭け枚数では変わらない。
     /// 戦闘ごとに新しく作る（持ち越さない、E-16）。値は slot_rules.csv。
     /// </summary>
     public sealed class SlotEffects
@@ -17,16 +17,16 @@ namespace UnitySlotTower.Core.Battle
         private readonly SlotRules _rules;
         private readonly int _poisonTickSteps;
         private readonly int _baseStopSteps;
+        private readonly int _baseAttackSteps;
         private int _poisonTickCount;
-        private int _poisonPower = 1;
-        private int _attackPower = 1;
-        private int _pendingStopPower = 1;
-        private int _pendingPoisonPower = 1;
-        private int _pendingAttackPower = 1;
+        private double _poisonRate = 1;
+        private double _pendingStopRate = 1;
+        private double _pendingPoisonRate = 1;
+        private double _pendingAttackRate = 1;
 
-        // 金貨が吸い込まれるまでの残りステップと枚数（揃うたびに1つ、spec 009 FR-003）。
+        // 金貨が吸い込まれるまでの残りステップと倍率（揃うたびに1つ、spec 009 FR-003）。
         private readonly List<int> _coinDelays = new List<int>();
-        private readonly List<int> _coinPowers = new List<int>();
+        private readonly List<double> _coinRates = new List<double>();
 
         // 上限との比較で浮動小数の誤差を吸収する幅。
         private const double CapEpsilon = 1e-9;
@@ -37,7 +37,8 @@ namespace UnitySlotTower.Core.Battle
             _baseStopSteps = StepsOf(rules.BlueStopSeconds);
             StopSteps = _baseStopSteps;
             PoisonSteps = StepsOf(rules.YellowPoisonSeconds);
-            AttackSteps = StepsOf(rules.BarSeconds);
+            _baseAttackSteps = StepsOf(rules.BarSeconds);
+            AttackSteps = _baseAttackSteps;
             RedDelaySteps = Math.Max(0, StepsOf(rules.RedDelaySeconds));
             BlueDelaySteps = Math.Max(0, StepsOf(rules.BlueDelaySeconds));
             GreenDelaySteps = Math.Max(0, StepsOf(rules.GreenDelaySeconds));
@@ -47,14 +48,14 @@ namespace UnitySlotTower.Core.Battle
             _poisonTickSteps = Math.Max(1, StepsOf(rules.YellowPoisonTickSeconds));
         }
 
-        /// <summary>今回（直近に始まった）停止の長さ（ステップ、賭け枚数倍）。表示の円ゲージの分母。</summary>
+        /// <summary>今回（直近に始まった）停止の長さ（ステップ、倍率込み）。表示の円ゲージの分母。</summary>
         public int StopSteps { get; private set; }
 
         /// <summary>毒の長さ（ステップ）。</summary>
         public int PoisonSteps { get; }
 
-        /// <summary>攻撃力アップの長さ（ステップ）。</summary>
-        public int AttackSteps { get; }
+        /// <summary>今回（直近に始まった）攻撃力アップの長さ（ステップ、倍率込み、spec 018 D4）。表示の円ゲージの分母。</summary>
+        public int AttackSteps { get; private set; }
 
         /// <summary>赤7が揃ってからダメージが入るまでのステップ（spec 003 FR-005）。0 ならすぐ。</summary>
         public int RedDelaySteps { get; }
@@ -99,41 +100,41 @@ namespace UnitySlotTower.Core.Battle
         public bool IsPoisoned => PoisonStepsLeft > 0;
         public bool IsAttackUp => AttackStepsLeft > 0;
 
-        /// <summary>倍率に入ったコインの段数（揃えた賭け枚数の合計）。</summary>
-        public int Coins { get; private set; }
+        /// <summary>倍率に入ったコインの段数（揃えたときの倍率の合計、spec 018 D4）。</summary>
+        public double Coins { get; private set; }
 
         /// <summary>コインが揃ってから倍率が上がる（金貨が所持金の表示に吸い込まれる）までのステップ（spec 009 FR-003）。0 ならすぐ。</summary>
         public int CoinDelaySteps { get; }
 
         /// <summary>揃って、金貨が吸い込まれるのを待っているコインの段数（spec 009 FR-003）。</summary>
-        public int PendingCoins
+        public double PendingCoins
         {
             get
             {
-                var total = 0;
-                foreach (var power in _coinPowers)
+                var total = 0.0;
+                foreach (var rate in _coinRates)
                 {
-                    total += power;
+                    total += rate;
                 }
 
-                return total;
+                return Tidy(total);
             }
         }
 
-        /// <summary>攻撃力の倍率: バーの効果中は 1 + bar_attack_step × 賭け枚数、それ以外は1。</summary>
-        public double AttackRate => IsAttackUp ? AttackRateOf(_attackPower) : 1;
+        /// <summary>攻撃力の倍率: バーの効果中は 1 + bar_attack_step（揃った数では変わらない、spec 018 D4）、それ以外は1。</summary>
+        public double AttackRate => IsAttackUp ? BarAttackRate : 1;
 
-        /// <summary>賭け枚数 power のバーの攻撃力の倍率。</summary>
-        public double AttackRateOf(int power) => Tidy(1 + _rules.BarAttackStep * power);
+        /// <summary>バーの攻撃力の倍率。</summary>
+        public double BarAttackRate => Tidy(1 + _rules.BarAttackStep);
 
-        /// <summary>緑7の回復の率（最大 HP に掛ける、賭け1枚あたり）。</summary>
+        /// <summary>緑7の回復の率（最大 HP に掛ける、一重のとき）。</summary>
         public double GreenHealRate => _rules.GreenHealRate;
 
-        /// <summary>毒のダメージの率（最大 HP に掛ける）。今の毒の賭け枚数込み。</summary>
-        public double PoisonHpRate => _rules.YellowHpRate * _poisonPower;
+        /// <summary>毒のダメージの率（最大 HP に掛ける）。今の毒の倍率込み。</summary>
+        public double PoisonHpRate => _rules.YellowHpRate * _poisonRate;
 
         /// <summary>赤7のダメージの率（最大 HP に掛ける）。</summary>
-        public double RedHpRate(int power) => _rules.RedHpRate * power;
+        public double RedHpRate(double rate) => _rules.RedHpRate * rate;
 
         /// <summary>
         /// 最大 HP の割合のダメージ（spec 011 FR-021）: max(1, round(最大HP × 率 × (ボスなら boss_damage_rate)))。防御は無視する。
@@ -147,22 +148,22 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>所持金のドロップの倍率: min(1 + coin_step × 段数, coin_cap)。</summary>
         public double MoneyRate => Tidy(Math.Min(1 + _rules.CoinStep * Coins, _rules.CoinCap));
 
-        public void AddCoin(int power = 1) => Coins += power;
+        public void AddCoin(double rate = 1) => Coins = Tidy(Coins + rate);
 
         /// <summary>
-        /// コインが揃った: 待ちが 0 ならその場で倍率を賭け枚数段上げて true、そうでなければ金貨が吸い込まれるまでの待ちを足して false（spec 009 FR-003）。
+        /// コインが揃った: 待ちが 0 ならその場で倍率を揃った数の倍率ぶん上げて true、そうでなければ金貨が吸い込まれるまでの待ちを足して false（spec 009 FR-003）。
         /// 待ちの間に揃った分は別々に待つ。
         /// </summary>
-        public bool QueueCoin(int power = 1)
+        public bool QueueCoin(double rate = 1)
         {
             if (CoinDelaySteps <= 0)
             {
-                AddCoin(power);
+                AddCoin(rate);
                 return true;
             }
 
             _coinDelays.Add(CoinDelaySteps);
-            _coinPowers.Add(power);
+            _coinRates.Add(rate);
             return false;
         }
 
@@ -174,9 +175,9 @@ namespace UnitySlotTower.Core.Battle
             {
                 if (--_coinDelays[i] <= 0)
                 {
-                    AddCoin(_coinPowers[i]);
+                    AddCoin(_coinRates[i]);
                     _coinDelays.RemoveAt(i);
-                    _coinPowers.RemoveAt(i);
+                    _coinRates.RemoveAt(i);
                     gained++;
                 }
             }
@@ -184,10 +185,10 @@ namespace UnitySlotTower.Core.Battle
             return gained;
         }
 
-        /// <summary>停止を始める（長さは賭け枚数倍）。効果中なら長さを最初に戻す（ふつうは抽選で外れるので起きない）。</summary>
-        public void StartStop(int power = 1)
+        /// <summary>停止を始める（長さは倍率倍）。効果中なら長さを最初に戻す（ふつうは抽選で外れるので起きない）。</summary>
+        public void StartStop(double rate = 1)
         {
-            StopSteps = _baseStopSteps * power;
+            StopSteps = Scale(_baseStopSteps, rate);
             StopStepsLeft = StopSteps;
         }
 
@@ -195,15 +196,15 @@ namespace UnitySlotTower.Core.Battle
         /// 青7が揃った: 待ちが 0 ならその場で停止を始めて true、そうでなければ凍りつくまでの待ちを入れて false（spec 004 FR-003）。
         /// 待ち中にもう一度来たら待ちを最初に戻す（ふつうは抽選で外れるので起きない）。
         /// </summary>
-        public bool QueueStop(int power = 1)
+        public bool QueueStop(double rate = 1)
         {
             if (BlueDelaySteps <= 0)
             {
-                StartStop(power);
+                StartStop(rate);
                 return true;
             }
 
-            _pendingStopPower = power;
+            _pendingStopRate = rate;
             StopDelayStepsLeft = BlueDelaySteps;
             return false;
         }
@@ -216,14 +217,14 @@ namespace UnitySlotTower.Core.Battle
                 return false;
             }
 
-            StartStop(_pendingStopPower);
+            StartStop(_pendingStopRate);
             return true;
         }
 
-        /// <summary>毒を始める（ダメージは賭け枚数倍）。最初のダメージは1間隔の後。</summary>
-        public void StartPoison(int power = 1)
+        /// <summary>毒を始める（ダメージは倍率倍）。最初のダメージは1間隔の後。</summary>
+        public void StartPoison(double rate = 1)
         {
-            _poisonPower = power;
+            _poisonRate = rate;
             PoisonStepsLeft = PoisonSteps;
             _poisonTickCount = 0;
         }
@@ -232,15 +233,15 @@ namespace UnitySlotTower.Core.Battle
         /// 黄7が揃った: 待ちが 0 ならその場で毒を始めて true、そうでなければ沼が弾けるまでの待ちを入れて false（spec 006 FR-003）。
         /// 待ち中にもう一度来たら待ちを最初に戻す（ふつうは抽選で外れるので起きない）。
         /// </summary>
-        public bool QueuePoison(int power = 1)
+        public bool QueuePoison(double rate = 1)
         {
             if (YellowDelaySteps <= 0)
             {
-                StartPoison(power);
+                StartPoison(rate);
                 return true;
             }
 
-            _pendingPoisonPower = power;
+            _pendingPoisonRate = rate;
             PoisonDelayStepsLeft = YellowDelaySteps;
             return false;
         }
@@ -253,7 +254,7 @@ namespace UnitySlotTower.Core.Battle
                 return false;
             }
 
-            StartPoison(_pendingPoisonPower);
+            StartPoison(_pendingPoisonRate);
             return true;
         }
 
@@ -267,10 +268,10 @@ namespace UnitySlotTower.Core.Battle
             _poisonTickCount = 0;
         }
 
-        /// <summary>攻撃力アップを始める（倍率は 1 + bar_attack_step × 賭け枚数）。</summary>
-        public void StartAttack(int power = 1)
+        /// <summary>攻撃力アップを始める（倍率は 1 + bar_attack_step、長さが倍率倍、spec 018 D4）。</summary>
+        public void StartAttack(double rate = 1)
         {
-            _attackPower = power;
+            AttackSteps = Scale(_baseAttackSteps, rate);
             AttackStepsLeft = AttackSteps;
         }
 
@@ -278,15 +279,15 @@ namespace UnitySlotTower.Core.Battle
         /// バーが揃った: 待ちが 0 ならその場で攻撃力アップを始めて true、そうでなければ闘気が爆発するまでの待ちを入れて false（spec 007 FR-003）。
         /// 待ち中にもう一度来たら待ちを最初に戻す（ふつうは抽選で外れるので起きない）。
         /// </summary>
-        public bool QueueAttack(int power = 1)
+        public bool QueueAttack(double rate = 1)
         {
             if (BarDelaySteps <= 0)
             {
-                StartAttack(power);
+                StartAttack(rate);
                 return true;
             }
 
-            _pendingAttackPower = power;
+            _pendingAttackRate = rate;
             AttackDelayStepsLeft = BarDelaySteps;
             return false;
         }
@@ -299,7 +300,7 @@ namespace UnitySlotTower.Core.Battle
                 return false;
             }
 
-            StartAttack(_pendingAttackPower);
+            StartAttack(_pendingAttackRate);
             return true;
         }
 
@@ -364,6 +365,8 @@ namespace UnitySlotTower.Core.Battle
             (int)Math.Round(amount * MoneyRate, MidpointRounding.AwayFromZero);
 
         private static int StepsOf(double seconds) => (int)Math.Round(seconds * SimulationClock.StepsPerSecond);
+
+        private static int Scale(int steps, double rate) => (int)Math.Round(steps * rate, MidpointRounding.AwayFromZero);
 
         // 0.1 刻みの和の誤差（1.1000000000000001 など）で四捨五入がずれないよう、倍率を小数6桁にそろえる。
         private static double Tidy(double rate) => Math.Round(rate, 6);

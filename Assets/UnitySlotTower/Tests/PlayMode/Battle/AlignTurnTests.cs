@@ -222,6 +222,34 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 $"明るさ {string.Join(",", levels)}・追いかけ {string.Join(",", chases)} が段階的に上がらない");
         }
 
+        [UnityTest]
+        [Description("spec 018 AC-004 / AC-001: 二重で ×1.2 が出てターンの後に消える。3枚賭けでも一重なら出ず、効果の倍率は 1")]
+        public IEnumerator Multi_Hit_Shows_Its_Rate_And_Single_Hit_Does_Not()
+        {
+            var label = Object.FindAnyObjectByType<MultiHitLabel>();
+            Assert.That(label, Is.Not.Null, "Game シーンに倍率の数字がない（Multi Hit Label (018)）");
+            _cabinet.SetBet(3);
+
+            _cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7), new SlotLineHit(-1, SlotSymbol.Coin) };
+            yield return Spin();
+            yield return WaitUntil(() => _battle.IsAlignTurn, 5f, "揃っても揃いのターンにならない");
+            var during = label.ShownText;
+            yield return WaitUntil(() => _cabinet.LastAlignedIndex >= 1, 5f, "揃いの通知が来ない");
+            var doubleRate = _cabinet.LastAlignedRate;
+            yield return WaitUntil(() => !_battle.IsAlignTurn, 10f, "揃いのターンが終わらない");
+            yield return new WaitForSecondsRealtime(0.4f);
+            var after = label.ShownText;
+
+            _cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7) };
+            yield return Spin();
+            yield return WaitUntil(() => _battle.IsAlignTurn, 5f, "揃っても揃いのターンにならない");
+            yield return WaitUntil(() => _cabinet.LastAlignedIndex == 1 && _cabinet.LastAlignedRow == 0, 5f, "揃いの通知が来ない");
+            var single = (label.ShownText, _cabinet.LastAlignedRate);
+            yield return WaitUntil(() => !_battle.IsAlignTurn, 10f, "揃いのターンが終わらない");
+
+            Assert.That((during, doubleRate, after, single), Is.EqualTo(("×1.2", 1.2, string.Empty, (string.Empty, 1.0))));
+        }
+
         private IEnumerator Spin()
         {
             yield return Tap(Key.Space);

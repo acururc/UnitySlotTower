@@ -2,24 +2,19 @@
 
 ## 現在の作業
 
-更新: 2026-11-29 Asia/Tokyo / 状態: **spec 017 揃いの見せ場（[`spec.md`](../../specs/017-align-showcase/spec.md)・[`plan.md`](../../specs/017-align-showcase/plan.md)・[`tasks.md`](../../specs/017-align-showcase/tasks.md)）は T001〜T007 すべて完了（2026-11-29 ユーザーが Editor で確認し「ぜんぶいい感じ」）。次の作業はユーザーと決める（下の「次の候補」）。
-- 2026-11-29 の小さな指示（完了・ユーザー確認済み）: 全出目の発動の揺れを同じ強さに揃え、さらに 0.5 秒・幅 0.45 へ強化、リール窓の揺れも 12px・0.25 秒に（緑7にも揺れを追加、spec 005 FR-003 に注記）。雑魚のスロット用コインの落ちる率 0.15→0.2（enemies.csv）。毒の印をモデルに重ねず、足元の平らな輪＋頭上の印に分けた（`Yellow7PoisonEffect`、印は実行時に複製）。検証: EditMode 638/638、PlayMode 82 成功・1 スキップ・0 失敗、ハーネス 8/8。承認は 2026-11-29 の FR-001〜009・AC-001〜007 の範囲。spec 012 はユーザー指示で保留。**
-- spec 017 の中身: 揃うと戦闘を止める揃いのターン（`BattleController.IsAlignTurn`、レバー・BET はロック）。リールの段（`SlotCabinet.LineSwept`、1本 `reel_line_seconds` 0.5）→ 盤面の段（`Aligned`、`line_gap_seconds` 1.0）。ターン中は Core の効果の待ちだけ進める（`BattleNodeRun/Battlefield.AdvanceEffectDelays`）。効果が入りきって `align_turn_tail_seconds` 0.6 で再開。リールの上の演出は `Runtime/Battle/ReelSweepEffect.cs`（RawImage の粒、6種、賭け数で量・大きさ。最後に玉が右側を上がり盤面の上で 0.3 秒溜めて盤面中央へ飛び込む）で、Setup は `Build Reel Sweep Effect (017)`（Game シーンに適用済み）。`SlotAlignEffect` は光の玉だけ残した。台の光 `SlotCabinetLights` は賭け数で色・明るさ・揺れ・追いかけが段階的に上がり、揃いの波はリールの段で賭け数ぶん強くなる。
-- 検証（2026-11-29）: EditMode 638/638、PlayMode 83件で成功82・スキップ1（撮影）・失敗0（新規 `AlignTurnTests` 4件、旧仕様前提の4テストを修正）、ハーネス 8/8。見た目は未確認。
-- 配置キャンセル（2026-11-27 完了・ユーザー確認済み）: マスの右上の × で配置をやめる。`Runtime/Battle/PlacementCancelButton.cs`、Setup `Placement Cancel Button`。× の大きさ・位置（offset 90,90）は仮。
-- spec 016 の中身: 早見表は5ページ（遊び方・回し方・図柄・味方・敵）。各行に動く図（`Runtime/Flow/HelpDemo.cs`、実時間で動くキー補間、舞台は RectMask2D で切り抜く）。数値は 青7・黄7・バーの秒数と味方のブロック・コスト・待ち秒数だけ。文字ありは右の列を上に縮めて下に文（6行のページは1行24字まで、ほかは2行）。作るのは Setup `Build Help Pages (spec 016)`（`Editor/Setup/HelpRebuildSetup.cs`、何度でも可、外枠は残す）。文言は ui_texts.csv の `help2_*`、変えたら `Create Text Mode Font (T352)` も。動く図の絵は仮（盤面の見た目に合わせた図形、味方は青・敵は赤の台）。
-- 帯のボタン（`bar_pause`・`help_open`・`pause_home`）の字の下限は 30（2026-11-27 ユーザー承認、`Tests/PlayMode/Flow/TextReadability.cs`）。ほかは 36。
-- Setup（何度でも可）: `Build Help Pages (spec 016)`・`Showcase Guide (spec 015)`・`HP Gauge Material (spec 015)`・`Build Text Mode Layout (T359)`（早見表には触れなくなった）・`Create Text Mode Font (T352)`（ui_texts.csv に字を足したら必要）。
-- PlayMode テストは `PlayModeTestSetup`（SetUpFixture）が `BattleController.SkipShowcase = true` にして見せ場を飛ばす。見せ場を見るテスト（`SlotBetShowcaseTests` の Showcase、`ScreenCaptureTests`）だけ false。早送りでステージを終わらせるテストは `StageTestUtil.SkipShowcase` も使える。
-- ユーザーが前に音量スライダーを動かしていれば PlayerPrefs の値が優先され、初期値 0.5 は効かない（伝え済み）。音はまだ誰も聞いていない。
-- 次の候補: 001 の M5（T501〜T505）、本番の 3D 台モデルの差し替え（`Cabinet Model`）。
-- 撮影メニュー（Capture Screens）は PlayMode テストとして走り、シーンが dirty だと保存ダイアログで止まる（「Don't Save」で続行）。撮影の前に保存済みシーンを開き直す。
-- Setup をかけると Game.unity・Title.unity の差分が大きく見える（行の並べ替え）。`PortraitScreenLayout`（ExecuteAlways）がカメラの表示範囲を書き換えるのは無害。Setup を再実行すると Inspector の調整値は初期値に戻る。
-- 素材の方針: AI が取るログイン不要の無料素材だけ（有料は使わない）。Kenney などの元素材は `Artifacts/audio-src/`（git 外）。
-- ブランチ: main に直接コミットして origin へ push。main は core.autocrlf で CSV が CRLF になる。
-- Unity 接続: 2026-11-29 spec 017 の検証後に停止を確認済み（8080 閉、Editor は開いたまま）。`code execute` のコードは位置引数（`--code` は無い）。`editor tests` に絞り込みの指定は無い。ユーザーが Play 中のことがあるので、Unity 操作の前に isPlaying を確認する。Editor が重いのは PC のメモリ不足（16GB）。
+更新: 2026-12-03 Asia/Tokyo / 状態: **spec 018 賭け枚数の迷い（[`spec.md`](../../specs/018-bet-choice/spec.md)・[`plan.md`](../../specs/018-bet-choice/plan.md)・[`tasks.md`](../../specs/018-bet-choice/tasks.md)）は T001〜T005 完了、T006（ユーザーが Editor で確認）待ち。**
+- 経緯: 2026-12-03 に `game-analysis` スキル（`.agents/skills/game-analysis/`、計算は `scripts/econ_check.py`、実行は `.tools/unity-mcp/Scripts/python.exe -B`）を足し、分析を [`docs/GAME_ANALYSIS.md`](../GAME_ANALYSIS.md) に書いた。上位3件のうちユーザーが1（賭けは3枚が常に最善）を選び、聞き取り D1〜D7 → 2026-12-03 承認（FR-001〜008・AC-001〜006）→ 実装。残りの2（強化とお金、spec 012 再開）・3（1周の変化）は未着手。
+- spec 018 の中身: 効果は賭け枚数倍をやめ、同じ回に揃った数の倍率（1本×1・2本×1.2・3本×1.5、`slot_rules.csv` の `multi_hit_rate_2/3`）。基本値は約2倍（赤 0.4・青 6秒・緑 0.6・黄 0.08・バー ×2 を15秒・コイン +0.15）。三重は旧3枚賭けと同じ強さなので、ステージ1の見せ場の群れは変えていない。二重・三重で「×1.2」「×1.5」を出す `Runtime/Battle/MultiHitLabel.cs`（Setup `Multi Hit Label (018)` を Game シーンに適用済み、位置・色・大きさは仮）。早見表の回し方の文（`help2_bet_spin`）を直し、`Create Text Mode Font (T352)` を再実行済み。spec 011 D6 に置き換えの注記。
+- 検証（2026-12-03）: EditMode 644/644、PlayMode 84件で成功83・スキップ1（撮影）・失敗0、Console エラー0、ハーネス 8/8、`econ_check.py` で AC-002（3枚/1枚 1.33、3枚1回は旧の 0.89 倍）。見た目と遊び心地は未確認。
+- 次の操作: ユーザーに Editor で T006（ステージ1の見せ場、二重・三重の倍率の数字、早見表の回し方のページ）を確かめてもらい、結果を tasks.md に記録。その後は分析の所見2・3、または 001 の M5（T501〜T505）・本番の3D台モデル（`Cabinet Model`）からユーザーと決める。spec 012 はユーザー指示で保留のまま。
+- 配置キャンセル（2026-11-27）の × の大きさ・位置（offset 90,90）は仮。早見表（spec 016）の作り直しは Setup `Build Help Pages (spec 016)`、文言は ui_texts.csv の `help2_*`。帯のボタンの字の下限は 30、ほかは 36（`Tests/PlayMode/Flow/TextReadability.cs`）。
+- PlayMode テストは `PlayModeTestSetup` が `BattleController.SkipShowcase = true` にする（見せ場を見るテストだけ false）。音はまだ誰も聞いていない。PlayerPrefs の音量が初期値より優先される。
+- 撮影メニュー（Capture Screens）は PlayMode テストとして走り、シーンが dirty だと保存ダイアログで止まる。Setup を再実行すると Inspector の調整値は初期値に戻り、Game.unity の差分が大きく見える。
+- 素材の方針: 個人・非商用。出典とライセンスは `docs/ASSET_LICENSES.md`。元素材は `Artifacts/audio-src/`（git 外）。
+- ブランチ: main に直接コミットして origin へ push。CSV は CRLF。
+- Unity 接続: 2026-12-03 の検証後に `Stop-UnityAutomation.ps1` で停止（Editor は開いたまま）。`code execute` のコードは位置引数。ラッパーはリポジトリの直下から呼ぶ（別のフォルダからだと見つからない）。メニューは `code execute 'return UnityEditor.EditorApplication.ExecuteMenuItem("<パス>");'`。Unity 操作の前に isPlaying を確認。
 ### 作業の注意
-- テストの手順: refresh → 約25秒 → code execute で `scriptCompilationFailed` と `isCompiling` を確認 → `tests --async` を1回 → 同じ job_id を前景のループで poll（[`UNITY_AUTOMATION.md`](UNITY_AUTOMATION.md) の Tests 節）。PlayMode 全件は約5分。`poll-test --wait` はすぐ返ることがあるので、ループに Start-Sleep を入れる。スクリプトは毎回 `$env:TEMP` などに作り直す。
+- テストの手順（ラッパーはリポジトリ直下から）: refresh → 約25秒 → code execute で `scriptCompilationFailed` と `isCompiling` を確認 → `tests --async` を1回 → 同じ job_id を前景のループで poll（[`UNITY_AUTOMATION.md`](UNITY_AUTOMATION.md) の Tests 節）。PlayMode 全件は約5分。`poll-test --wait` はすぐ返ることがあるので、ループに Start-Sleep を入れる。スクリプトは毎回 `$env:TEMP` などに作り直す。
 - 入力のテストは SetUp で実機のマウス・キーボードを止める。SetUp が失敗すると TearDown が走らず Editor の Game ビューを触れなくなる（2026-11-27 に発生）。`PlayModeTestSetup` の OneTimeTearDown で戻すようにした。それでも触れなければ code execute で `InputSystem.devices` を見て `EnableDevice`・`Test Keyboard*` を `RemoveDevice`。
 - PlayMode の実行中に Play を止めて打ち切ると、ジョブが `tests_running` のまま残り、Editor の再起動まで新しいテストを流せない。止めずに最後まで待つ。
 - `editor refresh` はラッパーが「invalid JSON」で失敗扱いにするが、refresh 自体は効いている（CLI が JSON の前に文字を出すため）。ラッパーが失敗すると出力が捨てられる。原因を見るときは `.tools/unity-mcp/Scripts/python.exe -B scripts/unity/unity_mcp_runner.py ...` を直接呼ぶ。

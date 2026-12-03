@@ -52,6 +52,8 @@ namespace UnitySlotTower.Core.Data
             ColumnRule.Float("reel_line_seconds", 0, 10),
             ColumnRule.Float("align_turn_tail_seconds", 0, 10),
             ColumnRule.Int("showcase_coins", 1, 1000),
+            ColumnRule.Float("multi_hit_rate_2", 1, 10),
+            ColumnRule.Float("multi_hit_rate_3", 1, 10),
         };
 
         // Schemas より前に置く（静的フィールドは書いた順に初期化される）。
