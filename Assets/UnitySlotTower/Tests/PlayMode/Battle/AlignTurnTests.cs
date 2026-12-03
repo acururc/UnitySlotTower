@@ -233,11 +233,17 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             _cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7), new SlotLineHit(-1, SlotSymbol.Coin) };
             yield return Spin();
             yield return WaitUntil(() => _battle.IsAlignTurn, 5f, "揃っても揃いのターンにならない");
+            // リールの段の2本目で押される。
+            yield return WaitUntil(() => label.ShownText.Length > 0, 5f, "二重なのに倍率の数字が出ない");
             var during = label.ShownText;
+            var slams = label.SlamCount;
+            // 玉と一緒に盤面へ叩きつけられる。
+            yield return WaitUntil(() => label.SlamCount > slams, 5f, "倍率の数字が盤面に叩きつけられない");
+            var slammed = label.SlamCount > slams;
             yield return WaitUntil(() => _cabinet.LastAlignedIndex >= 1, 5f, "揃いの通知が来ない");
             var doubleRate = _cabinet.LastAlignedRate;
             yield return WaitUntil(() => !_battle.IsAlignTurn, 10f, "揃いのターンが終わらない");
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return new WaitForSecondsRealtime(0.5f);
             var after = label.ShownText;
 
             _cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7) };
@@ -247,7 +253,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var single = (label.ShownText, _cabinet.LastAlignedRate);
             yield return WaitUntil(() => !_battle.IsAlignTurn, 10f, "揃いのターンが終わらない");
 
-            Assert.That((during, doubleRate, after, single), Is.EqualTo(("×1.2", 1.2, string.Empty, (string.Empty, 1.0))));
+            Assert.That((during, doubleRate, slammed, after, single), Is.EqualTo(("×1.2", 1.2, true, string.Empty, (string.Empty, 1.0))));
         }
 
         private IEnumerator Spin()

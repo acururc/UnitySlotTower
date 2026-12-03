@@ -108,6 +108,30 @@ namespace UnitySlotTower.Battle
         /// <summary>戦闘モニターへ飛ばし終えた玉の数（テスト用）。</summary>
         public int OrbArrivedCount { get; private set; }
 
+        /// <summary>玉が戦闘モニターに着いた。位置はこの層の中心からの座標（spec 018 の倍率の数字が合わせる）。</summary>
+        public event Action<Vector2> OrbArrived;
+
+        /// <summary>
+        /// 飛び立った先頭の玉の位置（この層の中心からの座標）と、盤面の上で溜めている最中か（spec 018 の倍率の数字が一緒に飛ぶ）。
+        /// 飛び立った玉がなければ false。
+        /// </summary>
+        public bool TryGetLeadOrb(out Vector2 position, out bool charging)
+        {
+            foreach (var orb in _orbs)
+            {
+                if (orb.Launched)
+                {
+                    position = orb.Position;
+                    charging = orb.FlightAge >= orbRiseSeconds && orb.FlightAge < orbRiseSeconds + orbChargeSeconds + orb.Delay;
+                    return true;
+                }
+            }
+
+            position = Vector2.zero;
+            charging = false;
+            return false;
+        }
+
         /// <summary>直近に走らせたラインの図柄・行・賭け枚数（テスト用）。</summary>
         public SlotSymbol? LastSymbol { get; private set; }
 
@@ -878,6 +902,7 @@ namespace UnitySlotTower.Battle
             }
 
             Shake(1f, 1);
+            OrbArrived?.Invoke(orb.Position);
         }
 
         // 戦闘モニターの中心（層のローカル座標）。カメラが無ければ層の上のほう。

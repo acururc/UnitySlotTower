@@ -22,7 +22,9 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                  "文字がなく、数字専用フォントで描く（T406, T353）")]
     public sealed class ScreenTextTests
     {
+        // 数字だけを持つフォント。MultiHit SDF は二重・三重の倍率の数字（spec 018、×.0〜9 だけ）。
         private const string NumericFontName = "NumericOnly SDF";
+        private const string MultiHitFontName = "MultiHit SDF";
 
         // ゲームオーバー用: S1-W1 に近接の敵 12 体（ライフ 10 より多い）。
         private const string LosingWaves =
@@ -126,7 +128,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                     violations.Add($"{PathOf(text.transform)}: '{text.text}' の '{text.text[index]}'");
                 }
 
-                if (text.font == null || text.font.name != NumericFontName)
+                if (text.font == null || (text.font.name != NumericFontName && text.font.name != MultiHitFontName))
                 {
                     violations.Add($"{PathOf(text.transform)}: フォント {(text.font != null ? text.font.name : "なし")}");
                 }
