@@ -37,8 +37,8 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>ブロック数。</summary>
         public int Block => Definition.Block;
 
-        /// <summary>バッファーとしての倍率。</summary>
-        internal double BuffRate => Definition.BuffRate;
+        /// <summary>バッファーとしての倍率（強化後）。</summary>
+        internal double BuffRate { get; private set; }
 
         /// <summary>ブロック中の敵のブロック消費の合計。<see cref="UnitDefinition.Block"/> を超えない。</summary>
         public int BlockUsed { get; internal set; }
@@ -77,6 +77,7 @@ namespace UnitySlotTower.Core.Battle
             MaxHp = maxHp;
             Atk = upgrade.AtkOf(Definition);
             Def = upgrade.DefOf(Definition);
+            BuffRate = upgrade.BuffRateOf(Definition);
         }
     }
 }

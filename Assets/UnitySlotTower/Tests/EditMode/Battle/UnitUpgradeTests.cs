@@ -82,18 +82,18 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         public void Missing_Level_Is_Rejected()
         {
             Assert.Throws<CsvFormatException>(() =>
-                LoadTable("unit_id,level,hp_mult,atk_mult,def_mult,cost\nsword,1,1,1,1,0\nsword,3,2,1.5,3,35\n"));
+                LoadTable("unit_id,level,hp_mult,atk_mult,def_mult,buff_mult,cost\nsword,1,1,1,1,1,0\nsword,3,2,1.5,3,1,35\n"));
         }
 
         [Test]
         public void Unknown_Unit_Is_Rejected()
         {
             Assert.Throws<CsvFormatException>(() =>
-                LoadTable("unit_id,level,hp_mult,atk_mult,def_mult,cost\nghost,1,1,1,1,0\n"));
+                LoadTable("unit_id,level,hp_mult,atk_mult,def_mult,buff_mult,cost\nghost,1,1,1,1,1,0\n"));
         }
 
         [Test]
-        [Description("plan 5章: 段階1〜5、強化費用（段階2〜5）400 / 700 / 1100 / 1600 円（T617 で 160 / 280 / 440 / 640 から上げた）")]
+        [Description("plan 5章: 段階1〜5、強化費用（段階2〜5）600 / 1000 / 1500 / 2200 円（2026-12-03 GAME_ANALYSIS 所見2で 400 / 700 / 1100 / 1600 から上げた）")]
         public void Project_Table_Has_Five_Levels_With_Planned_Costs_For_Every_Unit()
         {
             var units = UnitTable.Load(CsvParser.Parse(UnitTable.FileName,
@@ -108,24 +108,36 @@ namespace UnitySlotTower.Tests.EditMode.Battle
                         table.MaxLevel(unit.Id), table.Get(unit.Id, 2).Cost, table.Get(unit.Id, 3).Cost,
                         table.Get(unit.Id, 4).Cost, table.Get(unit.Id, 5).Cost,
                     },
-                    Is.EqualTo(new[] { 5, 400, 700, 1100, 1600 }), unit.Id);
+                    Is.EqualTo(new[] { 5, 600, 1000, 1500, 2200 }), unit.Id);
             }
         }
 
         [Test]
-        public void Project_Upgrade_Stats_Match_E05()
+        [Description("GAME_ANALYSIS 所見2（2026-12-03）: 毎段で役目の数字が上がる。剣士・弓は段階2で攻撃2倍、タンクは HP、バッファーは倍率")]
+        public void Project_Upgrade_Stats_Raise_Each_Role_Every_Level()
         {
             var units = UnitTable.Load(CsvParser.Parse(UnitTable.FileName,
                 File.ReadAllText(Path.Combine(TablePaths.Root, UnitTable.FileName))));
             var table = UnitUpgradeTable.Load(CsvParser.Parse(UnitUpgradeTable.FileName,
                 File.ReadAllText(Path.Combine(TablePaths.Root, UnitUpgradeTable.FileName))), units);
+            int[] Each(System.Func<UnitUpgradeLevel, int> stat, string id)
+            {
+                var values = new int[5];
+                for (var level = 1; level <= 5; level++) values[level - 1] = stat(table.Get(id, level));
+                return values;
+            }
+
             var sword = units.Get("sword");
+            var archer = units.Get("archer");
             var tank = units.Get("tank");
-            Assert.That(table.Get("sword", 3).AtkOf(sword), Is.EqualTo(2));
-            Assert.That(table.Get("sword", 5).AtkOf(sword), Is.EqualTo(3));
-            Assert.That(table.Get("tank", 5).MaxHpOf(tank), Is.EqualTo(60));
-            Assert.That(table.Get("tank", 5).AtkOf(tank), Is.EqualTo(0));
-            Assert.That(table.Get("archer", 2).MaxHpOf(units.Get("archer")), Is.EqualTo(10));
+            var buffer = units.Get("buffer");
+            Assert.That(Each(l => l.AtkOf(sword), "sword"), Is.EqualTo(new[] { 1, 2, 2, 3, 4 }));
+            Assert.That(Each(l => l.AtkOf(archer), "archer"), Is.EqualTo(new[] { 1, 2, 2, 3, 4 }));
+            Assert.That(Each(l => l.MaxHpOf(sword), "sword"), Is.EqualTo(new[] { 20, 24, 30, 36, 44 }));
+            Assert.That(Each(l => l.MaxHpOf(tank), "tank"), Is.EqualTo(new[] { 30, 42, 54, 69, 90 }));
+            Assert.That(Each(l => l.AtkOf(tank), "tank"), Is.EqualTo(new[] { 0, 0, 0, 0, 0 }));
+            Assert.That(Each(l => (int)System.Math.Round(l.BuffRateOf(buffer) * 10), "buffer"),
+                Is.EqualTo(new[] { 20, 22, 24, 27, 30 }));
         }
     }
 
@@ -239,8 +251,8 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("plan 16.5: バッファーの強化は HP・防御に効き、倍率は変わらない（弓 350×1.5 = 525 のまま）")]
-        public void Upgraded_Buffer_Keeps_Its_Buff_Rate()
+        [Description("plan 16.5（2026-12-03 変更）: バッファーの強化は HP と倍率に効く（倍率 1.5×1.2 = 1.8、弓 350×1.8 = 630）")]
+        public void Upgraded_Buffer_Raises_Its_Buff_Rate()
         {
             // 高台が2マスしかないので、配置操作を通さずに強化後の段階で置く（(0,1) から前方 2×3 に弓が入る）。
             var field = BattleFixtures.CreateField("0,melee,S1,g,0\n");
@@ -253,7 +265,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
 
             field.Advance(45);
 
-            Assert.That((field.Enemies[0].Hp, buffer.MaxHp), Is.EqualTo((1000 - (525 - 50), 1200)));
+            Assert.That((field.Enemies[0].Hp, buffer.MaxHp), Is.EqualTo((1000 - (630 - 50), 1200)));
         }
     }
 }

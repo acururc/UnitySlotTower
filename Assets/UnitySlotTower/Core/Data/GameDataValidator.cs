@@ -85,6 +85,7 @@ namespace UnitySlotTower.Core.Data
                 ColumnRule.Float("hp_mult", 0, 100),
                 ColumnRule.Float("atk_mult", 0, 100),
                 ColumnRule.Float("def_mult", 0, 100),
+                ColumnRule.Float("buff_mult", 1, 10),
                 ColumnRule.Int("cost", 0, 100000)),
             new TableSchema("enemies.csv", new[] { "id" },
                 ColumnRule.Id("id"),

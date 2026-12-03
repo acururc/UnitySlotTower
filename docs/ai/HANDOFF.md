@@ -2,12 +2,13 @@
 
 ## 現在の作業
 
-更新: 2026-12-03 Asia/Tokyo / 状態: **spec 018 賭け枚数の迷い（[`spec.md`](../../specs/018-bet-choice/spec.md)・[`plan.md`](../../specs/018-bet-choice/plan.md)・[`tasks.md`](../../specs/018-bet-choice/tasks.md)）は T001〜T005 完了、T006（ユーザーが Editor で確認）待ち。**
-- 経緯: 2026-12-03 に `game-analysis` スキル（`.agents/skills/game-analysis/`、計算は `scripts/econ_check.py`、実行は `.tools/unity-mcp/Scripts/python.exe -B`）を足し、分析を [`docs/GAME_ANALYSIS.md`](../GAME_ANALYSIS.md) に書いた。上位3件のうちユーザーが1（賭けは3枚が常に最善）を選び、聞き取り D1〜D7 → 2026-12-03 承認（FR-001〜008・AC-001〜006）→ 実装。残りの2（強化とお金、spec 012 再開）・3（1周の変化）は未着手。
-- spec 018 の中身: 効果は賭け枚数倍をやめ、同じ回に揃った数の倍率（1本×1・2本×1.2・3本×1.5、`slot_rules.csv` の `multi_hit_rate_2/3`）。基本値は約2倍（赤 0.4・青 6秒・緑 0.6・黄 0.08・バー ×2 を15秒・コイン +0.15）。三重は旧3枚賭けと同じ強さなので、ステージ1の見せ場の群れは変えていない。二重・三重の倍率の数字 `Runtime/Battle/MultiHitLabel.cs` は、ユーザーの「演出がダサい（雑・うるさい・溜めがない）」を受けて見本（`Artifacts/design/multihit.html`）の案 A2 に作り直し、さらにユーザー判断で数字をなくした（リールの段で縁が熱くなる→止め→明暗のフラッシュ・揺れ・台の光の波。盤面の段と玉は `multi_hit_pause_seconds` 0.4 秒遅れる。tasks の T004c・T004d。字体 Lilita One は削除）。Setup `Multi Hit Label (018)` は適用済み。早見表の回し方の文（`help2_bet_spin`）を直し、`Create Text Mode Font (T352)` を再実行済み。spec 011 D6 に置き換えの注記。
-- 検証（2026-12-03）: EditMode 644/644、PlayMode 84件で成功83・スキップ1（撮影）・失敗0、Console エラー0、ハーネス 8/8、`econ_check.py` で AC-002（3枚/1枚 1.33、3枚1回は旧の 0.89 倍）。見た目と遊び心地は未確認。
-- 札の強化ボタン（2026-12-03、spec なしの小さい変更、見本 `Artifacts/design/card-upgrade.html` の案 A）: 札のブロック数を外し、右の列を強化ボタンに（強化できる＝金色で矢印が揺れ光が横切る、お金不足＝灰色で値段が赤、最大＝星で値段なし）。`Runtime/Battle/UnitUpgradeIcon.cs`・`StarGraphic.cs`、Setup `Card Upgrade Button`（`BattleHudRestyleSetup`・`TextModeLayoutSetup` の後に実行。両方の版の配置を置く）。ユーザーの Editor 確認待ち。
-- 次の操作: ユーザーに Editor で T006（ステージ1の見せ場、案 A2 から数字を除いた二重・三重の演出（間 0.4 秒・止め・揺れの強さが合うか）、早見表の回し方のページ）を確かめてもらい、結果を tasks.md に記録。その後は分析の所見2・3、または 001 の M5（T501〜T505）・本番の3D台モデル（`Cabinet Model`）からユーザーと決める。spec 012 はユーザー指示で保留のまま。
+更新: 2026-12-03 Asia/Tokyo / 状態: **spec 018 は完了（T006 ユーザー確認済み）。分析の所見2（強化とお金）は数字と費用だけ手当てして完了。次の作業はユーザーと決める。**
+- 経緯: `game-analysis` スキルで分析を [`docs/GAME_ANALYSIS.md`](../GAME_ANALYSIS.md) に書き、上位3件のうち1（賭け）を spec 018、2（強化とお金）を下の手当てで対応。3（1周の変化）は未着手。
+- 所見2の手当て（2026-12-03、spec なし、ユーザー承認の案）: `unit_upgrades.csv` を毎段で役目の数字が上がる形に（剣士・弓の攻撃 1,2,2,3,4、タンクの HP 30→90、防御の倍率は全段1）、費用を全職 600/1000/1500/2200 に（`econ_check.py` の累計所持金/使い道 1.28→0.94）。バッファーの倍率も強化する列 `buff_mult`（×1,1.1,1.2,1.35,1.5 → 倍率 2→3）を足した（`UnitUpgradeLevel.BuffRateOf`・`BattleUnit.BuffRate`・`GameDataValidator`）。001 plan 16.5 を書き換え。職ごとの特殊な強化はデザイナーのモデル・モーションに合わせるので、spec 012 はそれまで保留（spec 012 の状態に記録）。
+- 未確認: 弓の段階2で攻撃が2倍になったので、001 plan 445 行の目安（強化2段の弓2体では群れ1つを倒しきれない）を満たすかは測っていない。通しプレイで序盤が簡単すぎないかを見る。
+- 検証（2026-12-03）: EditMode 644/644、PlayMode 85件で成功84・スキップ1（撮影）・失敗0、Console エラー0、ハーネス 8/8。
+- 次の操作: 分析の所見3（1周の変化、新しい仕組みなので spec から）、001 の M5（T501〜T505）、本番の3D台モデル（`Cabinet Model`）からユーザーと決める。
+- 札の強化ボタン（spec なし、`Runtime/Battle/UnitUpgradeIcon.cs`・Setup `Card Upgrade Button`）はユーザー確認済み。二重・三重の演出は `Runtime/Battle/MultiHitLabel.cs`（数字なし、間は `multi_hit_pause_seconds` 0.4）。
 - 配置キャンセル（2026-11-27）の × の大きさ・位置（offset 90,90）は仮。早見表（spec 016）の作り直しは Setup `Build Help Pages (spec 016)`、文言は ui_texts.csv の `help2_*`。帯のボタンの字の下限は 30、ほかは 36（`Tests/PlayMode/Flow/TextReadability.cs`）。
 - PlayMode テストは `PlayModeTestSetup` が `BattleController.SkipShowcase = true` にする（見せ場を見るテストだけ false）。音はまだ誰も聞いていない。PlayerPrefs の音量が初期値より優先される。
 - 撮影メニュー（Capture Screens）は PlayMode テストとして走り、シーンが dirty だと保存ダイアログで止まる。Setup を再実行すると Inspector の調整値は初期値に戻り、Game.unity の差分が大きく見える。

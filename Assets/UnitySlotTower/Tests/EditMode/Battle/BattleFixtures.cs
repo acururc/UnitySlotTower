@@ -61,12 +61,13 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             "buffer,0,-1\nbuffer,0,0\nbuffer,0,1\nbuffer,1,-1\nbuffer,1,0\nbuffer,1,1\n" +
             "weak_buffer,0,-1\nweak_buffer,0,0\nweak_buffer,0,1\nweak_buffer,1,-1\nweak_buffer,1,0\nweak_buffer,1,1\n";
 
-        // sword: 3段階（段階2で HP×1.5・攻撃×1.25・防御×2、費用20）、archer・buffer: 2段階、ほかの種類は行がない（強化できない）。
+        // sword: 3段階（段階2で HP×1.5・攻撃×1.25・防御×2、費用20）、archer・buffer: 2段階（buffer の段階2は倍率×1.2）、
+        // ほかの種類は行がない（強化できない）。
         public const string Upgrades =
-            "unit_id,level,hp_mult,atk_mult,def_mult,cost\n" +
-            "sword,1,1,1,1,0\nsword,2,1.5,1.25,2,20\nsword,3,2,1.5,3,35\n" +
-            "archer,1,1,1,1,0\narcher,2,1.2,2,1,30\n" +
-            "buffer,1,1,1,1,0\nbuffer,2,1.5,1.5,1,30\n";
+            "unit_id,level,hp_mult,atk_mult,def_mult,buff_mult,cost\n" +
+            "sword,1,1,1,1,1,0\nsword,2,1.5,1.25,2,1,20\nsword,3,2,1.5,3,1,35\n" +
+            "archer,1,1,1,1,1,0\narcher,2,1.2,2,1,1,30\n" +
+            "buffer,1,1,1,1,1,0\nbuffer,2,1.5,1.5,1,1.2,30\n";
 
         public const string WavesHeader = "stage,time,enemy_id,spawn,path_id,is_boss\n";
 

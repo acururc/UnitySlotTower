@@ -7,14 +7,15 @@ namespace UnitySlotTower.Core.Battle
     public sealed class UnitUpgradeLevel
     {
         /// <summary>表に行がない種類の段階1（倍率1）。</summary>
-        public static readonly UnitUpgradeLevel Base = new UnitUpgradeLevel(1, 1, 1, 1, 0);
+        public static readonly UnitUpgradeLevel Base = new UnitUpgradeLevel(1, 1, 1, 1, 1, 0);
 
-        internal UnitUpgradeLevel(int level, double hpMult, double atkMult, double defMult, int cost)
+        internal UnitUpgradeLevel(int level, double hpMult, double atkMult, double defMult, double buffMult, int cost)
         {
             Level = level;
             HpMult = hpMult;
             AtkMult = atkMult;
             DefMult = defMult;
+            BuffMult = buffMult;
             Cost = cost;
         }
 
@@ -22,6 +23,9 @@ namespace UnitySlotTower.Core.Battle
         public double HpMult { get; }
         public double AtkMult { get; }
         public double DefMult { get; }
+
+        /// <summary>バッファーの倍率（<see cref="UnitDefinition.BuffRate"/>）にかける倍率。ほかの役割では使わない。</summary>
+        public double BuffMult { get; }
 
         /// <summary>1つ前の段階からこの段階へ上げる費用（コイン）。段階1では使わない。</summary>
         public int Cost { get; }
@@ -32,6 +36,9 @@ namespace UnitySlotTower.Core.Battle
         public int AtkOf(UnitDefinition unit) => Scale(unit.Atk, AtkMult);
 
         public int DefOf(UnitDefinition unit) => Scale(unit.Def, DefMult);
+
+        /// <summary>この段階のバッファーの倍率（四捨五入しない。攻撃力にかけた後で丸める）。</summary>
+        public double BuffRateOf(UnitDefinition unit) => unit.BuffRate * BuffMult;
 
         private static int Scale(int value, double rate) =>
             (int)System.Math.Round(value * rate, System.MidpointRounding.AwayFromZero);
@@ -103,7 +110,7 @@ namespace UnitySlotTower.Core.Battle
 
                     var row = entry.Value;
                     levels.Add(new UnitUpgradeLevel(entry.Key, row.GetDouble("hp_mult"), row.GetDouble("atk_mult"),
-                        row.GetDouble("def_mult"), row.GetInt("cost")));
+                        row.GetDouble("def_mult"), row.GetDouble("buff_mult"), row.GetInt("cost")));
                 }
 
                 upgrades._levels.Add(pair.Key, levels);
