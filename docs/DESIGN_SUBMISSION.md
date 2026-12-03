@@ -1,10 +1,8 @@
 # デザイン素材の提出方法
 
-デザイナーから素材を受け取るときの形式と書き出し設定。何を作るかは [`DESIGN_ASSETS.md`](DESIGN_ASSETS.md) を見る。見た目は自由で、ここには Unity に入れるための条件だけを書く。
-
 ## 渡し方
 
-- 受け渡しの場所（共有ドライブ・zip など）は企画側が決めて伝える
+- 受け渡しの場所（teamsの共有済み）
 - フォルダは下の形にまとめる（1回の提出で全部そろっていなくてよい）
 
 ```
@@ -15,27 +13,13 @@ submit_YYYYMMDD_名前/
   sprites/     icon_reel_*.png、cabinet_*.png
   source/      .ma / .mb / .blend / .psd など元データ
   notes.txt    モーション一覧と当たるフレーム、気になる点
-  credits.txt  既存の素材を使ったときだけ（名前・URL・ライセンス）
 ```
 
-- 直したものを出し直すときは、同じファイル名で上書きして出す（名前を変えない）
+## 2D（図柄）
 
-## ファイル名
-
-半角の英小文字・数字・`_` だけ。
-
-| 種類 | 形 | 例 |
-|---|---|---|
-| キャラのモデル | `chr_{ally/enemy}_{種類}.fbx` | `chr_ally_tank.fbx` |
-| モーション | `anim_{ally/enemy}_{種類}_{動き}.fbx` | `anim_enemy_heavy_walk.fbx` |
-| テクスチャ | `tex_{ally/enemy}_{種類}.png` | `tex_ally_tank.png` |
-| 図柄 | `icon_reel_{図柄}.png` | `icon_reel_red7.png` |
-| 筐体 | `cabinet_{部品}.png` | `cabinet_lever.png` |
-
-- 種類: 味方 `tank` `sword` `archer` `buffer`、敵 `melee` `ranged` `flying` `heavy` `midboss` `boss`
-- 動き: `idle` `attack` `death` `spawn` `hit` `walk` `fly` `area`（最終ボスの範囲攻撃）
-- 図柄: `red7` `blue7` `green7` `yellow7` `bar` `coin`
-- 筐体: `frame` `window` `lever` `lever_down` `coin`
+- 透過 PNG（8bit RGBA、sRGB）。アルファは普通の透過（白や黒をにじませない）
+- 図柄: 512×512、外側 32px は余白。6枚とも同じ大きさ・同じ中心で描く
+- 元データ（.psd など）は `source/` に入れる
 
 ## 3D モデル（Maya の場合）
 
@@ -89,12 +73,3 @@ anim_enemy_flying_fly.fbx    0-24   ループ
 - PNG、sRGB、1024×1024 を1キャラ1枚（武器を分けるなら2枚まで）
 - 透けない部分しかなければアルファはいらない
 - 色の調整はテクスチャに入れる（ゲームの画面は Linear 色空間で、Unity 側でそのまま表示する）
-
-## 2D（図柄・筐体）
-
-- 透過 PNG（8bit RGBA、sRGB）。アルファは普通の透過（白や黒をにじませない）
-- 図柄: 512×512、外側 32px は余白。6枚とも同じ大きさ・同じ中心で描く
-- 筐体: 全体 1440×720 の中の位置が分かるように、部品はそれぞれ 1440×720 のキャンバスに置いた形でも、切り抜いて位置を `notes.txt` に書く形でもよい
-- レバーは通常（`cabinet_lever`）と倒した状態（`cabinet_lever_down`）を同じキャンバスの大きさで出す
-- 文字は入れない
-- 元データ（.psd など）は `source/` に入れる
