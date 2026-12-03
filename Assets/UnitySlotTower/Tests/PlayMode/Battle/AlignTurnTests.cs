@@ -223,39 +223,40 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("spec 018 AC-004 / AC-001: 二重はリールの段で溜めて最後に ×1.2 を一度だけ出し、盤面の段はその後、ターンの後に消える。3枚賭けでも一重なら出ず、効果の倍率は 1")]
-        public IEnumerator Multi_Hit_Shows_Its_Rate_And_Single_Hit_Does_Not()
+        [Description("spec 018 AC-004 / AC-001: 二重はリールの段で縁が熱くなり、最後に一度だけドン（止め→フラッシュ）、盤面の段はその後。3枚賭けでも一重なら何もせず、効果の倍率は 1")]
+        public IEnumerator Multi_Hit_Builds_Up_And_Bangs_Once_And_Single_Hit_Does_Not()
         {
             var label = Object.FindAnyObjectByType<MultiHitLabel>();
-            Assert.That(label, Is.Not.Null, "Game シーンに倍率の数字がない（Multi Hit Label (018)）");
+            Assert.That(label, Is.Not.Null, "Game シーンに二重・三重の演出がない（Multi Hit Label (018)）");
             _cabinet.SetBet(3);
 
             _cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7), new SlotLineHit(-1, SlotSymbol.Coin) };
             yield return Spin();
             yield return WaitUntil(() => _battle.IsAlignTurn, 5f, "揃っても揃いのターンにならない");
-            // 溜め: リールの段では縁が熱くなるだけで、数字はまだ出ない。
             var bangs = label.BangCount;
             yield return WaitUntil(() => label.FrameLevel >= 1, 5f, "揃ってもリール窓の縁が熱くならない");
-            var hiddenWhileBuilding = label.ShownText.Length == 0;
-            // ドン: 最後の1本の後に一度だけ出す。盤面の段はその後。
-            yield return WaitUntil(() => label.BangCount > bangs, 5f, "二重なのに倍率の数字が出ない");
-            var during = label.ShownText;
+            yield return WaitUntil(() => label.BangCount > bangs, 5f, "二重なのにドンが来ない");
             var boardWaited = _cabinet.LastAlignedIndex < 1;
             yield return WaitUntil(() => _cabinet.LastAlignedIndex >= 1, 5f, "揃いの通知が来ない");
-            var slammed = hiddenWhileBuilding && boardWaited && label.BangCount == bangs + 1;
             var doubleRate = _cabinet.LastAlignedRate;
             yield return WaitUntil(() => !_battle.IsAlignTurn, 10f, "揃いのターンが終わらない");
-            yield return new WaitForSecondsRealtime(0.5f);
-            var after = label.ShownText;
+            var doubleBangs = label.BangCount - bangs;
+            var frameAfter = label.FrameLevel;
 
             _cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7) };
+            bangs = label.BangCount;
             yield return Spin();
             yield return WaitUntil(() => _battle.IsAlignTurn, 5f, "揃っても揃いのターンにならない");
-            yield return WaitUntil(() => _cabinet.LastAlignedIndex == 1 && _cabinet.LastAlignedRow == 0, 5f, "揃いの通知が来ない");
-            var single = (label.ShownText, _cabinet.LastAlignedRate);
-            yield return WaitUntil(() => !_battle.IsAlignTurn, 10f, "揃いのターンが終わらない");
+            var singleFrame = 0;
+            while (_battle.IsAlignTurn)
+            {
+                singleFrame = Mathf.Max(singleFrame, label.FrameLevel);
+                yield return null;
+            }
 
-            Assert.That((during, doubleRate, slammed, after, single), Is.EqualTo(("×1.2", 1.2, true, string.Empty, (string.Empty, 1.0))));
+            var single = (label.BangCount - bangs, singleFrame, _cabinet.LastAlignedRate);
+
+            Assert.That((boardWaited, doubleRate, doubleBangs, frameAfter, single), Is.EqualTo((true, 1.2, 1, 0, (0, 0, 1.0))));
         }
 
         private IEnumerator Spin()

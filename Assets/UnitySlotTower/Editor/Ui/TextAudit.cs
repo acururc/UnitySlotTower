@@ -25,28 +25,6 @@ namespace UnitySlotTower.Editor.Ui
         public const string TitleLogoName = "Logo";
 
         /// <summary>
-        /// 数字専用と同じく文字を描けないフォントか: 文字を後から足せない静的なフォントで、持つ字がすべて数字表示で使ってよい字
-        /// （<see cref="NumericText.AllowedCharacters"/>）。二重・三重の倍率の字体（MultiHit SDF、spec 018）など。
-        /// </summary>
-        public static bool IsDigitOnlyFont(TMP_FontAsset font)
-        {
-            if (font == null || font.atlasPopulationMode != AtlasPopulationMode.Static || font.characterTable.Count == 0)
-            {
-                return false;
-            }
-
-            foreach (var character in font.characterTable)
-            {
-                if (NumericText.AllowedCharacters.IndexOf((char)character.unicode) < 0)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        /// <summary>
         /// root 以下の文字部品を走査する。requiredFont を渡すと、TextMeshPro がそのフォント以外を使っていても違反にする
         /// （数字専用フォントなら文字は描けない、plan 8章）。exemptName と同じ名前の部品と、文字あり版のラベルは飛ばす。
         /// </summary>
@@ -62,7 +40,7 @@ namespace UnitySlotTower.Editor.Ui
                 }
 
                 Check(text.text, text.transform, context, violations);
-                if (requiredFont != null && text.font != requiredFont && !IsDigitOnlyFont(text.font))
+                if (requiredFont != null && text.font != requiredFont)
                 {
                     violations.Add($"{context} {PathOf(text.transform)}: フォント {(text.font != null ? text.font.name : "なし")} は数字専用ではない");
                 }
