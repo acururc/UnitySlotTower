@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-04 Asia/Tokyo / 状態: **001 T504 着手。ステージ7を易しくした（詳細は `specs/001-slot-tower-defense/tasks.md` T504）。次はユーザーの手動プレイの感想待ち。目標は「初見でも大半クリア、負けやすいのはボス戦だけ」。ほかの段の山谷の数字は、敵の総HPを `waves.csv`×`enemies.csv`×`stages.csv` から awk で集計して比べた（ボットで通しで遊ぶシミュレーションはまだ作っていない）。Unity 自動操作は停止（8080 閉）。**
+更新: 2026-12-04 Asia/Tokyo / 状態: **001 T504 着手。ステージ5・6を少し強く、ステージ7をわずかに弱くした（詳細は `specs/001-slot-tower-defense/tasks.md` T504）。次はユーザーの手動プレイの感想待ち。目標は「初見でも大半クリア、負けやすいのはボス戦だけ」。ほかの段の山谷の数字は、敵の総HPを `waves.csv`×`enemies.csv`×`stages.csv` から awk で集計して比べた（ボットで通しで遊ぶシミュレーションはまだ作っていない）。Unity 自動操作は停止（8080 閉）。**
 - 以前の状態: **001 T502 の1段目（戦闘マップのマスを Kenney のモデル＋格子線に）と矢・弾のモデルを実装。モデル・背景は仮（キャラの世界観が決まったら AI が素材を探し直す）。**
 - 直前の通しテストの指摘5件（強化ボタンの値段・強化音・3:4 ウィンドウ・撤退ボタン・揃いの音）はユーザー確認済み。019 T008 を閉じた。
 - T502 の1段目: `BattleFieldView` にモデル欄（ground=`tile-dirt`、high=`tile` を縦 2.5 倍、spawn=`tile-spawn`、goal=`tile-end`＋塔3段を 0.6 倍、blocked=岩・木2種・水晶をマスの位置で選ぶ）。モデルは `Tile Models` の下、立方体は `Tiles` の下に描画だけ切って残す（クリック判定の Raycast と、テストのマス数の検査のため）。欄が空なら従来の立方体。本拠地の光りは塔ごと赤。Setup `Tools/UnitySlotTower/Setup/Stage Models (T502)`（`Editor/Setup/StageModelSetup.cs`）を実行してシーン保存済み。シーンの差分には TMP の自動縮小・カメラの viewport の値の揺れも入った（無害）。
