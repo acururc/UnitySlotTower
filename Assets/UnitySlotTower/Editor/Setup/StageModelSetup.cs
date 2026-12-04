@@ -6,7 +6,7 @@ using UnitySlotTower.Battle;
 namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
-    /// 001 T502: 開いている Game シーンの <see cref="BattleFieldView"/> に、マスのモデル（Kenney Tower Defense Kit）をつなぐ。
+    /// 001 T502: 開いている Game シーンの <see cref="BattleFieldView"/> にマスのモデル、<see cref="BattleActorsView"/> に矢・弾のモデル（Kenney Tower Defense Kit）をつなぐ。
     /// 当て方は docs/DESIGN_ASSETS.md の「企画側の素材の選定」。何度実行しても同じ結果になる。
     /// </summary>
     internal static class StageModelSetup
@@ -32,10 +32,22 @@ namespace UnitySlotTower.Editor.Setup
             SetArray(serialized, "baseTowerModels", "tower-square-bottom-a", "tower-square-top-a", "tower-square-roof-a");
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var actors = Object.FindAnyObjectByType<BattleActorsView>(FindObjectsInactive.Include);
+            if (actors == null)
+            {
+                Debug.LogError("[SlotTower Setup] Game シーンの BattleActorsView が見つからない。");
+                return;
+            }
+
+            var actorsSerialized = new SerializedObject(actors);
+            Set(actorsSerialized, "arrowModel", "weapon-ammo-arrow");
+            Set(actorsSerialized, "enemyShotModel", "weapon-ammo-bullet");
+            actorsSerialized.ApplyModifiedPropertiesWithoutUndo();
+
             var scene = view.gameObject.scene;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[SlotTower Setup] 戦闘マップのマスに Kenney のモデルをつないだ（T502）。");
+            Debug.Log("[SlotTower Setup] 戦闘マップのマスと矢・弾に Kenney のモデルをつないだ（T502）。");
         }
 
         private static GameObject Load(string name)

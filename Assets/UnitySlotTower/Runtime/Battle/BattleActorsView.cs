@@ -71,6 +71,14 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Color arrowColor = new Color(1f, 0.95f, 0.7f);
         [SerializeField] private float enemyShotSize = 0.15f;
         [SerializeField] private Color enemyShotColor = new Color(1f, 0.45f, 0.85f);
+        [Tooltip("矢のモデル（001 T502、Kenney の weapon-ammo-arrow）。空なら細い箱。モデルの z 軸を飛ぶ向きに合わせる。")]
+        [SerializeField] private GameObject arrowModel;
+        [SerializeField, Min(0.01f)] private float arrowModelScale = 0.55f;
+        [Tooltip("遠距離の敵の弾のモデル（001 T502、weapon-ammo-bullet）。空なら球。")]
+        [SerializeField] private GameObject enemyShotModel;
+        [SerializeField, Min(0.01f)] private float enemyShotModelScale = 0.8f;
+        [Tooltip("モデルの前後が逆なら 180。")]
+        [SerializeField] private float shotModelYaw;
 
         [Header("Shot Trails (spec 008 FR-002)")]
         [Tooltip("弾の尾の材質（加算、Setup の Build Hit Impact Effect が入れる）。未設定なら尾を付けない。")]
@@ -273,7 +281,7 @@ namespace UnitySlotTower.Battle
         {
             shot.Root.position = Vector3.Lerp(shot.From, shot.To, t);
             var direction = shot.To - shot.From;
-            if (shot.IsArrow && direction.sqrMagnitude > 1e-6f)
+            if ((shot.IsArrow || enemyShotModel != null) && direction.sqrMagnitude > 1e-6f)
             {
                 shot.Root.rotation = Quaternion.LookRotation(direction);
             }
@@ -289,7 +297,17 @@ namespace UnitySlotTower.Battle
 
             CreatedShotCount++;
             Transform root;
-            if (arrow)
+            var model = arrow ? arrowModel : enemyShotModel;
+            if (model != null)
+            {
+                // 尾は向きを持たない親に付け、モデルは子として大きさと前後だけ合わせる。
+                root = new GameObject(arrow ? "Arrow" : "Enemy Shot").transform;
+                root.SetParent(_shotRoot, false);
+                var body = Instantiate(model, root, false).transform;
+                body.localScale = model.transform.localScale * (arrow ? arrowModelScale : enemyShotModelScale);
+                body.localRotation = Quaternion.Euler(0f, shotModelYaw, 0f) * model.transform.localRotation;
+            }
+            else if (arrow)
             {
                 root = CreatePrimitive(PrimitiveType.Cube, "Arrow", _shotRoot, arrowColor);
                 root.localScale = arrowSize;

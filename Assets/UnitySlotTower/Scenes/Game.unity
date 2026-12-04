@@ -40701,6 +40701,11 @@ MonoBehaviour:
   arrowColor: {r: 1, g: 0.95, b: 0.7, a: 1}
   enemyShotSize: 0.15
   enemyShotColor: {r: 1, g: 0.45, b: 0.85, a: 1}
+  arrowModel: {fileID: 919132149155446097, guid: 0e6f6c4d261c2ee499ab7707853bf365, type: 3}
+  arrowModelScale: 0.55
+  enemyShotModel: {fileID: 919132149155446097, guid: b81372dd66a63f24486a938156792843, type: 3}
+  enemyShotModelScale: 0.8
+  shotModelYaw: 0
   shotTrailMaterial: {fileID: 2100000, guid: b4a33bf2914e3f8448f8aedfd6d71189, type: 2}
   trailSeconds: 0.12
   arrowTrailWidth: 0.14
@@ -228551,6 +228556,8 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 67a827c9389880c44bfd8bdd34f3445e, type: 3}
   baseTowerScale: 0.6
   modelBaseHeight: 0.2
+  gridColor: {r: 0.12, g: 0.1, b: 0.08, a: 1}
+  gridLineWidth: 0.03
 --- !u!4 &1813959774
 Transform:
   m_ObjectHideFlags: 0
