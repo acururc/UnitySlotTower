@@ -48,11 +48,15 @@ namespace UnitySlotTower.Battle
         [SerializeField] private float baseTowerScale = 0.6f;
         [Tooltip("モデルの土台の厚み。これより上は飾り（木・岩）として扱う。")]
         [SerializeField] private float modelBaseHeight = 0.2f;
+        // モデルはマスの隙間がなく区切りが見えないので、置けるマス（地上・高台）の上面に格子線を引く（仮の見た目）。
+        [SerializeField] private Color gridColor = new Color(0.12f, 0.1f, 0.08f);
+        [SerializeField] private float gridLineWidth = 0.03f;
 
         private MaterialPropertyBlock _block;
         private CsvTable _paths;
         private Transform _tilesRoot;
         private Transform _modelsRoot;
+        private Mesh _gridMesh;
         private Transform _pathsRoot;
         private Transform _markersRoot;
         private Battlefield _observed;
@@ -107,6 +111,7 @@ namespace UnitySlotTower.Battle
 
         private void OnDestroy()
         {
+            if (_gridMesh != null) Destroy(_gridMesh);
             _lines.Clear();
             Observe(null);
         }
@@ -293,6 +298,62 @@ namespace UnitySlotTower.Battle
                     if (tile == MapTile.Spawn) BuildExitMarker(point, _markersRoot);
                 }
             }
+            if (_modelsRoot.childCount > 0) BuildGrid();
+        }
+
+        /// <summary>地上・高台のマスの縁に細い帯を並べた1枚のメッシュ。隣り合うマスの帯が合わさって線になる。</summary>
+        private void BuildGrid()
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            var half = 0.5f;
+            var inner = half - gridLineWidth * 0.5f;
+            for (var y = 0; y < Map.Height; y++)
+            {
+                for (var x = 0; x < Map.Width; x++)
+                {
+                    var point = new GridPoint(x, y);
+                    var tile = Map.TileAt(point);
+                    if (tile != MapTile.Ground && tile != MapTile.HighGround) continue;
+                    var center = CellToLocal(point) + Vector3.up * (TileHeight(tile) - groundHeight + 0.005f);
+                    AddQuad(vertices, triangles, center, -half, inner, half, half);
+                    AddQuad(vertices, triangles, center, -half, -half, half, -inner);
+                    AddQuad(vertices, triangles, center, -half, -inner, -inner, inner);
+                    AddQuad(vertices, triangles, center, inner, -inner, half, inner);
+                }
+            }
+
+            if (_gridMesh != null) Destroy(_gridMesh);
+            var mesh = _gridMesh = new Mesh { name = "Grid" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var grid = new GameObject("Grid");
+            grid.transform.SetParent(_modelsRoot, false);
+            grid.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var gridRenderer = grid.AddComponent<MeshRenderer>();
+            gridRenderer.sharedMaterial = primitiveMaterial;
+            gridRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _block.SetColor(BaseColor, gridColor);
+            gridRenderer.SetPropertyBlock(_block);
+        }
+
+        // 上向きの四角（x・z の範囲は center からの相対）。
+        private static void AddQuad(List<Vector3> vertices, List<int> triangles, Vector3 center,
+            float minX, float minZ, float maxX, float maxZ)
+        {
+            var start = vertices.Count;
+            vertices.Add(center + new Vector3(minX, 0f, minZ));
+            vertices.Add(center + new Vector3(minX, 0f, maxZ));
+            vertices.Add(center + new Vector3(maxX, 0f, maxZ));
+            vertices.Add(center + new Vector3(maxX, 0f, minZ));
+            triangles.Add(start);
+            triangles.Add(start + 1);
+            triangles.Add(start + 2);
+            triangles.Add(start);
+            triangles.Add(start + 2);
+            triangles.Add(start + 3);
         }
 
         /// <summary>マスのモデルを置き、その描画部品を返す。モデルがなければ null（立方体で描く）。</summary>
