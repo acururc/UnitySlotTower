@@ -29436,7 +29436,7 @@ MonoBehaviour:
   fieldView: {fileID: 1813959773}
   placementInput: {fileID: 1813959775}
   primitiveMaterial: {fileID: 2100000, guid: 5bd546d4aa0fa5f458d1a56393e60739, type: 2}
-  placeableColor: {r: 0.35, g: 0.85, b: 1, a: 1}
+  placeableColor: {r: 0.3, g: 0.95, b: 0.4, a: 1}
   hoverColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   rangeColor: {r: 1, g: 0.6, b: 0.15, a: 1}
   selectedUnitColor: {r: 1, g: 0.95, b: 0.4, a: 1}
@@ -30036,10 +30036,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.06
-    y: 0.46502635
-    width: 0.88
-    height: 0.39570203
+    x: 0.060167175
+    y: 0.465
+    width: 0.8796657
+    height: 0.396
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 34.515877
@@ -117915,10 +117915,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0
-    y: 0.0003762227
-    width: 1
-    height: 0.99924755
+    x: 0.0001899696
+    y: 0
+    width: 0.9996201
+    height: 1
   near clip plane: 31.582169
   far clip plane: 51.58217
   field of view: 26
@@ -121197,7 +121197,7 @@ MonoBehaviour:
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1440, y: 1920}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0
+  m_MatchWidthOrHeight: 1
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -228541,19 +228541,12 @@ MonoBehaviour:
   goalColor: {r: 0.2, g: 0.55, b: 0.95, a: 1}
   groundPathColor: {r: 1, g: 0.82, b: 0.2, a: 1}
   airPathColor: {r: 0.4, g: 0.95, b: 1, a: 1}
-  groundModel: {fileID: 919132149155446097, guid: 5e9e9bcd1fe486844bb64224b3e2be63, type: 3}
-  highGroundModel: {fileID: 919132149155446097, guid: ce5bafc803ab1af42b25173e2223e14e, type: 3}
-  spawnModel: {fileID: 919132149155446097, guid: a3fb15f74b942fc4982757a3a0030151, type: 3}
-  goalModel: {fileID: 919132149155446097, guid: 16287be18bcabb245b6165e474037f24, type: 3}
-  blockedModels:
-  - {fileID: 919132149155446097, guid: 61803ccdb12ad99498e5069913869bd4, type: 3}
-  - {fileID: 919132149155446097, guid: 2e74437ba34a8784aa9f9758138998d1, type: 3}
-  - {fileID: 919132149155446097, guid: f0e1bea960d0ccc4fa0237395e55a323, type: 3}
-  - {fileID: 919132149155446097, guid: aaa71c9bf1b063d48844b78f39d0a9c3, type: 3}
-  baseTowerModels:
-  - {fileID: 919132149155446097, guid: 9eb5c0adfffb6b64d97d4c3b40f0aef3, type: 3}
-  - {fileID: 919132149155446097, guid: dd734794243844d4a949d6986d4cab11, type: 3}
-  - {fileID: 919132149155446097, guid: 67a827c9389880c44bfd8bdd34f3445e, type: 3}
+  groundModel: {fileID: 0}
+  highGroundModel: {fileID: 0}
+  spawnModel: {fileID: 0}
+  goalModel: {fileID: 0}
+  blockedModels: []
+  baseTowerModels: []
   baseTowerScale: 0.6
   modelBaseHeight: 0.2
   gridColor: {r: 0.12, g: 0.1, b: 0.08, a: 1}
