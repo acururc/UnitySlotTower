@@ -36,9 +36,23 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Color groundPathColor = new Color(1f, 0.82f, 0.2f);
         [SerializeField] private Color airPathColor = new Color(0.4f, 0.95f, 1f);
 
+        // T502: マスの見た目のモデル（1マス＝1×1）。空なら色付きの立方体で描く。立方体はクリック判定のため残す。
+        [Header("Tile models (T502)")]
+        [SerializeField] private GameObject groundModel;
+        [SerializeField] private GameObject highGroundModel;
+        [SerializeField] private GameObject spawnModel;
+        [SerializeField] private GameObject goalModel;
+        [SerializeField] private GameObject[] blockedModels;
+        [Tooltip("本拠地のマスの上に下から順に積む。")]
+        [SerializeField] private GameObject[] baseTowerModels;
+        [SerializeField] private float baseTowerScale = 0.6f;
+        [Tooltip("モデルの土台の厚み。これより上は飾り（木・岩）として扱う。")]
+        [SerializeField] private float modelBaseHeight = 0.2f;
+
         private MaterialPropertyBlock _block;
         private CsvTable _paths;
         private Transform _tilesRoot;
+        private Transform _modelsRoot;
         private Transform _pathsRoot;
         private Transform _markersRoot;
         private Battlefield _observed;
@@ -218,6 +232,7 @@ namespace UnitySlotTower.Battle
             if (_tilesRoot != null)
             {
                 Destroy(_tilesRoot.gameObject);
+                Destroy(_modelsRoot.gameObject);
                 Destroy(_pathsRoot.gameObject);
                 Destroy(_markersRoot.gameObject);
             }
@@ -253,6 +268,8 @@ namespace UnitySlotTower.Battle
         {
             var root = _tilesRoot = new GameObject("Tiles").transform;
             root.SetParent(transform, false);
+            _modelsRoot = new GameObject("Tile Models").transform;
+            _modelsRoot.SetParent(transform, false);
             _markersRoot = new GameObject("Exit Markers").transform;
             _markersRoot.SetParent(transform, false);
             for (var y = 0; y < Map.Height; y++)
@@ -266,11 +283,85 @@ namespace UnitySlotTower.Battle
                     var cube = CreateCube($"Tile {x},{y} {tile}", root, TileColor(tile), true);
                     cube.localScale = new Vector3(0.94f, height, 0.94f);
                     cube.localPosition = CellToLocal(point) + new Vector3(0f, height * 0.5f - groundHeight, 0f);
+                    var cubeRenderer = cube.GetComponent<Renderer>();
+                    var parts = BuildTileModel(point, tile);
+                    if (parts != null) cubeRenderer.enabled = false;
                     if (tile == MapTile.Goal)
-                        _bases.Add(point, new Marker { Parts = new[] { cube.GetComponent<Renderer>() }, Normal = goalColor });
+                        _bases.Add(point, parts != null
+                            ? new Marker { Parts = parts, Normal = Color.white }
+                            : new Marker { Parts = new[] { cubeRenderer }, Normal = goalColor });
                     if (tile == MapTile.Spawn) BuildExitMarker(point, _markersRoot);
                 }
             }
+        }
+
+        /// <summary>マスのモデルを置き、その描画部品を返す。モデルがなければ null（立方体で描く）。</summary>
+        private Renderer[] BuildTileModel(GridPoint point, MapTile tile)
+        {
+            var prefab = TileModel(point, tile);
+            if (prefab == null) return null;
+
+            var top = TileHeight(tile) - groundHeight;
+            var model = Instantiate(prefab, _modelsRoot, false).transform;
+            model.name = $"Tile {point.X},{point.Y} {prefab.name}";
+            // 土台の上面をマスの上面に合わせる。高台は土台を縦に伸ばして地面の下端までつなぐ。
+            var surface = Mathf.Min(LocalTop(model), modelBaseHeight);
+            var stretch = tile == MapTile.HighGround && surface > 0f ? TileHeight(tile) / surface : 1f;
+            model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, stretch, 1f));
+            model.localPosition = CellToLocal(point) + Vector3.up * (top - surface * stretch);
+            if (tile != MapTile.Goal || baseTowerModels == null) return model.GetComponentsInChildren<Renderer>();
+
+            var stackTop = top;
+            foreach (var part in baseTowerModels)
+            {
+                if (part == null) continue;
+                var piece = Instantiate(part, model, true).transform;
+                piece.name = part.name;
+                piece.localScale = part.transform.localScale * baseTowerScale;
+                piece.position = transform.TransformPoint(CellToLocal(point) + Vector3.up * stackTop);
+                stackTop += LocalTop(piece) * baseTowerScale;
+            }
+            return model.GetComponentsInChildren<Renderer>();
+        }
+
+        private GameObject TileModel(GridPoint point, MapTile tile)
+        {
+            switch (tile)
+            {
+                case MapTile.HighGround:
+                    return highGroundModel;
+                case MapTile.Spawn:
+                    return spawnModel;
+                case MapTile.Goal:
+                    return goalModel;
+                case MapTile.Blocked:
+                    // 同じマップでは毎回同じ見た目になるよう、マスの位置で選ぶ。
+                    return blockedModels == null || blockedModels.Length == 0
+                        ? null
+                        : blockedModels[(point.X * 31 + point.Y * 17) % blockedModels.Length];
+                default:
+                    return groundModel;
+            }
+        }
+
+        /// <summary>モデルの根元から見た、拡大前のメッシュの一番上の高さ。</summary>
+        private static float LocalTop(Transform model)
+        {
+            var top = 0f;
+            var toModel = model.worldToLocalMatrix;
+            foreach (var filter in model.GetComponentsInChildren<MeshFilter>())
+            {
+                if (filter.sharedMesh == null) continue;
+                var bounds = filter.sharedMesh.bounds;
+                var matrix = toModel * filter.transform.localToWorldMatrix;
+                for (var i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? bounds.min.x : bounds.max.x,
+                        (i & 2) == 0 ? bounds.min.y : bounds.max.y, (i & 4) == 0 ? bounds.min.z : bounds.max.z);
+                    top = Mathf.Max(top, matrix.MultiplyPoint3x4(corner).y);
+                }
+            }
+            return top;
         }
 
         private void BuildPaths()
