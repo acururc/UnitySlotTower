@@ -5,7 +5,7 @@ using UnitySlotTower.Core.Battle;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// 配置操作の仮表示（T208）: マスを選ぶ間は置けるマス全部に緑の板、カーソルは置けるマスの上だけ別の色（T612、FR-115）。
+    /// 配置操作の仮表示（T208）: マスを選ぶ間は置けるマス全部に水色の板（T502 で緑から変更）、カーソルは置けるマスの上だけ別の色（T612、FR-115）。
     /// 置けないマスの上ではカーソルを出さない。向きを選ぶ間は向きの矢印と攻撃範囲の見本。
     /// 撤退の対象に選んだ配置中の味方には枠とその味方の攻撃範囲を出す（T308、D-82）。配置済みの味方と敵は BattleActorsView（T209）が表示する。
     /// </summary>
@@ -18,7 +18,8 @@ namespace UnitySlotTower.Battle
         [SerializeField] private UnitPlacementInput placementInput;
         [Tooltip("目印の箱に使う URP のマテリアル（Greybox.mat）。URP の既定マテリアルは Editor 専用で、未設定だとプレイヤーでマゼンタになる。")]
         [SerializeField] private Material primitiveMaterial;
-        [SerializeField] private Color placeableColor = new Color(0.3f, 0.95f, 0.4f);
+        [Tooltip("置けるマスの板の色。高台（緑）・地面（茶）・カーソルの黄・範囲の橙と見分けられる色にする（T502）。")]
+        [SerializeField] private Color placeableColor = new Color(0.35f, 0.85f, 1f);
         [Tooltip("カーソルの下の置けるマスの色（T612、FR-115）。置けるマスの緑と見分けられる色にする。")]
         [SerializeField] private Color hoverColor = new Color(1f, 0.85f, 0.2f);
         [SerializeField] private Color rangeColor = new Color(1f, 0.6f, 0.15f);
@@ -107,7 +108,7 @@ namespace UnitySlotTower.Battle
             ShowPlaceableCells(deployment);
         }
 
-        /// <summary>マスを選ぶ間、置けるマス全部に緑の薄い板を出す（T612、FR-115）。板は使い回す。</summary>
+        /// <summary>マスを選ぶ間、置けるマス全部に水色の薄い板を出す（T612、FR-115）。板は使い回す。</summary>
         private void ShowPlaceableCells(UnitDeployment deployment)
         {
             var count = 0;
