@@ -2,14 +2,18 @@
 
 ## 現在の作業
 
-更新: 2026-12-03 Asia/Tokyo / 状態: **spec 019 は出現の揺れだけ実装済み。報酬の3択はユーザー判断で保留（G-10、「わかりずら過ぎる」）。残りは T008（通しプレイで出現のパターンと弓の強さを見る）。**
+更新: 2026-12-04 Asia/Tokyo / 状態: **001 M5 の T501 で企画側の素材を選び終えた。ユーザーがビルド版で通しテスト中（spec 019 T008 の確認を含む）。**
+- T501（2026-12-04）: kenney.nl は自動取得を 403 で拒むので、OpenGameArt の Kenney 本人の投稿から Tower Defense Kit（`Art/Stage/Kenney/`、FBX 18個）と Game Icons（`Art/Icons/Kenney/`、白 PNG 25枚）を取り込んだ。元の zip は `Artifacts/asset-src/`。ライセンスは `docs/ASSET_LICENSES.md`、マップの記号・ボタンへの当て方は `docs/DESIGN_ASSETS.md` の「企画側の素材の選定」。ゲームへの差し替えはまだ（T502）。味方・敵の代用は選ばない（ユーザー回答）。ライセンス文の行末の空白はハーネスが落とすので取り除いてある。
+- ビルド（2026-12-04）: 成功（エラー0・警告1、48秒、183 MB）。起動画像 `Artifacts/Automation/Player/20261204-170114-057/`（タイトル、正常）。Unity 自動操作は停止（8080 閉）。ハーネス 8/8。素材は差し替えていないので、テストは EditMode・PlayMode とも流していない（コードの変更なし）。
+- 次の操作: ユーザーのビルド版の感想を受けて `unit_upgrades.csv`・`waves.csv` を調整し T008 を閉じる。その後は T502（素材の差し替え）か3択の再設計。
+- 以下は 2026-12-03 時点の spec 019 の状態。
 - 正本: [`specs/019-run-variety/spec.md`](../../specs/019-run-variety/spec.md)（状態: 一部保留）、`plan.md`、`tasks.md`。
 - 出現の揺れ: `waves.csv` の `pattern` 列でステージ2〜8に3パターン、`RunState.ChoosePattern` が毎周ランダムに選び、やり直しでは同じ。検証器が連番・空・強さの差 15% 以内・ステージ1は1つを検査。spec 013・015 の特色はパターンごとにテスト（`StageThemeTests`）。
 - 3択の保留: 画面（`RewardChoiceScreen`）・Setup・PlayMode テスト・`reward_*` の文言・シーンの画面は削除し、`RunController` はクリア後すぐ次のステージへ。`RunState` の報酬（`DrawRewards`・`ApplyReward`・やり直し）、`Core/Run/RunRewards.cs`・`RunRewardTable.cs`、`run_rewards.csv`（コイン図柄の報酬はまだ入っている。G-09 で外す予定だった）、`SlotEffects`・`UnitSummoner` の倍率の口は残してある。再開するときは G-08（ゲームの絵＋前→後の数＋日本語モードの一文）を土台に spec を見直して承認を取り直す。
 - 検証（3択の保留後、2026-12-03）: EditMode 674/674、PlayMode 成功84・スキップ1・失敗0、Console エラー0、ハーネス 8/8。Unity 自動操作は停止（8080 閉、Editor は開いたまま）。
 - 2026-12-03 に直した不具合: 文字ありモードで札の強化ボタンの「強化」と値段が横に並んで値段が折り返していた（札の強化ボタン案Aの時から）。`CardUpgradeButtonSetup` で縦に積む形にし、Setup `Card Upgrade Button` を再実行、Editor の撮影で確認。
 - 弓の強化後の強さは表からの見積もりだけ（段階2で雑魚を倒す時間 3秒→1.5秒、001 plan 445 行の目安はステージ2〜3で満たさない見込み）。
-- 次の操作: ユーザーに Editor で Play してもらい、(1) 弓の段階2で序盤が簡単すぎないか、(2) 周ごとに敵の出方が変わって置き方が変わるか を聞き、`unit_upgrades.csv`・`waves.csv` を調整して T008 を閉じる。その後の候補は 001 の M5（T501〜T505）、本番の3D台モデル、3択の再設計。
+- T008 で聞くこと: (1) 弓の段階2で序盤が簡単すぎないか、(2) 周ごとに敵の出方が変わって置き方が変わるか。
 - 札の強化ボタン（`Runtime/Battle/UnitUpgradeIcon.cs`）・二重三重の演出（`MultiHitLabel.cs`）はユーザー確認済み。配置キャンセルの × の大きさ・位置（offset 90,90）は仮。早見表の作り直しは Setup `Build Help Pages (spec 016)`。帯のボタンの字の下限は 30、ほかは 36（`TextReadability.cs`）。
 - PlayMode テストは `PlayModeTestSetup` が `BattleController.SkipShowcase = true`・`RunController.RandomOverride = FirstChoiceRandom`（出現はパターン1）にする。音はまだ誰も聞いていない。PlayerPrefs の音量が初期値より優先される。
 - 撮影メニュー（Capture Screens）は PlayMode テストとして走り、シーンが dirty だと保存ダイアログで止まる。Setup を再実行すると Inspector の調整値は初期値に戻る。ui_texts.csv に字を足したら `Create Text Mode Font (T352)` を再実行する（`TextModeAssetTests`）。文字ありの見た目は Play 中に code execute で `GameSession.SetTextMode(true)` にして撮る。

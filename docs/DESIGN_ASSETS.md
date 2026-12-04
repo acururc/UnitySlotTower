@@ -114,3 +114,20 @@
 - 効果音: レバー、リール回転・停止、図柄が揃う（7・BAR・コイン）、ボタン、召喚・配置、攻撃・被弾・撃破、本拠地が攻撃される、スキル発動、購入・両替、回復、ルートの移動、勝利・敗北
 
 入手元とライセンスは [`ASSET_LICENSES.md`](ASSET_LICENSES.md) に記録する。
+
+## 企画側の素材の選定（T501、2026-12-04）
+
+取り込みは済み、ゲームへの差し替えは T502。ルート・ショップ・回復の画面は今のゲームにないので選ばない。味方・敵のモデルはデザイナーの納品を待ち、代用は選ばない（2026-12-04 ユーザー回答）。
+
+- 戦闘ステージ（`Art/Stage/Kenney/`、マップ CSV の記号ごと）
+  - G 地上（敵の通り道）: `tile-dirt`
+  - H 高台: `tile`（草）を地上より高く置く
+  - X 通れない: `tile-rock`・`tile-tree-quad`・`tile-tree-double`・`tile-crystal` から選ぶ
+  - S 出現: `tile-spawn`
+  - E 本拠地: `tile-end` の上に `tower-square-bottom-a`＋`top-a`＋`roof-a` を積む
+  - マップの外の飾り: `detail-tree`・`detail-tree-large`・`detail-rocks`・`detail-rocks-large`・`detail-crystal`
+  - 弓の矢: `weapon-ammo-arrow`、遠距離の敵の弾: `weapon-ammo-bullet`
+- 共通の記号（`Art/Icons/Kenney/`、白で取り込んで色を付ける）: 決定 ▶ `right`、戻る ◀ `left`・`return`、閉じる `cross`、押せない `locked`、一時停止 `pause`、倍速 `fastForward`、早見表 `question`、タイトルへ `home`、音量 `musicOn`/`musicOff`（BGM）・`audioOn`/`audioOff`（効果音）、強化 `wrench`・`plus`、撤退 `exitLeft`、向き選び `arrowUp`/`Down`/`Left`/`Right`、クリア `trophy`・`star`、警告 `warning`、確定 `checkmark`、設定 `gear`
+- エフェクト: 今の Kenney Particle Pack と自作の絵（spec 003〜009）で足りるので追加しない
+- 音: spec 014 で選定済み
+- まだ選んでいないもの: 背景、パネル・札・ボタンの地と縁（今は `UiPanel` の自作の形）、タイトルロゴ。T502 で絵柄を決めるときに、AI 生成か自作で用意する
