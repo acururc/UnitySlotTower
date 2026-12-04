@@ -149,7 +149,10 @@ namespace UnitySlotTower.Battle
                 return null;
             }
 
-            return deployment.Upgrade(battle.Units.All[slot].Id);
+            // 強化できたら強化音、できなかったら拒否音。
+            var result = deployment.Upgrade(battle.Units.All[slot].Id);
+            GameAudio.Play(result == UpgradeResult.Upgraded ? SoundId.Upgrade : SoundId.Reject);
+            return result;
         }
 
         // 向きを決めて置く。置けたら配置音、置けなかったら拒否音（spec 014 FR-002, FR-003）。

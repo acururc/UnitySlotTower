@@ -37,6 +37,9 @@ namespace UnitySlotTower.Core.Audio
 
         // spec 015 FR-023: 揃いに重ねる上昇音（既存の番号を変えないよう末尾に足す）。
         LineFanfare,
+
+        // 2026-12-04: 札の強化に成功した音。
+        Upgrade,
     }
 
     /// <summary>BGM（spec 014 FR-004）。</summary>

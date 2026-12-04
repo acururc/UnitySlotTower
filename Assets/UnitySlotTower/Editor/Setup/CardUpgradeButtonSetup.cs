@@ -89,7 +89,13 @@ namespace UnitySlotTower.Editor.Setup
             var cost = (RectTransform)button.Find("Cost");
             var costText = cost.GetComponent<TMPro.TMP_Text>();
             costText.alignment = TMPro.TextAlignmentOptions.Center;
-            costText.enableAutoSizing = false;
+            // 値段の桁が増えても折り返さず、枠に収まるよう縮める（2026-12-04、¥1000 から2行になっていた）。
+            costText.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            costText.overflowMode = TMPro.TextOverflowModes.Overflow;
+            costText.margin = new Vector4(16f, 0f, 16f, 0f);
+            costText.enableAutoSizing = true;
+            costText.fontSizeMax = 44f;
+            costText.fontSizeMin = 20f;
             costText.fontSize = 44f;
             Place(cost, new Rect4(0f, 0.2f, 1f, 0.46f), new Rect4(0f, 0.18f, 1f, 0.42f));
 

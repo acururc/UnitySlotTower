@@ -26778,9 +26778,9 @@ MonoBehaviour:
   m_fontSize: 44
   m_fontSizeBase: 44
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 17
-  m_fontSizeMax: 34
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 44
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -26792,7 +26792,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -26814,7 +26814,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 16, y: 0, z: 16, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -26848,9 +26848,9 @@ MonoBehaviour:
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 44
-    autoSize: 0
-    fontSizeMin: 17
-    fontSizeMax: 34
+    autoSize: 1
+    fontSizeMin: 20
+    fontSizeMax: 44
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
@@ -30036,9 +30036,9 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.060167175
+    x: 0.060405903
     y: 0.465
-    width: 0.8796657
+    width: 0.8791882
     height: 0.396
   near clip plane: 0.3
   far clip plane: 1000
@@ -92554,10 +92554,10 @@ RectTransform:
   - {fileID: 789975309}
   m_Father: {fileID: 1990544491}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 1268, y: 62}
-  m_SizeDelta: {x: 256, y: 104}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -140, y: 0}
+  m_SizeDelta: {x: 256, y: -8}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &698927137
 MonoBehaviour:
@@ -108486,7 +108486,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Flow.RunController
   battle: {fileID: 1813959776}
   slotCabinet: {fileID: 83309650}
-  rewardScreen: {fileID: 0}
 --- !u!4 &849331364
 Transform:
   m_ObjectHideFlags: 0
@@ -117911,9 +117910,9 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.0001899696
+    x: 0.00046125462
     y: 0
-    width: 0.9996201
+    width: 0.9990775
     height: 1
   near clip plane: 31.582169
   far clip plane: 51.58217
@@ -142662,9 +142661,9 @@ MonoBehaviour:
   m_fontSize: 44
   m_fontSizeBase: 44
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 17
-  m_fontSizeMax: 34
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 44
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -142676,7 +142675,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -142698,7 +142697,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 16, y: 0, z: 16, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -142732,9 +142731,9 @@ MonoBehaviour:
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 44
-    autoSize: 0
-    fontSizeMin: 17
-    fontSizeMax: 34
+    autoSize: 1
+    fontSizeMin: 20
+    fontSizeMax: 44
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
@@ -143747,8 +143746,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 94, y: 52}
-  m_SizeDelta: {x: 88, y: 64}
+  m_AnchoredPosition: {x: 98, y: 52}
+  m_SizeDelta: {x: 76, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1121535152
 MonoBehaviour:
@@ -197449,8 +197448,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 698927136}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.15, y: 0.5}
-  m_AnchorMax: {x: 0.15, y: 0.5}
+  m_AnchorMin: {x: 0.12, y: 0.5}
+  m_AnchorMax: {x: 0.12, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 12, y: 66}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -198211,9 +198210,9 @@ MonoBehaviour:
   m_fontSize: 44
   m_fontSizeBase: 44
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 17
-  m_fontSizeMax: 34
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 44
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -198225,7 +198224,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -198247,7 +198246,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 16, y: 0, z: 16, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -198281,9 +198280,9 @@ MonoBehaviour:
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 44
-    autoSize: 0
-    fontSizeMin: 17
-    fontSizeMax: 34
+    autoSize: 1
+    fontSizeMin: 20
+    fontSizeMax: 44
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
@@ -220296,8 +220295,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 698927136}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.15, y: 0.5}
-  m_AnchorMax: {x: 0.15, y: 0.5}
+  m_AnchorMin: {x: 0.12, y: 0.5}
+  m_AnchorMax: {x: 0.12, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 12, y: 66}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -240450,9 +240449,9 @@ MonoBehaviour:
   m_fontSize: 44
   m_fontSizeBase: 44
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 17
-  m_fontSizeMax: 34
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 44
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -240464,7 +240463,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -240486,7 +240485,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 16, y: 0, z: 16, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -240520,9 +240519,9 @@ MonoBehaviour:
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 44
-    autoSize: 0
-    fontSizeMin: 17
-    fontSizeMax: 34
+    autoSize: 1
+    fontSizeMin: 20
+    fontSizeMax: 44
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:

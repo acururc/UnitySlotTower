@@ -156,6 +156,11 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 3d27edebde9ca7745b5705a0d6942054, type: 3}
     volume: 0.5
     maxVoices: 3
+  - id: 27
+    clips:
+    - {fileID: 8300000, guid: dbd4a5323bc48ae4795c1eb4d4b682c9, type: 3}
+    volume: 0.8
+    maxVoices: 2
   bgms:
   - track: 1
     clip: {fileID: 8300000, guid: b7a266e0acfffa24184f42411010106a, type: 3}

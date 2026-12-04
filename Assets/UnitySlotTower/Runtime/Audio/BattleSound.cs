@@ -55,7 +55,7 @@ namespace UnitySlotTower
                 slotCabinet.LeverRefused += OnReject;
                 slotCabinet.ReelStopped += OnReelStopped;
                 slotCabinet.Settled += OnSettled;
-                slotCabinet.Aligned += OnAligned;
+                slotCabinet.LineSwept += OnLineSwept;
             }
 
             if (actorsView != null)
@@ -89,7 +89,7 @@ namespace UnitySlotTower
                 slotCabinet.LeverRefused -= OnReject;
                 slotCabinet.ReelStopped -= OnReelStopped;
                 slotCabinet.Settled -= OnSettled;
-                slotCabinet.Aligned -= OnAligned;
+                slotCabinet.LineSwept -= OnLineSwept;
             }
 
             if (actorsView != null)
@@ -200,10 +200,10 @@ namespace UnitySlotTower
         }
 
         // 揃いの電子音に上昇音を重ね、同じ回転の2本目・3本目ほど高くする（spec 015 FR-023、全音ずつ）。
-        private void OnAligned(SlotSymbol symbol)
+        // 2026-12-04: 盤面の段（Aligned）ではなく、リールの上を左から右へ走る演出（LineSwept）の始まりに1本ずつ鳴らす。
+        private static void OnLineSwept(SlotLineHit hit, int index)
         {
-            var index = slotCabinet != null ? Mathf.Clamp(slotCabinet.LastAlignedIndex, 1, 3) : 1;
-            var pitch = Mathf.Pow(2f, (index - 1) * 2f / 12f);
+            var pitch = Mathf.Pow(2f, (Mathf.Clamp(index, 1, 3) - 1) * 2f / 12f);
             GameAudio.Play(SoundId.LineHit, pitch);
             GameAudio.Play(SoundId.LineFanfare, pitch);
         }

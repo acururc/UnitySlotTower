@@ -134,7 +134,12 @@ namespace UnitySlotTower.Editor.Setup
             // 撤退ボタン: 帯から板の右端へ。×印・名前（文字あり版）・戻る額。
             retreat.SetParent(content, false);
             retreat.gameObject.SetActive(true);
-            Box(retreat, 1140f, 10f, 1396f, 114f);
+            // 板の右端に合わせる（2026-12-04: 左からの固定位置だと、板が 1440 より狭いとき右へはみ出した）。
+            retreat.anchorMin = new Vector2(1f, 0f);
+            retreat.anchorMax = new Vector2(1f, 1f);
+            retreat.pivot = new Vector2(0.5f, 0.5f);
+            retreat.offsetMin = new Vector2(-268f, 4f);
+            retreat.offsetMax = new Vector2(-12f, -4f);
             var buttonImage = retreat.GetComponent<Image>();
             buttonImage.sprite = null;
             buttonImage.color = new Color(0.42f, 0.09f, 0.08f, 0.95f);
@@ -149,7 +154,7 @@ namespace UnitySlotTower.Editor.Setup
                 var rect = retreat.Find(stroke) as RectTransform;
                 if (rect != null)
                 {
-                    rect.anchorMin = rect.anchorMax = new Vector2(0.15f, 0.5f);
+                    rect.anchorMin = rect.anchorMax = new Vector2(0.12f, 0.5f);
                     rect.sizeDelta = new Vector2(12f, 66f);
                     rect.anchoredPosition = Vector2.zero;
                 }
@@ -159,7 +164,7 @@ namespace UnitySlotTower.Editor.Setup
             if (retreatLabel != null)
             {
                 RemoveLayout(retreatLabel);
-                Box(retreatLabel, 50f, 20f, 138f, 84f);
+                Box(retreatLabel, 60f, 20f, 136f, 84f);
                 retreatLabel.GetComponent<TextModeLabel>().Text.fontSize = 36f;
             }
 

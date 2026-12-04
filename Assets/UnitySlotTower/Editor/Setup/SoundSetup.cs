@@ -58,6 +58,7 @@ namespace UnitySlotTower.Editor.Setup
             (SoundId.Button, new[] { "interface_click_002" }, 0.7f, 2),
             (SoundId.Reject, new[] { "interface_error_004" }, 0.8f, 1),
             (SoundId.CoinGet, new[] { "casino_chips-collide-1", "casino_chips-collide-2", "casino_chips-collide-3" }, 0.5f, 3),
+            (SoundId.Upgrade, new[] { "digital_powerUp2" }, 0.8f, 2),
         };
 
         private static readonly (BgmTrack track, string file, float volume)[] Bgms =
