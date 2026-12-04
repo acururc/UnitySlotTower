@@ -6,7 +6,8 @@
 - 直前の通しテストの指摘5件（強化ボタンの値段・強化音・3:4 ウィンドウ・撤退ボタン・揃いの音）はユーザー確認済み。019 T008 を閉じた。
 - T502 の1段目: `BattleFieldView` にモデル欄（ground=`tile-dirt`、high=`tile` を縦 2.5 倍、spawn=`tile-spawn`、goal=`tile-end`＋塔3段を 0.6 倍、blocked=岩・木2種・水晶をマスの位置で選ぶ）。モデルは `Tile Models` の下、立方体は `Tiles` の下に描画だけ切って残す（クリック判定の Raycast と、テストのマス数の検査のため）。欄が空なら従来の立方体。本拠地の光りは塔ごと赤。Setup `Tools/UnitySlotTower/Setup/Stage Models (T502)`（`Editor/Setup/StageModelSetup.cs`）を実行してシーン保存済み。シーンの差分には TMP の自動縮小・カメラの viewport の値の揺れも入った（無害）。
 - 検証: Play 中にマス50・塔の高さ・立方体の当たり判定50を確認、Console エラー0。EditMode 678/678、PlayMode 成功84・スキップ1・失敗0、ハーネス 8/8。見た目は誰も見ていない。Unity 自動操作は停止（8080 閉、Editor は開いたまま）。
-- ユーザーに聞くこと: 封鎖マスの木・岩が後ろの敵を隠さないか、本拠地の塔が高すぎないか、マスの隙間がなくなって見分けにくくないか。
+- 画像: `Artifacts/Automation/Editor/t502/map-*.png`（first・battle_a・battle_c・elite_a・boss_a、Play 中に `Show(LoadMap(id))` して `camera screenshot`）。見た目の確認は今後も画像で見せる（ユーザー指示 2026-12-04）。
+- ユーザーに聞くこと: 封鎖マスの木・岩が後ろの敵を隠さないか、本拠地の塔が高すぎないか、マスの隙間がなくなって見分けにくくないか（画像では広い土・草の面でマスの区切りが見えない）。
 - 次の操作: 確認の結果を直し、T502 の続き（矢・弾の `weapon-ammo-*`、共通の記号を UI へ、マップの外の飾り）。どれから進めるかはユーザーと決める。
 - 以下は直前（T501）の状態。
 - T501（2026-12-04）: kenney.nl は自動取得を 403 で拒むので、OpenGameArt の Kenney 本人の投稿から Tower Defense Kit（`Art/Stage/Kenney/`、FBX 18個）と Game Icons（`Art/Icons/Kenney/`、白 PNG 25枚）を取り込んだ。元の zip は `Artifacts/asset-src/`。ライセンスは `docs/ASSET_LICENSES.md`、マップの記号・ボタンへの当て方は `docs/DESIGN_ASSETS.md` の「企画側の素材の選定」。ゲームへの差し替えはまだ（T502）。味方・敵の代用は選ばない（ユーザー回答）。ライセンス文の行末の空白はハーネスが落とすので取り除いてある。
