@@ -3,7 +3,7 @@ stage,map_id,wave_mode,boss,enemy_hp_rate
 2,battle_a,timed,none,1
 3,battle_b,timed,none,1.3
 4,elite_a,timed,mid_boss,2
-5,battle_c,timed,none,2.2
-6,battle_d,timed,none,2.6
-7,battle_e,timed,none,2.7
+5,battle_c,timed,none,2.4
+6,battle_d,timed,none,2.8
+7,battle_e,timed,none,2.9
 8,boss_a,timed,final_boss,3.5
