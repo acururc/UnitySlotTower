@@ -90,6 +90,42 @@ namespace UnitySlotTower.Tests.EditMode.Battle
                 Is.EquivalentTo(map.Paths.Select(p => p.Id)));
         }
 
+        [TestCase("elite_a", 2)]
+        [TestCase("boss_a", 3)]
+        [Description("spec 020 AC-401・AC-402: 強敵・ボスのマップは 12×6、本拠地1つ、出現口ごとに別の地上路が本拠地のマスでだけ合流し、別々の向きから入る。空中路は1本、どの地上路の横にも高台がある")]
+        public void Elite_And_Boss_Maps_Are_Wide_And_Merge_Only_At_The_Base(string id, int spawnCount)
+        {
+            Assert.That(GameDataValidator.ValidateAll(TablePaths.ReadAll()).Errors, Is.Empty);
+            var map = ProjectMap(id);
+            Assert.That((map.Width, map.Height), Is.EqualTo((12, 6)));
+            var cells = Enumerable.Range(0, map.Width).SelectMany(x =>
+                Enumerable.Range(0, map.Height).Select(y => new GridPoint(x, y))).ToArray();
+            Assert.That(cells.Count(c => map.TileAt(c) == MapTile.Spawn), Is.EqualTo(spawnCount));
+            var goal = cells.Single(c => map.TileAt(c) == MapTile.Goal);
+
+            var ground = map.Paths.Where(p => !p.IsAir).ToArray();
+            Assert.That((ground.Length, map.Paths.Count(p => p.IsAir)), Is.EqualTo((spawnCount, 1)));
+            Assert.That(ground.Select(p => p.Cells[0]).Distinct().Count(), Is.EqualTo(spawnCount), "出現口が道ごとに違わない");
+            Assert.That(ground.All(p => p.Cells.Last().Equals(goal)), Is.True);
+            Assert.That(ground.Select(p => p.Cells[p.Cells.Count - 2]).Distinct().Count(), Is.EqualTo(spawnCount),
+                "本拠地へ同じマスから入る道がある");
+            for (var i = 0; i < ground.Length; i++)
+            {
+                for (var j = i + 1; j < ground.Length; j++)
+                {
+                    Assert.That(ground[i].Cells.Intersect(ground[j].Cells), Is.EqualTo(new[] { goal }),
+                        $"{ground[i].Id} と {ground[j].Id} が本拠地より前で合流する");
+                }
+
+                var besideHigh = ground[i].Cells.Count(c => new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(d =>
+                {
+                    var n = new GridPoint(c.X + d.Item1, c.Y + d.Item2);
+                    return n.X >= 0 && n.X < map.Width && n.Y >= 0 && n.Y < map.Height && map.TileAt(n) == MapTile.HighGround;
+                }));
+                Assert.That(besideHigh, Is.GreaterThanOrEqualTo(5), $"{ground[i].Id} の横に高台が少ない");
+            }
+        }
+
         [TestCase("melee")]
         [TestCase("heavy")]
         [Description("AC-057: Both battle_e goals apply the same data-defined damage to one life pool")]
@@ -113,12 +149,12 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("D-71・plan 16.6: マップは横9〜10×縦4〜5")]
-        public void Project_Maps_Are_9_To_10_By_4_To_5()
+        [Description("D-71・plan 16.6: マップは横9〜10×縦4〜5。強敵・ボスだけ 12×6（spec 020 G-02）")]
+        public void Project_Maps_Are_9_To_10_By_4_To_5_Except_Elite_And_Boss()
         {
             var sizes = ProjectMapIds.Select(ProjectMap).Select(m => (m.Width, m.Height));
 
-            Assert.That(sizes, Is.EqualTo(new[] { (10, 5), (10, 5), (9, 5), (10, 4), (9, 5), (10, 5), (10, 5), (10, 5) }));
+            Assert.That(sizes, Is.EqualTo(new[] { (10, 5), (10, 5), (9, 5), (10, 4), (9, 5), (10, 5), (12, 6), (12, 6) }));
         }
 
         [Test]

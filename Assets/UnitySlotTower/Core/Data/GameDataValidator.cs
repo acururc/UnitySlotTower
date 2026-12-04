@@ -154,11 +154,11 @@ namespace UnitySlotTower.Core.Data
                 ColumnRule.Int("max", 0, 9)),
         };
 
-        /// <summary>マップの大きさの範囲（D-71、plan 16.6）。</summary>
+        /// <summary>マップの大きさの範囲（D-71、plan 16.6。強敵・ボスの 12×6 は spec 020 FR-401）。</summary>
         public const int MinMapWidth = 9;
-        public const int MaxMapWidth = 10;
+        public const int MaxMapWidth = 12;
         public const int MinMapHeight = 4;
-        public const int MaxMapHeight = 5;
+        public const int MaxMapHeight = 6;
 
         private static readonly HashSet<string> MapTiles = new HashSet<string>
             { "G", "H", "X", "E", "S1", "S2", "S3", "S4" };

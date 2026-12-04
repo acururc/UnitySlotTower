@@ -40,7 +40,8 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         [TestCase(10, 4)]
         [TestCase(10, 5)]
         [TestCase(9, 6)]
-        [Description("AC-014: 9×4〜10×5 のどのマップでも四隅（地面と高台の上面）が視野に入り、空中の高さの四隅も上下は視野に入る")]
+        [TestCase(12, 6)]
+        [Description("AC-014・spec 020 AC-403: 9×4〜10×5 と強敵・ボスの 12×6 のどのマップでも四隅（地面と高台の上面）が視野に入り、空中の高さの四隅も上下は視野に入る")]
         public void All_Corners_Are_In_View(int columns, int rows)
         {
             var pose = BattleCameraFit.Fit(columns, rows);

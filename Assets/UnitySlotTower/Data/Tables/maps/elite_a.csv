@@ -1,5 +1,6 @@
-X,H,G,G,G,G,G,H,X,X
-X,H,G,H,H,H,G,H,X,X
-S1,G,G,H,H,H,G,G,G,E
-X,H,G,H,H,H,G,H,X,X
-X,H,G,G,G,G,G,H,X,X
+X,H,G,G,G,G,H,G,G,G,G,G
+S1,G,G,H,H,G,G,G,H,H,X,G
+X,H,H,H,X,H,H,H,H,H,X,E
+X,H,H,H,H,H,H,X,H,H,X,G
+S2,G,G,H,H,G,G,G,H,H,X,G
+X,H,G,G,G,G,H,G,G,G,G,G

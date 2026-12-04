@@ -87,18 +87,16 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
-        [Description("spec 015 FR-030: ステージ4は出現口1つから上下2本に分かれる道（両方を使い、中ボスがいる）。ステージ3（出現口2つ）と形が違う")]
-        public void Stage_4_Splits_One_Spawn_Into_Two_Roads()
+        [Description("spec 015 FR-030（spec 020 G-05 で変更）: ステージ4は上下2本の道を両方使い、中ボスがいる。道ごとに出現口が違う（出現口をふさげば止まる形にしない）")]
+        public void Stage_4_Uses_Both_Roads_From_Separate_Spawns()
         {
             var rows = CsvParser.Parse("waves.csv", TablePaths.ReadAll()["waves.csv"]).Rows.Where(r => r.GetInt("stage") == 4).ToList();
-            Assert.That(rows.Select(r => r.Get("spawn")).Distinct(), Is.EqualTo(new[] { "S1" }));
             var paths = rows.Select(r => r.Get("path_id")).Distinct().ToList();
             Assert.That(paths, Does.Contain("elite_a_g1").And.Contain("elite_a_g2"));
             Assert.That(rows.Any(r => r.Get("enemy_id") == "mid_boss"), Is.True);
-
-            string Map(string id) => System.IO.File.ReadAllText(System.IO.Path.Combine(TablePaths.Root, "maps", id + ".csv"));
-            int Spawns(string map) => map.Split(',', '\n', '\r').Count(cell => cell.StartsWith("S"));
-            Assert.That((Spawns(Map("elite_a")), Spawns(Map("battle_b"))), Is.EqualTo((1, 2)));
+            string[] SpawnsOf(string path) => rows.Where(r => r.Get("path_id") == path).Select(r => r.Get("spawn")).Distinct().ToArray();
+            Assert.That(SpawnsOf("elite_a_g1"), Is.EqualTo(new[] { "S1" }));
+            Assert.That(SpawnsOf("elite_a_g2"), Is.EqualTo(new[] { "S2" }));
         }
 
         [TestCase(1)]

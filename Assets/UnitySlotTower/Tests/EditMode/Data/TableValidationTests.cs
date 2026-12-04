@@ -423,11 +423,11 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
-        [Description("D-71・plan 16.6: 横9〜10×縦4〜5 を外れるマップはエラー（6行目を足す）")]
+        [Description("D-71・plan 16.6・spec 020 FR-401: 横9〜12×縦4〜6 を外れるマップはエラー（6・7行目を足す）")]
         public void Map_Outside_The_Size_Range_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files["maps/first.csv"] += "H,H,H,H,H,H,H,H,H,H\n";
+            files["maps/first.csv"] += "H,H,H,H,H,H,H,H,H,H\nH,H,H,H,H,H,H,H,H,H\n";
 
             var report = GameDataValidator.ValidateAll(files);
 
