@@ -99,10 +99,10 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         {
             yield return LoadGame();
             var status = Object.FindAnyObjectByType<OperationBarStatus>();
-            var attack = status.transform.parent.Find("Rates/Attack Rate");
+            var attack = status.AttackRateRect;
             var rate = attack.Find("Value").GetComponent<TMP_Text>();
-            Assert.That((rate.text, attack.GetComponent<CanvasGroup>().alpha < 1f), Is.EqualTo(("×1.0", true)),
-                "倍率がないときは薄く ×1.0");
+            Assert.That((rate.text, attack.GetComponent<CanvasGroup>().alpha), Is.EqualTo(("×1.0", 0f)),
+                "倍率がないときは左上の欄に出ない（spec 021 FR-002）");
 
             var power = Object.FindAnyObjectByType<BarPowerEffect>();
             var bursts = power.BurstCount;
@@ -118,6 +118,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             Assert.That(rate.text, Is.EqualTo("×" + (1 + _cabinet.Rules.BarAttackStep).ToString("0.0",
                 System.Globalization.CultureInfo.InvariantCulture)));
+            yield return new WaitForSecondsRealtime(0.3f); // 欄に出る動き（spec 021、0.15 秒）
             Assert.That(attack.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f));
 
             // 揃いのターン（spec 017）が終われば戦闘が進む。
@@ -215,8 +216,15 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return null;
             Assert.That((fountain.PlayCount, board.PlayCount, fountain.GainCount, _battle.Field.Effects.MoneyRate),
                 Is.EqualTo((fountainPlays + 1, coinBoardCount, gains, rate)), "コインで噴水が出ない・盤面全体の演出が出る・すぐ倍率が上がる");
-            Assert.That((fountain.ActiveFountainCoinCount > 0, fountain.IsShaking), Is.EqualTo((true, true)), "金貨が噴き出さない・揺れない");
+            Assert.That((fountain.ActiveFountainCoinCount > 0, fountain.ActiveFountainCoinCount <= 5, fountain.IsShaking),
+                Is.EqualTo((true, true, true)), "金貨が噴き出さない・数枚より多い（spec 021 FR-008）・揺れない");
+            // spec 021 FR-008: 中央に「¥×前 ▶ ×後」の倍率の札が出て、倍率が上がる瞬間に左上の欄に着いて消える。
+            Assert.That((fountain.IsRateCardShown, fountain.RateCardText),
+                Is.EqualTo((true, $"¥×{Tenths(rate)} ×{Tenths(rate + _cabinet.Rules.CoinStep)}")), "倍率の札が出ない・前後の倍率が違う");
+            var cardStart = fountain.RateCardCenter;
             yield return WaitForCoinGain(fountain, gains);
+            Assert.That(fountain.IsRateCardShown, Is.False, "倍率が上がっても倍率の札が残る");
+            Assert.That(Vector2.Distance(fountain.RateCardCenter, cardStart), Is.GreaterThan(100f), "倍率の札が左上へ飛ばない");
 
             // 吸い込みの瞬間: 倍率が1段上がって表示が弾み、ヒットストップはしない（spec 009 FR-002・FR-003）。
             Assert.That((_battle.IsHitStopping, fountain.IsPunching, _battle.Field.Effects.MoneyRate),
@@ -634,6 +642,115 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             }
 
             Assert.That((heal.IsPlaying, heal.ActiveParticleCount), Is.EqualTo((false, 0)), "緑7の回復の演出が終わらない・粒が残る");
+        }
+
+        [UnityTest]
+        [Description("spec 021 AC-002: 左上の欄は発動中のスキルだけを発動した順に左から出し、発動していない部品は次に入る場所に隠して置く。終われば消える")]
+        public IEnumerator Skill_Tray_Shows_Only_Active_Skills()
+        {
+            yield return LoadGame();
+            var status = Object.FindAnyObjectByType<OperationBarStatus>();
+            var tray = Object.FindAnyObjectByType<SlotSkillTray>();
+            Assert.That(tray, Is.Not.Null, "Game シーンに発動中のスキルの欄がない（Battle HUD Layout (spec 021)）");
+            yield return null;
+            Assert.That((tray.ActiveCount, status.AttackRateRect.GetComponent<CanvasGroup>().alpha), Is.EqualTo((0, 0f)),
+                "何も発動していないのに欄に出る");
+
+            var power = Object.FindAnyObjectByType<BarPowerEffect>();
+            var bursts = power.BurstCount;
+            yield return SpinAndStopAll();
+            yield return WaitForBarBurst(power, bursts);
+            yield return new WaitForSecondsRealtime(0.4f);
+            var attack = status.AttackRateRect;
+            var money = status.MoneyRateRect;
+            Assert.That((tray.ActiveCount, tray.IsActive(SlotSkillTray.Attack), tray.SlotOf(SlotSkillTray.Attack),
+                    attack.GetComponent<CanvasGroup>().alpha, tray.SlotOf(SlotSkillTray.Money), money.GetComponent<CanvasGroup>().alpha),
+                Is.EqualTo((1, true, 0, 1f, 1, 0f)), "攻撃力が左端に出ない・お金の倍率が出る・次の場所にない");
+            Assert.That(money.anchoredPosition.x, Is.GreaterThanOrEqualTo(attack.anchoredPosition.x + attack.rect.width),
+                "発動していない部品が、発動中の部品の右隣（次に入る場所）にない");
+
+            var until = Time.realtimeSinceStartup + _cabinet.Rules.BarSeconds + 3f;
+            while (tray.IsActive(SlotSkillTray.Attack) && Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            yield return WaitForPowerEnd(power);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That((tray.ActiveCount, attack.GetComponent<CanvasGroup>().alpha), Is.EqualTo((0, 0f)), "効果が切れても欄に残る");
+        }
+
+        [UnityTest]
+        [Description("spec 021 AC-003: 札は閉じて始まり、下のつまみにポインターが来ると開いて札を押せる。外へ出ると閉じ、配置中に盤面へ出るとすぐ閉じる")]
+        public IEnumerator Card_Drawer_Opens_Near_The_Bottom_And_Closes_While_Placing()
+        {
+            yield return LoadGame();
+            var drawer = Object.FindAnyObjectByType<CardDrawer>();
+            Assert.That(drawer, Is.Not.Null, "Game シーンに開閉式の札がない（Battle HUD Layout (spec 021)）");
+            var icon = Object.FindObjectsByType<UnitBarIcon>(FindObjectsSortMode.None)[0];
+            var tab = ScreenCenter((RectTransform)drawer.transform.Find("Tab"));
+            var camera = GameObject.Find("Battle Camera").GetComponent<Camera>();
+            var fieldPoint = camera.pixelRect.center;
+            try
+            {
+                drawer.SetPointerForTest(fieldPoint);
+                yield return new WaitForSecondsRealtime(0.4f);
+                Assert.That((drawer.OpenAmount, HitsCard(icon, ScreenCenter((RectTransform)icon.transform))), Is.EqualTo((0f, false)),
+                    "始めから開いている・閉じているのに札を押せる");
+
+                drawer.SetPointerForTest(tab);
+                yield return new WaitForSecondsRealtime(0.4f);
+                Assert.That((drawer.IsOpen, HitsCard(icon, ScreenCenter((RectTransform)icon.transform))), Is.EqualTo((true, true)),
+                    "つまみにポインターが来ても開かない・開いても札を押せない");
+                var iconCenter = ScreenCenter((RectTransform)icon.transform);
+                var bar = (RectTransform)icon.transform.parent;
+                Assert.That((bar.anchoredPosition.y, bar.anchorMin.y), Is.EqualTo((0f, 0f)), "開いた札の列が枠の下端にない");
+
+                // 札の上ではそのまま、外へ出ると少し待ってから閉じる。
+                drawer.SetPointerForTest(iconCenter);
+                yield return new WaitForSecondsRealtime(0.4f);
+                Assert.That(drawer.IsOpen, Is.True, "札の上で閉じる");
+                drawer.SetPointerForTest(fieldPoint);
+                yield return null;
+                Assert.That(drawer.IsOpening, Is.True, "外へ出た瞬間に閉じ始める（少し待つはず）");
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.That(drawer.OpenAmount, Is.EqualTo(0f), "外へ出ても閉じない");
+
+                // 配置中（札を選んだ後）に盤面へ出ると、待たずに閉じる（FR-006）。
+                drawer.SetPointerForTest(iconCenter);
+                yield return new WaitForSecondsRealtime(0.4f);
+                _battle.Run.Wallet.Add(1000);
+                Object.FindAnyObjectByType<UnitPlacementInput>().SelectSlot(0);
+                yield return null;
+                Assert.That(_battle.Deployment.Phase, Is.Not.EqualTo(DeployPhase.Idle), "札を選んでも配置にならない");
+                drawer.SetPointerForTest(fieldPoint);
+                yield return null;
+                Assert.That(drawer.IsOpening, Is.False, "配置中に盤面へ出ても閉じ始めない");
+            }
+            finally
+            {
+                drawer.SetPointerForTest(null);
+            }
+        }
+
+        // 倍率の表示（小数1桁、四捨五入）と同じ丸め。
+        private static string Tenths(double rate) =>
+            (System.Math.Round(rate * 10, System.MidpointRounding.AwayFromZero) / 10).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+        private static Vector2 ScreenCenter(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return RectTransformUtility.WorldToScreenPoint(null, (corners[0] + corners[2]) * 0.5f);
+        }
+
+        // その位置の UI のレイキャストが札（の子）に当たるか。
+        private static bool HitsCard(UnitBarIcon icon, Vector2 screen)
+        {
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+            events.RaycastAll(new UnityEngine.EventSystems.PointerEventData(events) { position = screen }, hits);
+            return hits.Count > 0 && hits[0].gameObject.transform.IsChildOf(icon.transform);
         }
 
         private int AliveUnits()

@@ -80,6 +80,7 @@ namespace UnitySlotTower.Editor.Setup
         [MenuItem("Tools/UnitySlotTower/Setup/Rebuild Operation Bar (T349)")]
         private static void Rebuild()
         {
+            if (BattleHudLayoutSetup.BlockOld("Operation Bar (Rebuild)")) return;
             var status = Object.FindAnyObjectByType<OperationBarStatus>(FindObjectsInactive.Include);
             var bar = status != null ? status.transform.parent as RectTransform : null;
             var battle = Object.FindAnyObjectByType<BattleController>(FindObjectsInactive.Include);

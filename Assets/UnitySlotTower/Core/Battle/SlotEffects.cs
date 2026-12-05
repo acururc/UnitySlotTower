@@ -163,6 +163,15 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>所持金のドロップの倍率: min(1 + coin_step × 段数, coin_cap)。</summary>
         public double MoneyRate => Tidy(Math.Min(1 + CoinStep * Coins, _rules.CoinCap));
 
+        /// <summary>待っているコインが全部入ったときの所持金の倍率（spec 021 FR-008: 倍率の札の「後」）。</summary>
+        public double MoneyRateAfterPending => MoneyRateWith(PendingCoins);
+
+        /// <summary>最後に揃ったコインが入る直前の所持金の倍率（spec 021 FR-008: 倍率の札の「前」）。待ちがなければ今の倍率。</summary>
+        public double MoneyRateBeforeLastPending =>
+            MoneyRateWith(_coinRates.Count > 0 ? PendingCoins - _coinRates[_coinRates.Count - 1] : 0);
+
+        private double MoneyRateWith(double pending) => Tidy(Math.Min(1 + CoinStep * (Coins + pending), _rules.CoinCap));
+
         public void AddCoin(double rate = 1) => Coins = Tidy(Coins + rate);
 
         /// <summary>

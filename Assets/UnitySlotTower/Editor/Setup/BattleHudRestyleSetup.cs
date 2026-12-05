@@ -31,6 +31,7 @@ namespace UnitySlotTower.Editor.Setup
         [MenuItem("Tools/UnitySlotTower/Setup/Restyle Battle HUD (T383)")]
         private static void Restyle()
         {
+            if (BattleHudLayoutSetup.BlockOld("Restyle Battle HUD (T383)")) return;
             var status = Object.FindAnyObjectByType<OperationBarStatus>(FindObjectsInactive.Include);
             var bar = GameObject.Find("Operation Bar")?.GetComponent<RectTransform>();
             if (status == null || bar == null)

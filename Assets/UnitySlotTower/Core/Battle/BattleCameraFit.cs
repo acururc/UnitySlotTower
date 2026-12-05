@@ -9,17 +9,22 @@ namespace UnitySlotTower.Core.Battle
     /// </summary>
     public static class BattleCameraFit
     {
-        public const double DefaultPitchDegrees = 55;
+        /// <summary>俯角。spec 021 D-07 で 55° から真上寄りに（マップを縦に大きく、奥の列を広く見せる）。</summary>
+        public const double DefaultPitchDegrees = 70;
 
-        /// <summary>戦闘カメラの縦横比。上半分（1440×960）から上端の帯（TopBandRatio）を除いた 1440:864（T383）。</summary>
+        /// <summary>戦闘カメラの縦横比。筐体の上端から上の全部（1440:1200、spec 021 FR-007）。</summary>
         public const double DefaultAspect = PortraitLayout.ReferenceWidth /
-            (PortraitLayout.ReferenceHeight * PortraitLayout.BattleHeightRatio * (1 - PortraitLayout.TopBandRatio));
+            (PortraitLayout.ReferenceHeight * (1 - (double)PortraitLayout.SlotAreaTop));
 
         /// <summary>
-        /// 縦の画角。横の画角を 6:4 のとき（縦 45°・1440:1152）と同じにする値:
-        /// 2·atan(tan(22.5°) × 1.25 ÷ 1.5 × (1440/960) ÷ DefaultAspect).
+        /// 縦の画角。横の画角を 6:4 のとき（縦 45°・1440:1152）と同じにする値: 2·atan(tan(22.5°) × 1440/1152 ÷ DefaultAspect)。
         /// </summary>
-        public const double DefaultVerticalFovDegrees = 34.5158770189817;
+        public const double DefaultVerticalFovDegrees = 46.67773502987796;
+
+        /// <summary>上下に HUD が重なる割合（spec 021）。マップの上下はこの内側に収める。</summary>
+        public const double DefaultTopInset = PortraitLayout.HudTopInset;
+
+        public const double DefaultBottomInset = PortraitLayout.HudBottomInset;
 
         /// <summary>マップの外側に足す余白（マス）。D-87（T368）で 0。</summary>
         public const double DefaultMargin = 0;
@@ -60,8 +65,11 @@ namespace UnitySlotTower.Core.Battle
             public double PositionY => Distance * Math.Sin(Pitch);
             public double PositionZ => TargetZ - Distance * Math.Cos(Pitch);
 
-            /// <summary>点が視野（左右・上下とも画角の内側、カメラの前）に入るか。境界上は入るとみなす。</summary>
-            public bool IsVisible(double x, double y, double z)
+            /// <summary>
+            /// 点が視野（左右・上下とも画角の内側、カメラの前）に入るか。境界上は入るとみなす。
+            /// <paramref name="topInset"/>・<paramref name="bottomInset"/> は画面の上下で除く割合（HUD が重なる所）。
+            /// </summary>
+            public bool IsVisible(double x, double y, double z, double topInset = 0, double bottomInset = 0)
             {
                 const double epsilon = 1e-9;
                 var sin = Math.Sin(Pitch);
@@ -76,17 +84,20 @@ namespace UnitySlotTower.Core.Battle
 
                 var up = dy * cos + dz * sin;
                 var tanV = Math.Tan(VerticalFovDegrees * Math.PI / 360);
-                return Math.Abs(up) <= depth * tanV + epsilon && Math.Abs(x) <= depth * tanV * Aspect + epsilon;
+                var limit = depth * tanV * (1 - 2 * (up > 0 ? topInset : bottomInset));
+                return Math.Abs(up) <= limit + epsilon &&Math.Abs(x) <= depth * tanV * Aspect + epsilon;
             }
         }
 
         /// <summary>
         /// 列数×行数のマップの四隅（外側に <paramref name="margin"/> の余白）が視野に入る最小の距離を、注視点をマップの中心にして求める。
         /// 上下は地面と <paramref name="height"/>、左右は地面と <paramref name="sideHeight"/> の高さで収める。
+        /// 上下は画面の上 <paramref name="topInset"/>・下 <paramref name="bottomInset"/> の割合（HUD が重なる所）を除いた内側に収める。
         /// </summary>
         public static Pose Fit(int columns, int rows, double pitchDegrees = DefaultPitchDegrees,
             double verticalFovDegrees = DefaultVerticalFovDegrees, double aspect = DefaultAspect,
-            double margin = DefaultMargin, double height = DefaultHeight, double sideHeight = DefaultSideHeight)
+            double margin = DefaultMargin, double height = DefaultHeight, double sideHeight = DefaultSideHeight,
+            double topInset = DefaultTopInset, double bottomInset = DefaultBottomInset)
         {
             if (columns <= 0 || rows <= 0)
             {
@@ -108,7 +119,8 @@ namespace UnitySlotTower.Core.Battle
                 foreach (var y in new[] { 0.0, height })
                 {
                     var up = y * cos + z * sin;
-                    distance = Math.Max(distance, Math.Abs(up) / tanV - (-y * sin + z * cos));
+                    var limit = tanV * (1 - 2 * (up > 0 ? topInset : bottomInset));
+                    distance = Math.Max(distance, Math.Abs(up) / limit - (-y * sin + z * cos));
                 }
 
                 foreach (var y in new[] { 0.0, sideHeight })

@@ -88,6 +88,7 @@ namespace UnitySlotTower.Editor.Setup
         [MenuItem("Tools/UnitySlotTower/Setup/Add Text Mode Labels (T352)")]
         private static void AddLabels()
         {
+            if (BattleHudLayoutSetup.BlockOld("Add Text Mode Labels (T352)")) return;
             _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
             _table = AssetDatabase.LoadAssetAtPath<TextAsset>(TablePath);
             if (_font == null || _table == null)

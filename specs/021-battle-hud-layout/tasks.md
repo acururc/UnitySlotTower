@@ -1,0 +1,9 @@
+# 021 タスク
+
+- [x] T001 (FR-007) `PortraitLayout.BattleView` を y 0.375〜1.0 に、`BattleCameraFit` を俯角70°・縦横比1.2・上下の除外（`HudTopInset` 0.09・`HudBottomInset` 0.06）つきに。EditMode テストを更新 — 検証: EditMode 686/686（`Middle_Row_Is_Not_Narrower_Than_Before` で中央の列のマス幅が前以上、全マップの角が除外の内側）
+- [x] T002 (FR-002・FR-009) `SlotSkillTray`（濃さと横の位置だけ動かす。大きさは揃いの演出の弾みと取り合うので触らない）と `OperationBarStatus` の変更 — 検証: PlayMode `Skill_Tray_Shows_Only_Active_Skills` 成功
+- [x] T003 (FR-004〜FR-006) `CardDrawer` — 検証: PlayMode `Card_Drawer_Opens_Near_The_Bottom_And_Closes_While_Placing` 成功。既存の札をマウスで押すテストは、つまみへマウスを動かして開いてから押す（`UnitPlacementInputTests.OpenCards`）
+- [x] T004 (FR-001〜FR-004・FR-010) Setup `Tools/UnitySlotTower/Setup/Battle HUD Layout (spec 021)` を作って実行、古い Setup（Restyle Battle HUD・Operation Bar Rebuild・Slot Effect Band・Apply Half Layout・Add Text Mode Labels）は止まる、シーン保存 — 検証: 画像 `Artifacts/Automation/Editor/s021/`（`s021-a.png` 閉じた札、`s021-b-open-card-1.png` 開いた札、`s021-k-tray.png` 4つのスキル、`s021-l-text.png` 文字あり、`s021-map-battle_a/elite_a/boss_a.png`）、Console エラー0
+- [x] T005 (FR-008) コインの倍率の札（中央→左上、前後の倍率は Core の待ちから毎フレーム確かめる）、金貨5枚、`coin_delay_seconds` 2.0 — 検証: PlayMode `Aligning_Plays_The_Effect_Toward_Its_Target_While_The_Battle_Waits` に札の文字・飛ぶ・消えるを追加して成功、EditMode `Rate_Card_Shows_The_Last_Pending_Step`、画像 `s021-f-card.png`・`s021-g-card-fly.png`
+- [x] T006 (AC-005) 全件 — 検証: EditMode 686/686、PlayMode 成功86・スキップ1（撮影用）・失敗0、ハーネス 8/8
+- [ ] T007 (AC-003・AC-004) ユーザーが Play で札の開閉とコインの演出を確認

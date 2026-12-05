@@ -103,6 +103,7 @@ namespace UnitySlotTower.Editor.Setup
         [MenuItem(MenuRoot + "Apply Half Layout (T368)")]
         private static void ApplyHalfLayout()
         {
+            if (BattleHudLayoutSetup.BlockOld("Apply Half Layout (T368)")) return;
             var bar = GameObject.Find("Operation Bar")?.GetComponent<RectTransform>();
             var slot = GameObject.Find("Slot Area")?.GetComponent<RectTransform>();
             var camera = GameObject.Find("Battle Camera")?.GetComponent<Camera>();

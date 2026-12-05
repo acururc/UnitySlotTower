@@ -86,7 +86,7 @@ namespace UnitySlotTower.Editor.Setup
             }
 
             var help = portrait.GetComponentInChildren<HelpScreen>(true);
-            var bar = portrait.transform.Find("Operation Bar");
+            var bar = BattleHudLayoutSetup.FindDeep(portrait.transform, "Operation Bar");
             if (help == null || bar == null)
             {
                 Debug.LogError("[SlotTower Setup] 早見表または操作バーがありません。");

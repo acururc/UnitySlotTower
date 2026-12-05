@@ -135,6 +135,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var target = FirstPlaceableCell();
             var cellScreen = CellScreen(target);
 
+            yield return OpenCards();
             yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, firstIcon.position), false);
             yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, firstIcon.position), true);
             yield return MouseAt(cellScreen, true);
@@ -396,7 +397,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var upgrade = GameObject.Find("Upgrade Icon 3").transform;
 
             Assert.That(
-                (Text(icon, "Cost"), Text(status, "Life"), Text(status, "Coins"), Text(upgrade, "Cost")),
+                (Text(icon, "Cost"), Text(status, "Life"), Text(Object.FindAnyObjectByType<CardDrawer>().transform, "Tab/Coins"), Text(upgrade, "Cost")),
                 Is.EqualTo(("¥" + _battle.Units.Get("archer").Cost, _battle.Field.Life.ToString(),
                     "¥" + _battle.Wallet.Coins, "¥" + _battle.Upgrades.NextCost("archer"))));
         }
@@ -509,8 +510,33 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         private static string Text(Transform parent, string child) =>
             parent.Find(child).GetComponent<TMPro.TMP_Text>().text;
 
+        // spec 021: 札は開閉式。札の中を押す前に、つまみへマウスを動かして開く。
+        private IEnumerator OpenCards()
+        {
+            var drawer = Object.FindAnyObjectByType<CardDrawer>();
+            if (drawer == null || drawer.IsOpen)
+            {
+                yield break;
+            }
+
+            var tab = drawer.transform.Find("Tab");
+            yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, tab.position), false);
+            var until = Time.realtimeSinceStartup + 2f;
+            while (!drawer.IsOpen && Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            Assert.That(drawer.IsOpen, Is.True, "つまみにマウスを置いても札が開かない");
+        }
+
         private IEnumerator Click(Transform target)
         {
+            if (target.GetComponentInParent<CardDrawer>() != null)
+            {
+                yield return OpenCards();
+            }
+
             var screen = RectTransformUtility.WorldToScreenPoint(null, target.position);
             yield return MouseAt(screen, false);
             yield return MouseAt(screen, true);

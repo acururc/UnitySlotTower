@@ -1,0 +1,47 @@
+# 021 計画
+
+## 方針
+- 部品は作り直さず、今の部品（`OperationBarStatus` の参照先、札の `UnitBarIcon`/`UnitUpgradeIcon`）を新しい入れ物へ移す。シリアライズ参照はそのまま残る。移動と新しい配置は新しい Setup `Tools/UnitySlotTower/Setup/Battle HUD Layout (spec 021)`（`Editor/Setup/BattleHudLayoutSetup.cs`）が1回で行い、文字なし・文字ありの両方の `TextModeLayout` の値を置き直す。
+- 古い Setup（`BattleHudRestyleSetup`・`OperationBarSetup`・`SlotEffectBandSetup`・`TextModeLayoutSetup` の帯の部分）は、新しい配置があれば帯・操作バーに触らず警告して戻る（再実行で配置が壊れないように）。
+
+## 画面の配置（基準 1440×1920、Portrait Root は中身 0.88 倍）
+- 戦闘の領域: Portrait Root の y 0.375〜1.0（今の操作バー＋戦闘＋上の帯）。`PortraitLayout.BattleView` をこの範囲にし、`TopBandRatio` は「HUD が重なる上端の割合」として残す（カメラの領域からは除かない）。
+- FR-001 上中央 `HUD Top/Status Center`: Life Icon・Life・Enemy Icon・Remaining。半透明の下地つき。
+- FR-002 左上 `HUD Top/Skill Tray`: Attack Rate・Money Rate・Stop Effect・Poison Effect。新しい `Runtime/Battle/SlotSkillTray.cs` が発動中のものだけを左詰めに並べる（出入りは 0.15 秒の拡大縮小と濃さ）。発動していない部品は濃さ0で「次に入る場所」に置く（揃いの演出がそこへ飛べるように、FR-009）。`OperationBarStatus` の薄い表示（`inactiveRateAlpha`）と一時停止中に隠す処理は、トレイの表示に置き換える。トレイの部品の位置はコードが動かすので `TextModeLayout` の Rect は外す。
+- FR-003 右上 `HUD Top/Buttons`: Speed・Pause・Open・Home（一時停止中の ?・ホーム）。
+- FR-004・FR-005 札 `Card Drawer`（RectMask2D、y 0.375〜0.5＋つまみ分）: 中に `Operation Bar`（今の札、位置は今のまま）と、その上の端に `Tab`（▲と所持金 Coin Icon・Coins）。新しい `Runtime/Battle/CardDrawer.cs` が `Operation Bar`＋`Tab` を縦に動かす。閉じると札は枠の下（台の上）へ隠れて、つまみだけが戦闘の領域の下端に残る。
+  - 開く条件: ポインターがつまみ・札の列・その上 `hoverMargin`（仮 40 px）の範囲にある。閉じる条件: 範囲の外に `closeDelay`（仮 0.25 秒）いる。配置中（`DeployPhase` が置き場所・向きの選択中）でポインターが札の列の外なら、すぐ閉じる（FR-006）。動きは `slideSeconds`（仮 0.18 秒）、`Time.unscaledDeltaTime`（一時停止中も動く）。キー操作（1〜4 の札選択）は閉じたままでも働く。
+  - テスト用に `IsOpen`・`OpenAmount`・`SetPointerForTest` を持つ。
+- FR-007 カメラ: 俯角 `DefaultPitchDegrees` 55→70。縦横比は 1440:(1920×0.625)=1.2、横の画角は今と同じ（縦の画角を計算し直す）。`Fit` に上下の除外（上の HUD 約 0.09、下のつまみ約 0.06、領域の高さに対する割合）を足し、マップの上下はその内側に収める。マップは横幅で決まるので、マスの横幅は今と同じ（計算で 10×5: 122 px、12×6: 102 px）。`GameSceneSetup` のカメラの画角の初期値も同じ定数を使う。
+- `UnitDetailPanel`（選んだ味方の詳細、今は操作バーのすぐ上）はそのまま。開いた札とは重ならない。
+
+## コインの演出（FR-008）
+- `CoinFountainEffect`: 噴水の金貨を 36→5 枚にし、吸い込み先を倍率の札にする。新しく「倍率の札」（下地＋¥の絵＋「×1.1 → ×1.2」＋上向きの三角、実行時に組み立て、字は `status` の数字と同じフォント）を足す:
+  1. 揃った直後に画面中央へ拡大して出る（0.2 秒）。
+  2. 待ち時間（`coin_delay_seconds`）の 0.55 まで中央で止まり、金貨が札に吸い込まれる。
+  3. 残りで左上の `MoneyRateRect` へ縮みながら飛ぶ。着く瞬間＝倍率が上がる瞬間（Core の `CoinGained`、今のまま）。着いたら消えて、`OnGained` の弾み・光の輪は今のまま。
+- 待ち時間が今の約1.5秒では短いので、`slot_rules.csv` の `coin_delay_seconds` を 1.5→2.0 に（仮、ユーザーのプレイで調整）。
+- 札の部品は `Clear`（ステージ開始）と `OnDisable` で消す。テスト用に `IsRateCardShown`。
+
+## ほかの演出の行き先（FR-009）
+- `SlotAlignEffect` は `status.AttackRateRect` などを使っているので、部品の移動でそのまま左上へ向く。発動していない部品はトレイの「次に入る場所」にあるので、そこへ飛ぶ。
+- 倒した敵のお札は `MoneyRect`（つまみの所持金）へ飛ぶ（今のコードのまま）。
+
+## 影響するファイル
+- Core: `Core/Layout/PortraitLayout.cs`、`Core/Battle/BattleCameraFit.cs`、`Data/slot_rules.csv`
+- Runtime: 新 `SlotSkillTray.cs`・`CardDrawer.cs`、`OperationBarStatus.cs`、`CoinFountainEffect.cs`、`BattleFieldView.cs`（Fit の呼び方）
+- Editor: 新 `BattleHudLayoutSetup.cs`、古い Setup の防御、`GameSceneSetup.cs`
+- シーン: `Scenes/Game.unity`（Setup で変更、保存）
+- テスト: `Tests/EditMode/Layout/PortraitLayoutTests.cs`・`Battle/BattleCameraFitTests.cs` の更新、PlayMode に `SlotSkillTrayTests`・`CardDrawerTests`、コインの演出のテストの更新、`HelpTests`（`Top Band` の名前の確認）の更新
+
+## リスク
+- 文字ありモードの配置（帯の名前が数字の上にある作り）が新しい場所で画面外に出る → 文字ありでは名前を数字の下に置き、画像で確認する。
+- 早見表（spec 016）が戦闘画面の部品を写している所があれば、見た目がずれる（範囲外、見つけたら報告）。
+- カメラの領域が操作バーの位置まで広がるので、`UnitPlacementInput.IsFieldPress` が札の上の押下を戦場と取り違えないか（UI のレイキャストで除外している、テストで確認）。
+- 俯角 70°で背の高いモデル（本拠地の塔・高台）が奥のマスを隠す量が変わる → 画像で確認。
+
+## 検証
+- EditMode: レイアウト・カメラの式（全マップで角が除外の内側、マスの横幅が今以上）。
+- PlayMode: トレイの出入り、札の開閉と配置中の閉じ、コインの札の流れと倍率の時刻・後始末、既存全件。
+- Editor 画像: first・battle_a・elite_a・boss_a、文字あり、札を開いた所、コインの札の途中。
+- ハーネス。

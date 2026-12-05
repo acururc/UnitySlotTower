@@ -31,6 +31,9 @@ namespace UnitySlotTower.Battle
         [SerializeField] private CanvasGroup moneyRateGroup;
         [SerializeField] private TMP_Text moneyRateText;
         [SerializeField, Range(0f, 1f)] private float inactiveRateAlpha = 0.3f;
+
+        [Tooltip("左上の発動中のスキルの欄（spec 021 FR-002）。あれば倍率・停止・毒の出し入れを任せる（薄い表示は使わない）。")]
+        [SerializeField] private SlotSkillTray skillTray;
         [Tooltip("残りの敵の数（FR-009）。")]
         [SerializeField] private TMP_Text remainingText;
         [Tooltip("倍速のボタン（FR-011）と倍率の数字（×2）。")]
@@ -95,10 +98,10 @@ namespace UnitySlotTower.Battle
         public float AttackRingFill => RingFill(attackRateRing);
 
         /// <summary>停止のアイコンが発動中の濃さか。</summary>
-        public bool IsStopEffectShown => stopEffectGroup.alpha >= 1f;
+        public bool IsStopEffectShown => skillTray != null ? skillTray.IsActive(SlotSkillTray.Stop) : stopEffectGroup.alpha >= 1f;
 
         /// <summary>毒のアイコンが発動中の濃さか。</summary>
-        public bool IsPoisonEffectShown => poisonEffectGroup.alpha >= 1f;
+        public bool IsPoisonEffectShown => skillTray != null ? skillTray.IsActive(SlotSkillTray.Poison) : poisonEffectGroup.alpha >= 1f;
 
         private void Awake()
         {
@@ -141,11 +144,11 @@ namespace UnitySlotTower.Battle
             SetNumber(remainingText, run.RemainingEnemies, ref _shownRemaining);
             SetNumber(speedText, battle.BattleSpeed, ref _shownSpeed, "×{0}");
             var boosts = run.Field.Effects;
-            SetRate(attackRateGroup, attackRateText, boosts?.AttackRate ?? 1d, ref _shownAttackRate);
-            SetRate(moneyRateGroup, moneyRateText, boosts?.MoneyRate ?? 1d, ref _shownMoneyRate);
-            SetTimer(stopEffectGroup, stopEffectRing, boosts?.StopStepsLeft ?? 0, boosts?.StopSteps ?? 0);
-            SetTimer(poisonEffectGroup, poisonEffectRing, boosts?.PoisonStepsLeft ?? 0, boosts?.PoisonSteps ?? 0);
-            SetTimer(null, attackRateRing, boosts?.AttackStepsLeft ?? 0, boosts?.AttackSteps ?? 0);
+            SetRate(SlotSkillTray.Attack, attackRateGroup, attackRateText, boosts?.AttackRate ?? 1d, ref _shownAttackRate);
+            SetRate(SlotSkillTray.Money, moneyRateGroup, moneyRateText, boosts?.MoneyRate ?? 1d, ref _shownMoneyRate);
+            SetTimer(SlotSkillTray.Stop, stopEffectGroup, stopEffectRing, boosts?.StopStepsLeft ?? 0, boosts?.StopSteps ?? 0);
+            SetTimer(SlotSkillTray.Poison, poisonEffectGroup, poisonEffectRing, boosts?.PoisonStepsLeft ?? 0, boosts?.PoisonSteps ?? 0);
+            SetTimer(-1, null, attackRateRing, boosts?.AttackStepsLeft ?? 0, boosts?.AttackSteps ?? 0);
 
             if (battle.IsPaused != _shownPaused)
             {
@@ -183,7 +186,7 @@ namespace UnitySlotTower.Battle
         }
 
         // 倍率を小数1桁で出す（×1.2）。表示が変わるときだけ書き換える。
-        private void SetRate(CanvasGroup group, TMP_Text text, double rate, ref int shownTenths)
+        private void SetRate(int trayIndex, CanvasGroup group, TMP_Text text, double rate, ref int shownTenths)
         {
             var tenths = (int)System.Math.Round(rate * 10, System.MidpointRounding.AwayFromZero);
             if (tenths == shownTenths)
@@ -192,15 +195,27 @@ namespace UnitySlotTower.Battle
             }
 
             shownTenths = tenths;
-            group.alpha = tenths > 10 ? 1f : inactiveRateAlpha;
+            if (skillTray != null)
+            {
+                skillTray.SetActive(trayIndex, tenths > 10);
+            }
+            else
+            {
+                group.alpha = tenths > 10 ? 1f : inactiveRateAlpha;
+            }
+
             text.SetText("×{0:1}", tenths / 10f);
         }
 
         // 時間のある効果（FR-113）: 発動中はアイコンを濃くし、円のゲージを残り時間の割合だけ出す。ないときは薄くして円を隠す。
-        private void SetTimer(CanvasGroup group, Image ring, int stepsLeft, int steps)
+        private void SetTimer(int trayIndex, CanvasGroup group, Image ring, int stepsLeft, int steps)
         {
             var active = stepsLeft > 0 && steps > 0;
-            if (group != null)
+            if (group != null && skillTray != null)
+            {
+                skillTray.SetActive(trayIndex, active);
+            }
+            else if (group != null)
             {
                 // 一時停止中は同じ場所にタイトルへ戻るボタン（QuitToTitle）が出るので隠す。
                 var alpha = battle.IsPaused ? 0f : active ? 1f : inactiveRateAlpha;

@@ -48,7 +48,19 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Sprite glowSprite;
 
         [Header("噴き出し")]
-        [SerializeField, Min(0)] private int fountainCoins = 36;
+        [SerializeField, Min(0)] private int fountainCoins = 5;
+
+        [Header("倍率の札（spec 021 FR-008）")]
+        [Tooltip("札が出きるまでの秒数。")]
+        [SerializeField, Min(0.01f)] private float cardPopSeconds = 0.2f;
+        [Tooltip("札が中央にとどまる割合（待ち時間に対する割合）。金貨はこの間に札へ吸い込まれる。残りで左上へ飛ぶ。")]
+        [SerializeField, Range(0.2f, 0.9f)] private float cardHoldRatio = 0.6f;
+        [Tooltip("札の大きさ（戦闘モニターの幅・高さに対する割合）。")]
+        [SerializeField] private Vector2 cardSize = new Vector2(0.62f, 0.13f);
+        [Tooltip("札の中心の高さ（戦闘モニターの中心からの割合）。")]
+        [SerializeField] private float cardRaise = 0.06f;
+        [SerializeField] private Color cardBackColor = new Color(0.16f, 0.12f, 0.04f, 0.94f);
+        [SerializeField] private Color cardColor = new Color(1f, 0.84f, 0.3f, 1f);
         [Tooltip("金貨を出し終えるまでの時間（秒）。噴水のように少しずつ出す。")]
         [SerializeField, Min(0f)] private float gushSeconds = 0.3f;
         [Tooltip("金貨の大きさ（中段のマスの高さに対する割合）。")]
@@ -144,6 +156,18 @@ namespace UnitySlotTower.Battle
             public float Scale;
         }
 
+        // --- 倍率の札（spec 021 FR-008）: 揃うと中央に「¥×前 ▶ ×後 ▲」の札が出て、金貨を吸い込んでから左上の倍率の表示へ飛ぶ。
+        private RectTransform _card;
+        private TMPro.TMP_Text _cardBefore;
+        private TMPro.TMP_Text _cardAfter;
+        private bool _cardActive;
+        private float _cardShownBefore;
+        private float _cardShownAfter;
+        private float _cardAge;
+        private float _cardSeconds;
+        private Vector2 _cardCenter;
+        private Vector2 _cardSize;
+
         private readonly Coin[] _coins = new Coin[MaxCoins];
         private readonly Puff[] _puffs = new Puff[MaxPuffs];
         private readonly Punch[] _punches = new Punch[3];
@@ -227,6 +251,7 @@ namespace UnitySlotTower.Battle
                 EndPunch(i);
             }
 
+            HideCard();
             status.MoneyHeldBack = 0;
             cabinet.CreditHeldBack = 0;
         }
@@ -250,6 +275,7 @@ namespace UnitySlotTower.Battle
             }
 
             SetSparkles(0);
+            HideCard();
             status.MoneyHeldBack = 0;
             cabinet.CreditHeldBack = 0;
         }
@@ -271,11 +297,14 @@ namespace UnitySlotTower.Battle
 
             var reel = LocalRect(cabinet.ReelCenterCell(1));
             var monitor = BattleRect();
+            ShowCard(monitor, delay);
             var size = reel.height * coinSize;
             var count = Mathf.Max(1, fountainCoins);
-            var homeStart = delay * absorbStart;
-            var flight = delay * absorbFlight;
-            var lastStart = Mathf.Max(homeStart, delay - flight);
+            // 金貨は札が中央にいる間に吸い込まれきる（最後の1枚が札の飛び立つ瞬間に着く）。
+            var hold = delay * cardHoldRatio;
+            var homeStart = hold * absorbStart;
+            var flight = hold * absorbFlight;
+            var lastStart = Mathf.Max(homeStart, hold - flight);
             for (var i = 0; i < count; i++)
             {
                 var u = count > 1 ? i / (float)(count - 1) : 0f;
@@ -302,6 +331,7 @@ namespace UnitySlotTower.Battle
         private void OnGained()
         {
             GainCount++;
+            HideCard();
             var rect = LocalRect(status.MoneyRateRect);
             AddPuff(rect.center, Vector2.one * rect.height * gainRingSize.x, Vector2.one * rect.height * gainRingSize.y, gainRingSeconds, flashColor);
             StartPunch(PunchRate, status.MoneyRateTextRect, punchSeconds, punchScale);
@@ -369,9 +399,14 @@ namespace UnitySlotTower.Battle
         {
             // 勝利の帯の間は時間が止まる（timeScale 0）が、最後の敵のお札・コインは表示まで飛ばしきる（実時間で進める）。
             var dt = battle.IsShowingVictory ? Time.unscaledDeltaTime : Time.deltaTime;
+            if (_cardActive)
+            {
+                UpdateCard(dt);
+            }
+
             if (_activeCoins > 0)
             {
-                _targets[KindFountain] = LocalRect(status.MoneyRateRect).center;
+                _targets[KindFountain] = _cardActive ? _cardCenter : LocalRect(status.MoneyRateRect).center;
                 _targets[KindBill] = LocalRect(status.MoneyRect).center;
                 _targets[KindDropCoin] = LocalRect(cabinet.CreditRect).center;
             }
@@ -723,6 +758,155 @@ namespace UnitySlotTower.Battle
             puff.Active = false;
             puff.Image.gameObject.SetActive(false);
             _activePuffs--;
+        }
+
+        /// <summary>倍率の札が出ているか（テスト用）。</summary>
+        public bool IsRateCardShown => _cardActive;
+
+        /// <summary>倍率の札の文字（前・後、テスト用）。</summary>
+        public string RateCardText => _card == null ? string.Empty : _cardBefore.text + " " + _cardAfter.text;
+
+        /// <summary>倍率の札の中心（この層のローカル座標、テスト用）。</summary>
+        public Vector2 RateCardCenter => _card == null ? Vector2.zero : _card.anchoredPosition;
+
+        // 札を中央に出す。前後の倍率は Core の待ちの値から（spec 021 FR-008）。
+        private void ShowCard(Rect monitor, float seconds)
+        {
+            BuildCard();
+            _cardSize = new Vector2(monitor.width * cardSize.x, monitor.height * cardSize.y);
+            _cardCenter = monitor.center + new Vector2(0f, monitor.height * cardRaise);
+            _card.sizeDelta = _cardSize;
+            _card.anchoredPosition = _cardCenter;
+            _card.localScale = Vector3.zero;
+            _cardShownBefore = _cardShownAfter = -1f;
+            SetCardText();
+            _cardAge = 0f;
+            _cardSeconds = seconds;
+            _cardActive = true;
+            _card.gameObject.SetActive(true);
+            _card.SetAsLastSibling();
+        }
+
+        // 前後の倍率の文字。揃った通知（Aligned）は戦闘がコインを待ちに入れる前に来るので、中央にいる間は毎フレーム確かめて、変わったときだけ書き直す。
+        // 左上の欄（OperationBarStatus）と同じく小数1桁に四捨五入して出す。
+        private void SetCardText()
+        {
+            var effects = battle.Field?.Effects;
+            if (effects == null)
+            {
+                return;
+            }
+
+            var before = Tenths(effects.MoneyRateBeforeLastPending);
+            var after = Tenths(effects.MoneyRateAfterPending);
+            if (!Mathf.Approximately(before, _cardShownBefore))
+            {
+                _cardShownBefore = before;
+                _cardBefore.SetText("¥×{0:1}", before);
+            }
+
+            if (!Mathf.Approximately(after, _cardShownAfter))
+            {
+                _cardShownAfter = after;
+                _cardAfter.SetText("×{0:1}", after);
+            }
+        }
+
+        private static float Tenths(double rate) =>
+            (float)(System.Math.Round(rate * 10, System.MidpointRounding.AwayFromZero) / 10);
+
+        private void HideCard()
+        {
+            _cardActive = false;
+            if (_card != null)
+            {
+                _card.gameObject.SetActive(false);
+            }
+        }
+
+        // 出る（弾んで大きくなる）→ 中央にとどまる → 左上の倍率の表示へ縮みながら飛ぶ。着く瞬間に Core が倍率を上げる（OnGained で消す）。
+        private void UpdateCard(float dt)
+        {
+            _cardAge += dt;
+            var hold = _cardSeconds * cardHoldRatio;
+            if (_cardAge < hold)
+            {
+                SetCardText();
+                var p = Mathf.Clamp01(_cardAge / cardPopSeconds);
+                var pop = p < 1f ? Mathf.Sin(p * Mathf.PI * 0.5f) + 0.2f * Mathf.Sin(p * Mathf.PI) : 1f;
+                _card.localScale = Vector3.one * pop;
+                _card.anchoredPosition = _cardCenter;
+                return;
+            }
+
+            var target = LocalRect(status.MoneyRateRect);
+            var f = Mathf.Clamp01((_cardAge - hold) / Mathf.Max(0.05f, _cardSeconds - hold));
+            if (f >= 1f && _cardAge > _cardSeconds + 0.5f)
+            {
+                // 倍率が上がらなかった（ステージが終わった・上限）ときの後始末。
+                HideCard();
+                return;
+            }
+
+            var e = f * f * (3f - 2f * f);
+            _card.anchoredPosition = Vector2.Lerp(_cardCenter, target.center, e);
+            var end = Mathf.Clamp(target.height / Mathf.Max(1f, _cardSize.y), 0.15f, 1f);
+            _card.localScale = Vector3.one * Mathf.Lerp(1f, end, e);
+        }
+
+        private void BuildCard()
+        {
+            if (_card != null)
+            {
+                return;
+            }
+
+            var back = NewImage("Coin Rate Card", null);
+            back.color = cardBackColor;
+            var outline = back.gameObject.AddComponent<Outline>();
+            outline.effectColor = cardColor;
+            outline.effectDistance = new Vector2(5f, -5f);
+            _card = back.rectTransform;
+            var font = status.MoneyRateTextRect.GetComponent<TMPro.TMP_Text>().font;
+            // 左から: 「¥×1.1」・右向きの三角・「×1.2」・上向きの三角（割合で置く）。
+            _cardBefore = CardText("Before", font, 0.03f, 0.43f);
+            CardArrow("Arrow", TriangleGraphic.Direction.Right, 0.45f, 0.52f, 0.3f, 0.7f);
+            _cardAfter = CardText("After", font, 0.54f, 0.86f);
+            CardArrow("Up", TriangleGraphic.Direction.Up, 0.87f, 0.97f, 0.2f, 0.8f);
+        }
+
+        private TMPro.TMP_Text CardText(string name, TMPro.TMP_FontAsset font, float left, float right)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.gameObject.layer = gameObject.layer;
+            rect.SetParent(_card, false);
+            rect.anchorMin = new Vector2(left, 0.06f);
+            rect.anchorMax = new Vector2(right, 0.94f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var text = rect.gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+            text.font = font;
+            text.color = cardColor;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 20f;
+            text.fontSizeMax = 120f;
+            text.fontStyle = TMPro.FontStyles.Bold;
+            text.alignment = TMPro.TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private void CardArrow(string name, TriangleGraphic.Direction direction, float left, float right, float bottom, float top)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.gameObject.layer = gameObject.layer;
+            rect.SetParent(_card, false);
+            rect.anchorMin = new Vector2(left, bottom);
+            rect.anchorMax = new Vector2(right, top);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var arrow = rect.gameObject.AddComponent<TriangleGraphic>();
+            arrow.Pointing = direction;
+            arrow.color = cardColor;
+            arrow.raycastTarget = false;
         }
 
         private Image NewImage(string name, Sprite sprite)

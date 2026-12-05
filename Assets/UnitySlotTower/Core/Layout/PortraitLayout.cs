@@ -31,8 +31,20 @@ namespace UnitySlotTower.Core.Layout
         /// <summary>戦闘の高さの割合（上から。基準解像度で 960 px）。</summary>
         public const double BattleHeightRatio = 0.50;
 
-        /// <summary>戦闘の領域の上端の帯（ライフ・所持金などの UI）の割合（T383、基準解像度で 96 px）。戦闘カメラはこの下だけを映す。</summary>
+        /// <summary>
+        /// 戦闘の領域の上端の帯（T383、基準解像度で 96 px）の割合。spec 021 からカメラの領域は帯を除かない（HUD は戦闘の上に重なる）。
+        /// 古い Setup（帯の配置）だけが使う。
+        /// </summary>
         public const double TopBandRatio = 0.10;
+
+        /// <summary>
+        /// 戦闘カメラの領域（spec 021 FR-007）の上で HUD（上中央の HP・左上のスキル・右上のボタン）が重なる割合（領域の高さに対する割合）。
+        /// マップの上下はこの内側に収める。
+        /// </summary>
+        public const double HudTopInset = 0.09;
+
+        /// <summary>戦闘カメラの領域の下で、閉じた札のつまみ（spec 021 FR-005）が重なる割合。</summary>
+        public const double HudBottomInset = 0.06;
 
         /// <summary>スロット筐体の上端（下からの割合。基準解像度で 720 px）。ここから戦闘の下端までが操作バー（240 px）。</summary>
         public const float SlotAreaTop = 0.375f;
@@ -86,11 +98,15 @@ namespace UnitySlotTower.Core.Layout
         public static bool MatchHeight(int screenWidth, int screenHeight) =>
             (double)screenWidth / Math.Max(1, screenHeight) >= Aspect;
 
-        /// <summary>戦闘カメラの領域（戦闘の領域から上端の帯を除く。下端は同じ）。</summary>
+        /// <summary>
+        /// 戦闘カメラの領域（spec 021 FR-007）: 中身のうち、スロット筐体の上端（<see cref="SlotAreaTop"/>）から上の全部。
+        /// HUD と開閉式の札の列は、この上に重なる。
+        /// </summary>
         public static NormalizedRect BattleView(int screenWidth, int screenHeight)
         {
-            var battle = Battle(screenWidth, screenHeight);
-            return new NormalizedRect(battle.X, battle.Y, battle.Width, battle.Height * (1 - TopBandRatio));
+            var box = Content(screenWidth, screenHeight);
+            var bottom = box.Height * SlotAreaTop;
+            return new NormalizedRect(box.X, box.Y + bottom, box.Width, box.Height - bottom);
         }
     }
 }

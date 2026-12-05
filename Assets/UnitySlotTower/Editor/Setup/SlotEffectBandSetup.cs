@@ -27,6 +27,7 @@ namespace UnitySlotTower.Editor.Setup
         [MenuItem("Tools/UnitySlotTower/Setup/Build Slot Effect Band (T611)")]
         private static void Build()
         {
+            if (BattleHudLayoutSetup.BlockOld("Slot Effect Band")) return;
             var status = Object.FindAnyObjectByType<OperationBarStatus>(FindObjectsInactive.Include);
             var band = status != null ? status.transform.parent as RectTransform : null;
             var attackIcon = band != null ? band.Find("Rates/Attack Rate/Icon") as RectTransform : null;

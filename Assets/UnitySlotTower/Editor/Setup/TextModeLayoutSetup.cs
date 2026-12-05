@@ -146,10 +146,17 @@ namespace UnitySlotTower.Editor.Setup
         /// </summary>
         private static void BuildBattleHud(RectTransform root)
         {
-            var bar = Child(root, "Operation Bar");
+            // spec 021: 札の列は Card Drawer の中に移った。上の帯の文字あり版は BattleHudLayoutSetup が置く。
+            var bar = (RectTransform)BattleHudLayoutSetup.FindDeep(root, "Operation Bar");
             for (var i = 0; i < 4; i++)
             {
                 BuildUnitCard(bar, i, BarDesignHeight);
+            }
+
+            if (root.Find(BattleHudLayoutSetup.DrawerName) != null)
+            {
+                Debug.Log("[SlotTower Setup] 上の帯の文字あり版は spec 021 の配置（Battle HUD Layout）のまま。");
+                return;
             }
 
             // 上端の帯は文字あり版だけ高くする（名前と数字が詰まるため、T614）。戦闘カメラの範囲は変えず、帯が戦闘の上の余白に重なる。

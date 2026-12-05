@@ -611,6 +611,22 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
+        [Description("spec 021 FR-008: 倍率の札の「前→後」は、待ちの間に2回揃っても最後の1段の前後（1.1→1.2）。待ちがなければ前も後も今の倍率")]
+        public void Rate_Card_Shows_The_Last_Pending_Step()
+        {
+            var field = CreateCoinDelayed("0,quaker,S1,g,0\n");
+            field.Advance(1);
+            var idle = (field.Effects.MoneyRateBeforeLastPending, field.Effects.MoneyRateAfterPending);
+
+            field.ApplySlot(SlotSymbol.Coin);
+            var one = (field.Effects.MoneyRateBeforeLastPending, field.Effects.MoneyRateAfterPending);
+            field.ApplySlot(SlotSymbol.Coin);
+            var two = (field.Effects.MoneyRateBeforeLastPending, field.Effects.MoneyRateAfterPending);
+
+            Assert.That((idle, one, two), Is.EqualTo(((1d, 1d), (1d, 1.1), (1.1, 1.2))));
+        }
+
+        [Test]
         [Description("spec 009 AC-002: 待っている間に倒した敵には前の倍率がかかる")]
         public void Kills_While_Waiting_Use_The_Old_Rate()
         {
@@ -697,12 +713,12 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("spec 009 FR-003: 正本の slot_rules.csv のコインの待ちは1.5秒（90ステップ）")]
-        public void Project_Coin_Delay_Is_One_And_A_Half_Seconds()
+        [Description("spec 009 FR-003・spec 021 FR-008: 正本の slot_rules.csv のコインの待ちは2秒（120ステップ、倍率の札が中央に出てから左上へ飛ぶ分）")]
+        public void Project_Coin_Delay_Is_Two_Seconds()
         {
             var rules = SlotRules.Load(SlotTestRules.ProjectTable(SlotRules.FileName));
 
-            Assert.That(new SlotEffects(rules).CoinDelaySteps, Is.EqualTo(SimulationClock.StepsPerSecond * 3 / 2));
+            Assert.That(new SlotEffects(rules).CoinDelaySteps, Is.EqualTo(SimulationClock.StepsPerSecond * 2));
         }
 
         [Test]

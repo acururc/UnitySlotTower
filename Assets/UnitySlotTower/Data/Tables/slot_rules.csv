@@ -16,7 +16,7 @@ bar_seconds,15
 bar_delay_seconds,1
 coin_step,0.15
 coin_cap,1.5
-coin_delay_seconds,1.5
+coin_delay_seconds,2.0
 boss_damage_rate,0.5
 line_hit_rate,0.7
 line_gap_seconds,1

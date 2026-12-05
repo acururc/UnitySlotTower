@@ -11,22 +11,23 @@ namespace UnitySlotTower.Tests.EditMode.Layout
         [TestCase(1440, 1920)]
         [TestCase(1920, 1080)]
         [TestCase(1080, 2400)]
-        public void BattleView_Reserves_The_Top_Band(int width, int height)
+        [Description("spec 021 FR-007: 戦闘カメラは筐体の上端から中身の上端まで（上の帯と札の列の場所も映す）")]
+        public void BattleView_Spans_From_Slot_Top_To_Content_Top(int width, int height)
         {
-            var battle = PortraitLayout.Battle(width, height);
+            var content = PortraitLayout.Content(width, height);
             var view = PortraitLayout.BattleView(width, height);
-            var band = battle.Height * PortraitLayout.TopBandRatio;
-            Assert.That(new[] { view.X, view.Y, view.Width, view.Y + view.Height, view.Height + band },
-                Is.EqualTo(new[] { battle.X, battle.Y, battle.Width, battle.Y + battle.Height - band, battle.Height }).Within(1e-9));
+            var slotTop = content.Y + content.Height * PortraitLayout.SlotAreaTop;
+            Assert.That(new[] { view.X, view.Y, view.Width, view.Y + view.Height },
+                Is.EqualTo(new[] { content.X, slotTop, content.Width, content.Y + content.Height }).Within(1e-6));
         }
 
         [Test]
-        [Description("T614: 外枠（柱・アーチ）の内側で、上端の帯（96 px の 0.88 倍）を除く")]
-        public void Reference_BattleView_Leaves_The_Frame_And_Hud()
+        [Description("T614・spec 021: 外枠（柱・アーチ）の内側、筐体（720 px）の上の 1200 px（0.88 倍）")]
+        public void Reference_BattleView_Leaves_The_Frame()
         {
             var view = PortraitLayout.BattleView(1440, 1920);
             Assert.That(new[] { view.Height * 1920, (1 - view.Y - view.Height) * 1920, view.X * 1440, view.Width * 1440 },
-                Is.EqualTo(new[] { 864.0 * 0.88, 182.4 + 96.0 * 0.88, 86.4, 1440.0 * 0.88 }).Within(1e-6));
+                Is.EqualTo(new[] { 1200.0 * 0.88, 182.4, 86.4, 1440.0 * 0.88 }).Within(1e-6));
         }
 
         [Test]

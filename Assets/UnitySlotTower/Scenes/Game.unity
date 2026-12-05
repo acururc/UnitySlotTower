@@ -26450,81 +26450,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!1 &150391117
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 150391118}
-  - component: {fileID: 150391119}
-  m_Layer: 5
-  m_Name: Rates
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &150391118
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 150391117}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1090203629}
-  - {fileID: 827868778}
-  m_Father: {fileID: 1496382450}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.43055555, y: 0}
-  m_AnchorMax: {x: 0.6805556, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &150391119
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 150391117}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8db26c0c7278fd4408d102330a36b21f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
-  parts: 1
-  noText:
-    anchorMin: {x: 0.43055555, y: 0}
-    anchorMax: {x: 0.6805556, y: 1}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
-  text:
-    anchorMin: {x: 0.415, y: 0}
-    anchorMax: {x: 0.62, y: 1}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
 --- !u!1 &153093239
 GameObject:
   m_ObjectHideFlags: 0
@@ -30037,9 +29962,9 @@ Camera:
   m_NormalizedViewPortRect:
     serializedVersion: 2
     x: 0.060167175
-    y: 0.465
+    y: 0.355
     width: 0.8796657
-    height: 0.396
+    height: 0.55
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 34.515877
@@ -34947,6 +34872,100 @@ MonoBehaviour:
     fontSizeMax: 0
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
+--- !u!1 &209017467
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 209017468}
+  - component: {fileID: 209017471}
+  - component: {fileID: 209017470}
+  - component: {fileID: 209017469}
+  m_Layer: 5
+  m_Name: Tab
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &209017468
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 209017467}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 210939663}
+  - {fileID: 1524281875}
+  - {fileID: 1693037610}
+  m_Father: {fileID: 585929470}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.28, y: 0.7692308}
+  m_AnchorMax: {x: 0.72, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &209017469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 209017467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.29, g: 0.76, b: 1, a: 1}
+  m_EffectDistance: {x: 3, y: 3}
+  m_UseGraphicAlpha: 1
+--- !u!114 &209017470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 209017467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.1, g: 0.11, b: 0.14, a: 0.96}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &209017471
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 209017467}
+  m_CullTransparentMesh: 1
 --- !u!1 &209098798
 GameObject:
   m_ObjectHideFlags: 0
@@ -37358,6 +37377,72 @@ Transform:
   m_Children: []
   m_Father: {fileID: 337526527}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &210939662
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 210939663}
+  - component: {fileID: 210939665}
+  - component: {fileID: 210939664}
+  m_Layer: 5
+  m_Name: Open Mark
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &210939663
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210939662}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 209017468}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.9, y: 0.25}
+  m_AnchorMax: {x: 0.97, y: 0.75}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &210939664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210939662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d7b53666c45d044a86269d9cc5de7d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.TriangleGraphic
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.29, g: 0.76, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  pointing: 1
+--- !u!222 &210939665
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210939662}
+  m_CullTransparentMesh: 1
 --- !u!1 &211057307
 GameObject:
   m_ObjectHideFlags: 0
@@ -37873,7 +37958,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 40.55
+  m_fontSize: 37.7
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -39745,7 +39830,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 44
+  m_fontSize: 39.85
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -39836,7 +39921,7 @@ MonoBehaviour:
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
-    fontSize: 44
+    fontSize: 39.85
     autoSize: 1
     fontSizeMin: 22
     fontSizeMax: 44
@@ -48879,6 +48964,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 321712584}
+  m_CullTransparentMesh: 1
+--- !u!1 &326071917
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 326071918}
+  - component: {fileID: 326071920}
+  - component: {fileID: 326071919}
+  m_Layer: 5
+  m_Name: Center Plate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &326071918
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 326071917}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1215967986}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.38, y: 0.06}
+  m_AnchorMax: {x: 0.62, y: 0.94}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &326071919
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 326071917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &326071920
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 326071917}
   m_CullTransparentMesh: 1
 --- !u!1 &327699663
 GameObject:
@@ -58523,20 +58683,20 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 396593585}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1809035866}
   - {fileID: 833077475}
-  m_Father: {fileID: 523931169}
+  m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0.48, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_SizeDelta: {x: 66, y: 0}
+  m_Pivot: {x: 0, y: 0.5}
 --- !u!225 &396593587
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -59705,7 +59865,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2015825857}
+  - {fileID: 585929470}
   - {fileID: 1496382450}
   - {fileID: 1738781334}
   - {fileID: 1860218433}
@@ -60250,8 +60410,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1215967986}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.05, y: 0.06}
-  m_AnchorMax: {x: 0.119444445, y: 0.94}
+  m_AnchorMin: {x: 0.435, y: 0.06}
+  m_AnchorMax: {x: 0.5, y: 0.94}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -60369,8 +60529,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
   parts: 3
   noText:
-    anchorMin: {x: 0.05, y: 0.06}
-    anchorMax: {x: 0.119444445, y: 0.94}
+    anchorMin: {x: 0.435, y: 0.06}
+    anchorMax: {x: 0.5, y: 0.94}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -60381,8 +60541,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.048, y: 0}
-    anchorMax: {x: 0.13, y: 0.38}
+    anchorMin: {x: 0.435, y: 0.06}
+    anchorMax: {x: 0.5, y: 0.94}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -70474,8 +70634,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1215967986}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.17222223, y: 0.06}
-  m_AnchorMax: {x: 0.22916667, y: 0.94}
+  m_AnchorMin: {x: 0.55, y: 0.06}
+  m_AnchorMax: {x: 0.615, y: 0.94}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -70593,8 +70753,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
   parts: 3
   noText:
-    anchorMin: {x: 0.17222223, y: 0.06}
-    anchorMax: {x: 0.22916667, y: 0.94}
+    anchorMin: {x: 0.55, y: 0.06}
+    anchorMax: {x: 0.615, y: 0.94}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -70605,8 +70765,8 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.178, y: 0}
-    anchorMax: {x: 0.265, y: 0.38}
+    anchorMin: {x: 0.55, y: 0.06}
+    anchorMax: {x: 0.615, y: 0.94}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -71341,81 +71501,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.AspectRatioFitter
   m_AspectMode: 3
   m_AspectRatio: 1
---- !u!1 &523931168
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 523931169}
-  - component: {fileID: 523931170}
-  m_Layer: 5
-  m_Name: Slot Effects
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &523931169
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 523931168}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 396593586}
-  - {fileID: 1177010430}
-  m_Father: {fileID: 1496382450}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.6888889, y: 0.08}
-  m_AnchorMax: {x: 0.81666666, y: 0.92}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &523931170
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 523931168}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8db26c0c7278fd4408d102330a36b21f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
-  parts: 1
-  noText:
-    anchorMin: {x: 0.6888889, y: 0.08}
-    anchorMax: {x: 0.81666666, y: 0.92}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
-  text:
-    anchorMin: {x: 0.628, y: 0}
-    anchorMax: {x: 0.744, y: 0.44}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
 --- !u!1 &524652850
 GameObject:
   m_ObjectHideFlags: 0
@@ -79811,6 +79896,77 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &585929469
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 585929470}
+  - component: {fileID: 585929472}
+  - component: {fileID: 585929471}
+  m_Layer: 5
+  m_Name: Card Drawer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &585929470
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 585929469}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2015825857}
+  - {fileID: 209017468}
+  m_Father: {fileID: 415374489}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0.375}
+  m_AnchorMax: {x: 1, y: 0.5375}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &585929471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 585929469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9105eec8c2bde3c488c3fbe1099dd98e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.CardDrawer
+  battle: {fileID: 1813959776}
+  cards: {fileID: 2015825857}
+  tab: {fileID: 209017468}
+  hoverMargin: 40
+  closeDelay: 0.25
+  slideSeconds: 0.18
+--- !u!114 &585929472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 585929469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3312d7739989d2b4e91e6319e9a96d76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RectMask2D
+  m_Padding: {x: 0, y: 0, z: 0, w: 0}
+  m_Softness: {x: 0, y: 0}
 --- !u!1 &588905542
 GameObject:
   m_ObjectHideFlags: 0
@@ -80251,10 +80407,10 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 1}
-    anchorMax: {x: 1, y: 1}
-    offsetMin: {x: 0, y: 10.752001}
-    offsetMax: {x: 0, y: 77.951996}
+    anchorMin: {x: 0, y: 0}
+    anchorMax: {x: 1, y: 0}
+    offsetMin: {x: -70, y: -50}
+    offsetMax: {x: 70, y: -6}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -93060,10 +93216,10 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 1}
+    anchorMin: {x: 0, y: 0}
     anchorMax: {x: 0, y: 1}
-    offsetMin: {x: 0, y: -2.6879973}
-    offsetMax: {x: 184.31999, y: 64.51199}
+    offsetMin: {x: -150, y: 0}
+    offsetMax: {x: -8, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -95607,6 +95763,66 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &742412022
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 742412023}
+  - component: {fileID: 742412024}
+  m_Layer: 5
+  m_Name: Skill Tray
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &742412023
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742412022}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1090203629}
+  - {fileID: 827868778}
+  - {fileID: 396593586}
+  - {fileID: 1177010430}
+  m_Father: {fileID: 1496382450}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.008, y: 0.06}
+  m_AnchorMax: {x: 0.36, y: 0.94}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &742412024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742412022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0806f3eeebfd7a84285a025b646473f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.SlotSkillTray
+  items:
+  - {fileID: 1090203630}
+  - {fileID: 827868779}
+  - {fileID: 396593587}
+  - {fileID: 1177010431}
+  spacing: 8
+  popSeconds: 0.15
+  slideSpeed: 14
 --- !u!1 &744447860
 GameObject:
   m_ObjectHideFlags: 0
@@ -105226,7 +105442,6 @@ GameObject:
   m_Component:
   - component: {fileID: 827868778}
   - component: {fileID: 827868779}
-  - component: {fileID: 827868780}
   m_Layer: 5
   m_Name: Money Rate
   m_TagString: Untagged
@@ -105241,7 +105456,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 827868777}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -105249,13 +105464,13 @@ RectTransform:
   - {fileID: 239366828}
   - {fileID: 2133869889}
   - {fileID: 591898062}
-  m_Father: {fileID: 150391118}
+  m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.51, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_SizeDelta: {x: 128, y: 0}
+  m_Pivot: {x: 0, y: 0.5}
 --- !u!225 &827868779
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -105268,43 +105483,6 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
---- !u!114 &827868780
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827868777}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8db26c0c7278fd4408d102330a36b21f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
-  parts: 1
-  noText:
-    anchorMin: {x: 0.51, y: 0}
-    anchorMax: {x: 1, y: 1}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
-  text:
-    anchorMin: {x: 0.51, y: 0}
-    anchorMax: {x: 1, y: 0.38}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
 --- !u!1 &828370843
 GameObject:
   m_ObjectHideFlags: 0
@@ -105586,10 +105764,10 @@ MonoBehaviour:
     color: {r: 0, g: 0, b: 0, a: 0}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 1}
-    anchorMax: {x: 1, y: 1}
-    offsetMin: {x: -6, y: 2.6880014}
-    offsetMax: {x: 16, y: 69.88799}
+    anchorMin: {x: 0, y: 0}
+    anchorMax: {x: 1, y: 0}
+    offsetMin: {x: -70, y: -50}
+    offsetMax: {x: 70, y: -6}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -135459,7 +135637,13 @@ MonoBehaviour:
   billSprite: {fileID: 21300000, guid: a3057316aa2776448b5d8d8944a6b4a2, type: 3}
   sparkleSprite: {fileID: 21300000, guid: c55614c4dd1088c4a874d1c2786393e2, type: 3}
   glowSprite: {fileID: 21300000, guid: 030d78367d017c545a1c6af25cdf3325, type: 3}
-  fountainCoins: 36
+  fountainCoins: 5
+  cardPopSeconds: 0.2
+  cardHoldRatio: 0.6
+  cardSize: {x: 0.62, y: 0.13}
+  cardRaise: 0.06
+  cardBackColor: {r: 0.16, g: 0.12, b: 0.04, a: 0.94}
+  cardColor: {r: 1, g: 0.84, b: 0.3, a: 1}
   gushSeconds: 0.3
   coinSize: 0.42
   riseSeconds: {x: 0.5, y: 0.65}
@@ -141012,7 +141196,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1090203629}
   - component: {fileID: 1090203630}
-  - component: {fileID: 1090203631}
   m_Layer: 5
   m_Name: Attack Rate
   m_TagString: Untagged
@@ -141027,7 +141210,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1090203628}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -141035,13 +141218,13 @@ RectTransform:
   - {fileID: 1118933750}
   - {fileID: 1360315568}
   - {fileID: 2042427920}
-  m_Father: {fileID: 150391118}
+  m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0.49, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_SizeDelta: {x: 128, y: 0}
+  m_Pivot: {x: 0, y: 0.5}
 --- !u!225 &1090203630
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -141054,43 +141237,6 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
---- !u!114 &1090203631
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1090203628}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8db26c0c7278fd4408d102330a36b21f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
-  parts: 1
-  noText:
-    anchorMin: {x: 0, y: 0}
-    anchorMax: {x: 0.49, y: 1}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
-  text:
-    anchorMin: {x: 0, y: 0}
-    anchorMax: {x: 0.49, y: 0.38}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
-    pivot: {x: 0.5, y: 0.5}
-    fontSize: 0
-    autoSize: 0
-    fontSizeMin: 0
-    fontSizeMax: 0
-    color: {r: 0, g: 0, b: 0, a: 0}
-    hidden: 0
 --- !u!1 &1090331513
 GameObject:
   m_ObjectHideFlags: 0
@@ -141265,7 +141411,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 40.55
+  m_fontSize: 37.7
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -143558,7 +143704,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 44
+  m_fontSize: 39.85
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -143622,7 +143768,7 @@ MonoBehaviour:
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
-    fontSize: 44
+    fontSize: 39.85
     autoSize: 1
     fontSizeMin: 22
     fontSizeMax: 44
@@ -148764,10 +148910,10 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 1}
-    anchorMax: {x: 0, y: 1}
-    offsetMin: {x: 0, y: -2.6879973}
-    offsetMax: {x: 177.11998, y: 64.51199}
+    anchorMin: {x: 0, y: 0}
+    anchorMax: {x: 1, y: 0}
+    offsetMin: {x: -70, y: -50}
+    offsetMax: {x: 70, y: -6}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -150236,20 +150382,20 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1177010429}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 261875477}
   - {fileID: 1296185062}
-  m_Father: {fileID: 523931169}
+  m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.52, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_SizeDelta: {x: 66, y: 0}
+  m_Pivot: {x: 0, y: 0.5}
 --- !u!225 &1177010431
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -152717,10 +152863,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 326071918}
   - {fileID: 1637587480}
   - {fileID: 426162678}
-  - {fileID: 1524281875}
-  - {fileID: 1693037610}
   - {fileID: 797415827}
   - {fileID: 1570057117}
   - {fileID: 508779903}
@@ -152759,6 +152904,7 @@ MonoBehaviour:
   moneyRateGroup: {fileID: 827868779}
   moneyRateText: {fileID: 239366826}
   inactiveRateAlpha: 0.3
+  skillTray: {fileID: 742412024}
   remainingText: {fileID: 508779905}
   speedButton: {fileID: 595736457}
   speedText: {fileID: 1729356351}
@@ -159168,10 +159314,10 @@ MonoBehaviour:
     color: {r: 0, g: 0, b: 0, a: 0}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 1}
-    anchorMax: {x: 1, y: 1}
-    offsetMin: {x: 10, y: 2.6880014}
-    offsetMax: {x: -2, y: 69.88799}
+    anchorMin: {x: 0, y: 0}
+    anchorMax: {x: 1, y: 0}
+    offsetMin: {x: -70, y: -50}
+    offsetMax: {x: 70, y: -6}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -196225,11 +196371,10 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1215967986}
-  - {fileID: 150391118}
-  - {fileID: 523931169}
+  - {fileID: 742412023}
   m_Father: {fileID: 415374489}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.95}
+  m_AnchorMin: {x: 0, y: 0.94375}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
@@ -196241,7 +196386,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1496382449}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6a188f8386725c54fa9dcb8aa2aa6d08, type: 3}
   m_Name: 
@@ -196282,7 +196427,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
   parts: 1
   noText:
-    anchorMin: {x: 0, y: 0.95}
+    anchorMin: {x: 0, y: 0.94375}
     anchorMax: {x: 1, y: 1}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
@@ -196294,7 +196439,7 @@ MonoBehaviour:
     color: {r: 0.03, g: 0.035, b: 0.05, a: 0.92}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0.93}
+    anchorMin: {x: 0, y: 0.92687505}
     anchorMax: {x: 1, y: 1}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
@@ -197166,19 +197311,19 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1524281874}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 953159976}
   - {fileID: 703492207}
-  m_Father: {fileID: 1215967986}
+  m_Father: {fileID: 209017468}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.24305555, y: 0.5}
-  m_AnchorMax: {x: 0.24305555, y: 0.5}
-  m_AnchoredPosition: {x: 25, y: 0}
-  m_SizeDelta: {x: 50, y: 50}
+  m_AnchorMin: {x: 0.27, y: 0.5}
+  m_AnchorMax: {x: 0.27, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1524281876
 MonoBehaviour:
@@ -197232,10 +197377,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
   parts: 1
   noText:
-    anchorMin: {x: 0.24305555, y: 0.5}
-    anchorMax: {x: 0.24305555, y: 0.5}
-    offsetMin: {x: 0, y: -25}
-    offsetMax: {x: 50, y: 25}
+    anchorMin: {x: 0.27, y: 0.5}
+    anchorMax: {x: 0.27, y: 0.5}
+    offsetMin: {x: -23, y: -23}
+    offsetMax: {x: 23, y: 23}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -197244,10 +197389,10 @@ MonoBehaviour:
     color: {r: 0.98, g: 0.8, b: 0.2, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.277, y: 0.1}
-    anchorMax: {x: 0.31100002, y: 0.48}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
+    anchorMin: {x: 0.27, y: 0.5}
+    anchorMax: {x: 0.27, y: 0.5}
+    offsetMin: {x: -23, y: -23}
+    offsetMax: {x: 23, y: 23}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -201016,10 +201161,10 @@ RectTransform:
   - {fileID: 1155445026}
   m_Father: {fileID: 1215967986}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.13333334, y: 0.5}
-  m_AnchorMax: {x: 0.13333334, y: 0.5}
-  m_AnchoredPosition: {x: 25, y: 0}
-  m_SizeDelta: {x: 50, y: 50}
+  m_AnchorMin: {x: 0.505, y: 0.5}
+  m_AnchorMax: {x: 0.505, y: 0.5}
+  m_AnchoredPosition: {x: 27, y: 0}
+  m_SizeDelta: {x: 54, y: 54}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1570057119
 MonoBehaviour:
@@ -201073,10 +201218,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
   parts: 1
   noText:
-    anchorMin: {x: 0.13333334, y: 0.5}
-    anchorMax: {x: 0.13333334, y: 0.5}
-    offsetMin: {x: 0, y: -25}
-    offsetMax: {x: 50, y: 25}
+    anchorMin: {x: 0.505, y: 0.5}
+    anchorMax: {x: 0.505, y: 0.5}
+    offsetMin: {x: 0, y: -27}
+    offsetMax: {x: 54, y: 27}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -201085,10 +201230,10 @@ MonoBehaviour:
     color: {r: 0.6, g: 0.15, b: 0.3, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.142, y: 0.1}
-    anchorMax: {x: 0.176, y: 0.48}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
+    anchorMin: {x: 0.505, y: 0.5}
+    anchorMax: {x: 0.505, y: 0.5}
+    offsetMin: {x: 0, y: -27}
+    offsetMax: {x: 54, y: 27}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -208233,10 +208378,10 @@ RectTransform:
   - {fileID: 2142264997}
   m_Father: {fileID: 1215967986}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.011111111, y: 0.5}
-  m_AnchorMax: {x: 0.011111111, y: 0.5}
-  m_AnchoredPosition: {x: 25, y: 0}
-  m_SizeDelta: {x: 50, y: 50}
+  m_AnchorMin: {x: 0.39, y: 0.5}
+  m_AnchorMax: {x: 0.39, y: 0.5}
+  m_AnchoredPosition: {x: 27, y: 0}
+  m_SizeDelta: {x: 54, y: 54}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1637587481
 MonoBehaviour:
@@ -208290,10 +208435,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
   parts: 1
   noText:
-    anchorMin: {x: 0.011111111, y: 0.5}
-    anchorMax: {x: 0.011111111, y: 0.5}
-    offsetMin: {x: 0, y: -25}
-    offsetMax: {x: 50, y: 25}
+    anchorMin: {x: 0.39, y: 0.5}
+    anchorMax: {x: 0.39, y: 0.5}
+    offsetMin: {x: 0, y: -27}
+    offsetMax: {x: 54, y: 27}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -208302,10 +208447,10 @@ MonoBehaviour:
     color: {r: 0.9, g: 0.25, b: 0.3, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.012, y: 0.1}
-    anchorMax: {x: 0.046000004, y: 0.48}
-    offsetMin: {x: 0, y: 0}
-    offsetMax: {x: 0, y: 0}
+    anchorMin: {x: 0.39, y: 0.5}
+    anchorMax: {x: 0.39, y: 0.5}
+    offsetMin: {x: 0, y: -27}
+    offsetMax: {x: 54, y: 27}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -216887,15 +217032,15 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1693037609}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1215967986}
+  m_Father: {fileID: 209017468}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.28194445, y: 0.06}
-  m_AnchorMax: {x: 0.41666666, y: 0.94}
+  m_AnchorMin: {x: 0.33, y: 0.04}
+  m_AnchorMax: {x: 0.88, y: 0.96}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -216946,15 +217091,15 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 54
-  m_fontSizeBase: 36
+  m_fontSize: 46
+  m_fontSizeBase: 46
   m_fontWeight: 400
-  m_enableAutoSizing: 1
+  m_enableAutoSizing: 0
   m_fontSizeMin: 27
   m_fontSizeMax: 54
   m_fontStyle: 1
   m_HorizontalAlignment: 1
-  m_VerticalAlignment: 512
+  m_VerticalAlignment: 4096
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -217013,20 +217158,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Ui.TextModeLayout
   parts: 3
   noText:
-    anchorMin: {x: 0.28194445, y: 0.06}
-    anchorMax: {x: 0.41666666, y: 0.94}
+    anchorMin: {x: 0.33, y: 0.04}
+    anchorMax: {x: 0.88, y: 0.96}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
-    fontSize: 54
-    autoSize: 1
+    fontSize: 46
+    autoSize: 0
     fontSizeMin: 27
     fontSizeMax: 54
     color: {r: 1, g: 1, b: 1, a: 1}
     hidden: 0
   text:
-    anchorMin: {x: 0.31300002, y: 0}
-    anchorMax: {x: 0.405, y: 0.38}
+    anchorMin: {x: 0.33, y: 0.04}
+    anchorMax: {x: 0.88, y: 0.96}
     offsetMin: {x: 0, y: 0}
     offsetMax: {x: 0, y: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -246480,7 +246625,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2015825856}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -246497,10 +246642,10 @@ RectTransform:
   - {fileID: 339176994}
   - {fileID: 1026605230}
   - {fileID: 1484094183}
-  m_Father: {fileID: 415374489}
+  m_Father: {fileID: 585929470}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.375}
-  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 0.7692308}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -250056,10 +250201,10 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 1}
-    anchorMax: {x: 1, y: 1}
-    offsetMin: {x: 0, y: 10.752001}
-    offsetMax: {x: 0, y: 77.951996}
+    anchorMin: {x: 0, y: 0}
+    anchorMax: {x: 1, y: 0}
+    offsetMin: {x: -70, y: -50}
+    offsetMax: {x: 70, y: -6}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -262392,10 +262537,10 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 1}
-    anchorMax: {x: 0, y: 1}
-    offsetMin: {x: 0, y: -2.6879973}
-    offsetMax: {x: 169.92, y: 64.51199}
+    anchorMin: {x: 0, y: 0}
+    anchorMax: {x: 1, y: 0}
+    offsetMin: {x: -70, y: -50}
+    offsetMax: {x: 70, y: -6}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
