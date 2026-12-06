@@ -2,12 +2,12 @@
 
 ## 現在の作業
 
-更新: 2026-12-07 Asia/Tokyo / 状態: **spec 022（ステージ・背景を世界観に合わせる）実装中。崩れた都市（T001〜T006）まで済み、T007 ユーザーの画像確認待ち。**
+更新: 2026-12-07 Asia/Tokyo / 状態: **spec 022（ステージ・背景を世界観に合わせる）実装中。崩れた都市（T001〜T006）まで済み。初版のユーザー指摘（D-07: ごちゃごちゃ・中が暗い）を直した版の再確認待ち（T007）。**
 - 正本: [`specs/022-stage-worldview/spec.md`](../../specs/022-stage-worldview/spec.md)（承認済み D-01〜D-06・P-01〜P-03）、`plan.md`、`tasks.md`。
-- 仕組み: `stages.csv` の `theme` 列（1〜3 city、4〜7 facility、8 core）→ `StageDefinition.ThemeId` → `BattleFieldView.Show(map, theme)` が `looks`（`StageLook` アセット）から選ぶ。ない舞台は今の立方体。マップの外はカメラに映るマスに `outerLowModels`／奥2マス目から `outerTallModels`（D-06）。
+- 仕組み: `stages.csv` の `theme` 列（1〜3 city、4〜7 facility、8 core）→ `StageDefinition.ThemeId` → `BattleFieldView.Show(map, theme)` が `looks`（`StageLook` アセット）から選ぶ。ない舞台は今の立方体。マップの外はカメラに映る範囲に暗い地面1枚＋奥2マス目から `outerFarPieces`（崩れたビルの並び）＋まばらな `outerNearProps`（D-06・D-07）。通れないマスは `blockedPieces` を `PiecePacker` でつながったエリアごとに 2×1〜2×2 の飾りで埋める（D-07）。
 - 見た目は Setup `Tools/UnitySlotTower/Setup/Stage Looks (S022)`（`Editor/Setup/StageLookSetup.cs`）で作る。今は city だけ（`Art/Stage/Looks/City.asset`）。素材: `Art/Stage/AmbientCG/`（テクスチャ4種、施設用の鋼板2種も入れ済み）、`Art/Stage/Quaternius/ZombieKit/`（FBX 20個、彩度を落とした `Zombie_Atlas_Muted.png`）。
 - ユーザーが入手した未展開の素材: `C:\Users\PC_User\Documents\UnitySlotTowerDownloads\`（Modular SciFi MegaKit[Standard]・Downtown City MegaKit[Standard]・Zombie Apocalypse Kit）。施設・中枢は Modular SciFi を使う予定。ユーザー方針「ゲームに当ててみて合わなかったら違う素材に変える」。
-- 検証: EditMode 697/697、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8（2026-12-07）。画像 `Artifacts/Automation/Editor/s022/s022-city-summary.png`（ステージ1、ステージ2 で弓・剣士を置く画面）。
+- 検証（D-07 後）: EditMode 701/701、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8（2026-12-07）。画像 `Artifacts/Automation/Editor/s022/s022-city-v6-summary.png`（first・battle_a・battle_b）。置く光の確認は初版の `s022-city-v4-s2-archer-1.png`・`-sword-1.png`（マスの色は D-07 で明るくしたので再撮影が要る）。
 - 次: ユーザーの都市の確認（T007）→ 直し → 機械の施設（T008）。
 - 撮影のこつ: ステージ1は見せ場の暗幕（`Shade *` の Graphic、不透明度0.72）が出るので撮るときは無効にする。別ステージは `RunController.State.AdvanceStage()` と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。配置の光は演出が終わってから `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。screenshot は同名だと `-1` 付きで保存される。
 - Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。

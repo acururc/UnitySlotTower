@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: City
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.StageLook
   themeId: city
-  groundColor: {r: 0.55, g: 0.57, b: 0.62, a: 1}
-  highGroundColor: {r: 1, g: 1, b: 1, a: 1}
+  groundColor: {r: 0.95, g: 0.97, b: 1, a: 1}
+  highGroundColor: {r: 1.25, g: 1.27, b: 1.3, a: 1}
   blockedColor: {r: 0.16, g: 0.17, b: 0.2, a: 1}
   gridColor: {r: 0.06, g: 0.07, b: 0.08, a: 1}
   groundMaterial: {fileID: 2100000, guid: 13cc66fb31810fb4f9571f8bfd6336aa, type: 2}
@@ -24,27 +24,46 @@ MonoBehaviour:
   highGroundModel: {fileID: 0}
   spawnModel: {fileID: 540066643750552839, guid: d49d10af78a0b4d48a9d537f2ee3ac52, type: 3}
   goalModel: {fileID: 6096114714498636997, guid: c3a9142cb44f498468c9f1604eff8beb, type: 3}
-  blockedModels:
-  - {fileID: 4265791741909220431, guid: 5e1c92a1628d7e84b9187bcea1912816, type: 3}
-  - {fileID: 1701459151811451482, guid: c589c72b5d0b17c4394474e87d509a5a, type: 3}
-  - {fileID: 4520276473461973208, guid: 803bc276766edbd4a9c01911cf1f2583, type: 3}
-  - {fileID: 7144997852424317297, guid: 0b379cc107c86df43820cccaba359ae8, type: 3}
-  - {fileID: 4577673415585211762, guid: a238586dd6193764eb98aa8dede66d0a, type: 3}
+  blockedModels: []
   baseTowerModels: []
-  modelBaseHeight: 0.1
-  outerLowModels:
-  - {fileID: 7466160797957990422, guid: 36fc63d2c9c07b24f98c791fef2a99a2, type: 3}
-  - {fileID: 8077136749502425535, guid: ff0f2e1fc1fa2e54795e0b2ee31d6b31, type: 3}
-  - {fileID: 8411048718468154333, guid: 57ad13e01c482384bbef56fdef9b4ef6, type: 3}
-  - {fileID: 4279325298493812228, guid: f41a1db40bd0dd44198fdce6fc255b0a, type: 3}
-  - {fileID: 2433524495707779400, guid: 7fefa71cc1f341b499499ea987ad8453, type: 3}
-  - {fileID: 4346587552846105153, guid: d62bbbfabccf40b4f8bb8b3b6e57c012, type: 3}
-  outerTallModels:
-  - {fileID: 274244576361477895, guid: 2e3d1f07f04fb904f8451c5299b8b0f7, type: 3}
-  - {fileID: 8443332071683564858, guid: de118fd842d275445a0f39fe4c908113, type: 3}
-  - {fileID: 4594584328167057106, guid: 0cf210d09d3b40042b29d781b75176c1, type: 3}
-  - {fileID: 2104408714940206044, guid: dde5c7c819883a144af064269a90c08f, type: 3}
-  - {fileID: 7687940364722514464, guid: c31105511b5c58a4f89710d2a097cbc1, type: 3}
-  - {fileID: 6973008262638185669, guid: f8e3716526399d84da7349d0419f557e, type: 3}
-  - {fileID: 7623127812826655553, guid: c4732144c706e25428420681211c5dca, type: 3}
-  backgroundColor: {r: 0.03, g: 0.035, b: 0.045, a: 1}
+  modelBaseHeight: 0
+  blockedPieces:
+  - size: {x: 1, y: 1}
+    model: {fileID: 8633442441552906786, guid: 79c890332e7a4ae43965af1c42a299c5, type: 3}
+  - size: {x: 1, y: 1}
+    model: {fileID: 8234595466095412312, guid: a156aacbca0d3fd40b94020a23dbb043, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 7505068564455631547, guid: 7045c3969b602c749b0de202afda3d56, type: 3}
+  - size: {x: 1, y: 2}
+    model: {fileID: 4242339191947600594, guid: 8a365adcd3af25e4aa06e9ae131308c4, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 2935411979921710871, guid: 59211f70452bb454aa14244a66cc5862, type: 3}
+  - size: {x: 3, y: 1}
+    model: {fileID: 7403942831382862721, guid: 8dd4d1ff283368948b4711a13689c085, type: 3}
+  - size: {x: 1, y: 3}
+    model: {fileID: 6789229945849443431, guid: 82d4d8ce44d82fd42bac2bc1810742ef, type: 3}
+  - size: {x: 3, y: 1}
+    model: {fileID: 1365334875771588554, guid: e9af2ca89573eac4aa421b29b6a12614, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 2842357064894569897, guid: 0f46887e62526324aa357fea94257997, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 1190949812968021885, guid: dfbcd5610be6aa84e8183b89bfd0b754, type: 3}
+  outerGroundMaterial: {fileID: 2100000, guid: ca698adfef8d77d48bfa5ec546bfdbf6, type: 2}
+  outerFarPieces:
+  - size: {x: 1, y: 1}
+    model: {fileID: 4227544679045168419, guid: d81b61fae3c34cc4f825cac56e9eaa08, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 1877259332853733726, guid: 45ad0b3ee869fff4cba1dc4b2496829b, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 5150281672952916690, guid: 26e6d40f36c845146a26f0ad2e2e595c, type: 3}
+  - size: {x: 3, y: 2}
+    model: {fileID: 6615516850059828892, guid: d738f885ff4ffe447a5f92acf22b1a7b, type: 3}
+  - size: {x: 1, y: 1}
+    model: {fileID: 2707706093583234369, guid: 2141a2e66c45acc409c86fbb3cbeafb3, type: 3}
+  outerNearProps:
+  - {fileID: 7088661163809900118, guid: cd76253be03292f44970ace6ad1fd559, type: 3}
+  - {fileID: 158541224571897749, guid: 1566155223fdb5b47abf4de534430a31, type: 3}
+  - {fileID: 4747616231528816313, guid: 753239a4e1c63344db1e2b30e92a5609, type: 3}
+  - {fileID: 5789379614688287725, guid: de35bf2956be8a547b62a67d5dcc9466, type: 3}
+  outerNearChance: 0.12
+  backgroundColor: {r: 0.02, g: 0.025, b: 0.03, a: 1}

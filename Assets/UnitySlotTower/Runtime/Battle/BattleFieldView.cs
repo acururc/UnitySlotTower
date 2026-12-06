@@ -302,6 +302,7 @@ namespace UnitySlotTower.Battle
         private GameObject[] BaseTowerModels => _look != null ? _look.baseTowerModels : baseTowerModels;
         private float ModelBaseHeight => _look != null ? _look.modelBaseHeight : modelBaseHeight;
         private Color GridColor => _look != null ? _look.gridColor : gridColor;
+        private bool HasBlockedPieces => _look != null && _look.blockedPieces != null && _look.blockedPieces.Length > 0;
 
         // spec 022: 舞台のマスの立方体のマテリアル（色は TileColor を掛ける）。なければ既定のマテリアル。
         private Material TileMaterial(MapTile tile)
@@ -321,8 +322,8 @@ namespace UnitySlotTower.Battle
         }
 
         /// <summary>
-        /// D-06: カメラに映るマップの外のマスに飾りを置く。縁のすぐ外と手前（画面の下）は低い物、
-        /// 奥（画面の上）の2マス目より先は背の高い物も置く。位置で選ぶので同じマップは毎回同じ見た目。
+        /// D-06・D-07: カメラに映るマップの外を埋める。マップより暗い地面を1枚敷き、奥（画面の上）の2マス目より先は
+        /// 大きな物（崩れたビルの並びなど）で詰め、縁のすぐ外・横・手前には低い物をまばらに置く。位置で選ぶので同じマップは毎回同じ見た目。
         /// </summary>
         private void BuildOuter()
         {
@@ -335,29 +336,96 @@ namespace UnitySlotTower.Battle
             }
 
             if (_look == null || battleCamera == null) return;
-            var low = _look.outerLowModels;
-            var tall = _look.outerTallModels;
-            if ((low == null || low.Length == 0) && (tall == null || tall.Length == 0)) return;
-
             if (!VisibleCells(out var minX, out var minY, out var maxX, out var maxY)) return;
+
+            if (_look.outerGroundMaterial != null)
+            {
+                // マスの立方体の下端（-groundHeight）より少し下。マスの隙間からもこの暗い地面が見える。
+                var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                ground.name = "Outer Ground";
+                Destroy(ground.GetComponent<Collider>());
+                ground.transform.SetParent(_outerRoot, false);
+                var a = CellToLocal(new GridPoint(minX, minY));
+                var b = CellToLocal(new GridPoint(maxX, maxY));
+                ground.transform.localScale = new Vector3(Mathf.Abs(b.x - a.x) + 1f, 0.1f, Mathf.Abs(b.z - a.z) + CellDepth);
+                ground.transform.localPosition = new Vector3((a.x + b.x) * 0.5f, OuterGroundTop - 0.05f, (a.z + b.z) * 0.5f);
+                var groundRenderer = ground.GetComponent<Renderer>();
+                groundRenderer.sharedMaterial = _look.outerGroundMaterial;
+                groundRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            var far = new List<GridPoint>();
+            var props = _look.outerNearProps;
             for (var y = minY; y <= maxY; y++)
             {
                 for (var x = minX; x <= maxX; x++)
                 {
                     if (x >= 0 && x < Map.Width && y >= 0 && y < Map.Height) continue;
-                    var useTall = y <= -2 && tall != null && tall.Length > 0;
-                    var pool = useTall ? tall : low;
-                    if (pool == null || pool.Length == 0) continue;
-                    // 並びに規則が見えないよう、位置を混ぜてから選ぶ。
-                    var hash = unchecked(x * 374761393 + y * 668265263);
-                    hash = unchecked((hash ^ (hash >> 13)) * 1274126177);
-                    hash ^= hash >> 16;
-                    var prefab = pool[(hash & 0x7fffffff) % pool.Length];
-                    if (prefab == null) continue;
-                    PlaceOuterModel(prefab, new GridPoint(x, y));
+                    if (y <= -2)
+                    {
+                        far.Add(new GridPoint(x, y));
+                        continue;
+                    }
+
+                    if (props == null || props.Length == 0) continue;
+                    var hash = PiecePacker.Hash(x, y);
+                    if ((hash % 1000) / 1000f >= _look.outerNearChance) continue;
+                    var prefab = props[(hash / 1000) % props.Length];
+                    if (prefab != null) PlacePiece(prefab, new GridPoint(x, y), 1, 1, _outerRoot, $"Outer {x},{y}", OuterGroundTop);
                 }
             }
+
+            PlacePieces(far, _look.outerFarPieces, _outerRoot, "Outer Far", OuterGroundTop);
         }
+
+        /// <summary>D-07: 通れないマスのつながった所を、大きさの決まった飾りで埋める。ルックに飾りがなければ何もしない。</summary>
+        private bool BuildBlockedPieces()
+        {
+            if (_look == null || _look.blockedPieces == null || _look.blockedPieces.Length == 0) return false;
+            var cells = new List<GridPoint>();
+            for (var y = 0; y < Map.Height; y++)
+            {
+                for (var x = 0; x < Map.Width; x++)
+                {
+                    if (Map.TileAt(new GridPoint(x, y)) == MapTile.Blocked) cells.Add(new GridPoint(x, y));
+                }
+            }
+
+            PlacePieces(cells, _look.blockedPieces, _modelsRoot, "Blocked", 0f);
+            return true;
+        }
+
+        private void PlacePieces(List<GridPoint> cells, StagePiece[] pieces, Transform parent, string label, float top)
+        {
+            if (pieces == null || pieces.Length == 0 || cells.Count == 0) return;
+            var sizes = new List<(int X, int Y)>(pieces.Length);
+            foreach (var piece in pieces) sizes.Add(piece != null && piece.model != null ? (piece.size.x, piece.size.y) : (0, 0));
+            foreach (var placement in PiecePacker.Pack(cells, sizes))
+            {
+                var piece = pieces[placement.Piece];
+                PlacePiece(piece.model, placement.Origin, piece.size.x, piece.size.y, parent,
+                    $"{label} {placement.Origin.X},{placement.Origin.Y}", top);
+            }
+        }
+
+        // w×h マスの長方形（origin が左上）の中心に置く。モデルは上面 0 が地面、奥行きはマスに合わせて伸ばす。
+        private void PlacePiece(GameObject prefab, GridPoint origin, int w, int h, Transform parent, string name, float top)
+        {
+            var model = Instantiate(prefab, parent, false).transform;
+            model.name = $"{name} {prefab.name}";
+            // 飾りはクリックの邪魔をしない。
+            foreach (var collider in model.GetComponentsInChildren<Collider>()) Destroy(collider);
+            model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, 1f, CellDepth));
+            var first = CellToLocal(origin);
+            var last = CellToLocal(new GridPoint(origin.X + w - 1, origin.Y + h - 1));
+            model.localPosition = (first + last) * 0.5f + Vector3.up * top;
+        }
+
+        // マップの外の地面の上面（マスの立方体の下端より少し下）。
+        private float OuterGroundTop => -groundHeight - 0.01f;
+
+        /// <summary>マップの外に置いた物の数（テスト用）。</summary>
+        internal int OuterCount => _outerRoot != null ? _outerRoot.childCount : 0;
 
         // ビューポートの縁を地面に投げて、映るマスの範囲を求める（マップの縁から outerReach マスまで）。
         private bool VisibleCells(out int minX, out int minY, out int maxX, out int maxY)
@@ -389,19 +457,6 @@ namespace UnitySlotTower.Battle
             return true;
         }
 
-        private void PlaceOuterModel(GameObject prefab, GridPoint point)
-        {
-            var model = Instantiate(prefab, _outerRoot, false).transform;
-            model.name = $"Outer {point.X},{point.Y} {prefab.name}";
-            // 飾りはクリックの邪魔をしない。
-            foreach (var collider in model.GetComponentsInChildren<Collider>()) Destroy(collider);
-            var surface = Mathf.Min(LocalTop(model), ModelBaseHeight);
-            model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, 1f, CellDepth));
-            model.localPosition = CellToLocal(point) + Vector3.up * -surface;
-        }
-
-        /// <summary>マップの外に置いた飾りの数（テスト用）。</summary>
-        internal int OuterCount => _outerRoot != null ? _outerRoot.childCount : 0;
 
         // 戦闘の領域の縦横比は縦長レイアウトで 1440:960 に固定なので、BattleCameraFit の既定値で計算する（plan 16.6・17.9）。
         private void FitCamera()
@@ -443,8 +498,8 @@ namespace UnitySlotTower.Battle
                     var cubeRenderer = cube.GetComponent<Renderer>();
                     var tileMaterial = TileMaterial(tile);
                     if (tileMaterial != null) cubeRenderer.sharedMaterial = tileMaterial;
-                    var parts = BuildTileModel(point, tile);
-                    if (parts != null) cubeRenderer.enabled = false;
+                    var parts = tile == MapTile.Blocked && HasBlockedPieces ? null : BuildTileModel(point, tile);
+                    if (parts != null || (tile == MapTile.Blocked && HasBlockedPieces)) cubeRenderer.enabled = false;
                     if (tile == MapTile.Goal)
                         _bases.Add(point, parts != null
                             ? new Marker { Parts = parts, Normal = Color.white, KeepMaterials = true }
@@ -452,6 +507,7 @@ namespace UnitySlotTower.Battle
                     if (tile == MapTile.Spawn) BuildExitMarker(point, _markersRoot);
                 }
             }
+            BuildBlockedPieces();
             if (_modelsRoot.childCount > 0) BuildGrid();
         }
 

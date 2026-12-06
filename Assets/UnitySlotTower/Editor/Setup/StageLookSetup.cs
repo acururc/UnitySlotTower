@@ -47,136 +47,123 @@ namespace UnitySlotTower.Editor.Setup
             Debug.Log("[SlotTower Setup] 舞台の見た目（city）を作って BattleFieldView につないだ（spec 022）。");
         }
 
-        // 崩れた都市（D-04 ステージ1〜3）: アスファルトの道、継ぎ目のあるコンクリート板の高台、がれき、崩れたビル。
+        // 崩れた都市（D-04 ステージ1〜3）。D-07: 障害物はエリアごとに大きめの物でまとめ、外周は暗く静かにする。
         private static StageLook BuildCity()
         {
             var dir = Folder + "/City";
             EnsureFolder(dir);
+            Built.Clear();
             var asphalt = TexturedMaterial(dir + "/City Asphalt.mat", "Asphalt031", 0.15f, 0f);
             var concrete = TexturedMaterial(dir + "/City Concrete.mat", "Concrete031", 0.2f, 0f);
-            var outerAsphalt = TexturedMaterial(dir + "/City Asphalt Outer.mat", "Asphalt031", 0.1f, 0f);
-            outerAsphalt.SetColor("_BaseColor", new Color(0.36f, 0.38f, 0.42f));
+            var outerGround = TexturedMaterial(dir + "/City Outer Ground.mat", "Asphalt031", 0.05f, 0f);
+            outerGround.SetColor("_BaseColor", new Color(0.13f, 0.14f, 0.16f));
+            var lot = TexturedMaterial(dir + "/City Lot.mat", "Concrete031", 0.05f, 0f);
+            lot.SetColor("_BaseColor", new Color(0.3f, 0.31f, 0.34f));
             var rubble = TexturedMaterial(dir + "/City Rubble.mat", "Concrete031", 0.1f, 0f);
-            rubble.SetColor("_BaseColor", new Color(0.38f, 0.4f, 0.44f));
+            rubble.SetColor("_BaseColor", new Color(0.5f, 0.52f, 0.56f));
             var wall = TexturedMaterial(dir + "/City Ruin Wall.mat", "Concrete031", 0.1f, 0f);
-            wall.SetColor("_BaseColor", new Color(0.34f, 0.36f, 0.4f));
+            wall.SetColor("_BaseColor", new Color(0.42f, 0.45f, 0.5f));
             var steel = TexturedMaterial(dir + "/City Steel.mat", "MetalPlates013", 0.35f, 0.6f);
-            steel.SetColor("_BaseColor", new Color(0.32f, 0.34f, 0.38f));
+            steel.SetColor("_BaseColor", new Color(0.42f, 0.44f, 0.48f));
             var glow = UnlitMaterial(dir + "/City Cyan Light.mat", Cyan);
+            var glowDim = UnlitMaterial(dir + "/City Cyan Light Dim.mat", Cyan * 0.55f);
             var enemyGlow = UnlitMaterial(dir + "/City Gate Light.mat", new Color(1f, 0.25f, 0.2f));
-
-            var glowDim = UnlitMaterial(dir + "/City Cyan Light Dim.mat", Cyan * 0.6f);
             var dark = new Dictionary<Material, Material>();
-            System.Func<string, Vector3, float, float, System.Action<Transform>> kit = (name, offset, size, yaw) =>
-                root => Kit(root, dir, dark, name, offset, size, yaw);
+            System.Action<Transform, string, Vector3, float, float> kit = (root, name, offset, size, yaw) =>
+                Kit(root, dir, dark, name, offset, size, yaw);
 
-            // 外周の低い物: 空き地を多めにして、飾りが散らかって見えないようにする。
-            var low = new List<GameObject>
+            // マップの中の通れないエリア（高さはマスの幅の1倍まで、FR-005）。土台は暗いコンクリートの空き地。
+            var blocked = new List<StagePiece>
             {
-                Prefab(dir + "/City Outer Empty.prefab", root => Slab(root, outerAsphalt)),
-                Prefab(dir + "/City Outer Empty B.prefab", root => Slab(root, outerAsphalt)),
-                Prefab(dir + "/City Outer Rubble A.prefab", root =>
+                Piece(dir, "Blocked 1x1 Rubble", 1, 1, root =>
                 {
-                    Slab(root, outerAsphalt);
-                    Block(root, rubble, new Vector3(-0.2f, 0.12f, 0.1f), new Vector3(0.35f, 0.24f, 0.3f), 12f);
-                    Block(root, rubble, new Vector3(0.22f, 0.08f, -0.18f), new Vector3(0.25f, 0.16f, 0.22f), -25f);
+                    Lot(root, lot, 1, 1);
+                    Block(root, rubble, new Vector3(-0.1f, 0.18f, 0.05f), new Vector3(0.5f, 0.36f, 0.42f), 18f);
+                    Block(root, rubble, new Vector3(0.22f, 0.1f, -0.2f), new Vector3(0.28f, 0.2f, 0.26f), -30f);
                 }),
-                Prefab(dir + "/City Outer Car.prefab", root =>
+                Piece(dir, "Blocked 1x1 Barrels", 1, 1, root =>
                 {
-                    Slab(root, outerAsphalt);
-                    kit("Vehicle_Sports_Armored", Vector3.zero, 0.95f, 35f)(root);
+                    Lot(root, lot, 1, 1);
+                    kit(root, "Barrel", new Vector3(-0.18f, 0f, 0.12f), 0.3f, 0f);
+                    kit(root, "Barrel", new Vector3(0.12f, 0f, 0.18f), 0.3f, 0f);
+                    kit(root, "Wheels_Stack", new Vector3(0.05f, 0f, -0.2f), 0.4f, 0f);
                 }),
-                Prefab(dir + "/City Outer Barrels.prefab", root =>
+                Piece(dir, "Blocked 2x1 Pickup", 2, 1, root =>
                 {
-                    Slab(root, outerAsphalt);
-                    kit("Barrel", new Vector3(-0.2f, 0f, 0.1f), 0.3f, 0f)(root);
-                    kit("TrashBag_1", new Vector3(0.2f, 0f, -0.15f), 0.35f, 40f)(root);
+                    Lot(root, lot, 2, 1);
+                    kit(root, "Vehicle_Pickup_Armored", new Vector3(0.1f, 0f, 0f), 1.55f, 80f);
+                    Block(root, rubble, new Vector3(-0.75f, 0.08f, -0.25f), new Vector3(0.3f, 0.16f, 0.28f), 20f);
                 }),
-                Prefab(dir + "/City Outer Pallets.prefab", root =>
+                Piece(dir, "Blocked 1x2 Pickup", 1, 2, root =>
                 {
-                    Slab(root, outerAsphalt);
-                    kit("Pallet_Broken", new Vector3(0f, 0f, 0f), 0.7f, 15f)(root);
-                    kit("CinderBlock", new Vector3(0.25f, 0.02f, 0.2f), 0.25f, 0f)(root);
+                    Lot(root, lot, 1, 2);
+                    kit(root, "Vehicle_Pickup_Armored", new Vector3(0f, 0f, -0.1f), 1.55f, -10f);
+                }),
+                Piece(dir, "Blocked 2x1 Barricade", 2, 1, root =>
+                {
+                    Lot(root, lot, 2, 1);
+                    kit(root, "TrafficBarrier_2", new Vector3(-0.45f, 0f, 0.05f), 0.8f, 0f);
+                    kit(root, "TrafficBarrier_2", new Vector3(0.45f, 0f, -0.05f), 0.8f, 8f);
+                    kit(root, "CinderBlock", new Vector3(0.1f, 0f, 0.3f), 0.25f, 15f);
+                }),
+                Piece(dir, "Blocked 3x1 Container", 3, 1, root =>
+                {
+                    Lot(root, lot, 3, 1);
+                    kit(root, "Container_Red", new Vector3(-0.1f, 0f, 0f), 2.5f, 90f);
+                    kit(root, "Pallet_Broken", new Vector3(1.2f, 0f, 0.1f), 0.5f, 30f);
+                }),
+                Piece(dir, "Blocked 1x3 Wall", 1, 3, root =>
+                {
+                    Lot(root, lot, 1, 3);
+                    BrokenWall(root, wall, rubble, glowDim, 2.7f, true);
+                }),
+                Piece(dir, "Blocked 3x1 Wall", 3, 1, root =>
+                {
+                    Lot(root, lot, 3, 1);
+                    BrokenWall(root, wall, rubble, glowDim, 2.7f, false);
+                }),
+                Piece(dir, "Blocked 2x2 Collapsed", 2, 2, root =>
+                {
+                    Lot(root, lot, 2, 2);
+                    // 崩れた建物の角: L 字の低い壁と、中に落ちた床板とがれき。
+                    Block(root, wall, new Vector3(0f, 0.4f, 0.85f), new Vector3(1.9f, 0.8f, 0.2f), 0f);
+                    Block(root, wall, new Vector3(-0.85f, 0.3f, 0.1f), new Vector3(0.2f, 0.6f, 1.5f), 0f);
+                    Block(root, rubble, new Vector3(0.2f, 0.18f, 0.1f), new Vector3(1.1f, 0.1f, 0.9f), 0f, 14f);
+                    Block(root, rubble, new Vector3(0.55f, 0.15f, -0.5f), new Vector3(0.4f, 0.3f, 0.35f), 25f);
+                    Block(root, steel, new Vector3(-0.3f, 0.45f, 0.55f), new Vector3(0.05f, 0.9f, 0.05f), 0f, 12f);
+                    Block(root, glowDim, new Vector3(0.4f, 0.62f, 0.74f), new Vector3(0.6f, 0.04f, 0.01f), 0f);
+                }),
+                Piece(dir, "Blocked 2x2 Truck", 2, 2, root =>
+                {
+                    Lot(root, lot, 2, 2);
+                    kit(root, "Vehicle_Truck_Armored", new Vector3(0f, 0f, 0f), 1.7f, 35f);
                 }),
             };
 
-            // 奥（画面の上）の背の高い物: 崩れたビル・給水塔・街灯・積んだコンテナ。
-            var tall = new List<GameObject>
+            // 奥の2マス目より先: 崩れたビルの並び（大きさと高さを変えて街並みに見せる）。地面はマップの外の地面。
+            var far = new List<StagePiece>
             {
-                Prefab(dir + "/City Ruin Tall A.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    Block(root, wall, new Vector3(0f, 1.1f, 0f), new Vector3(0.86f, 2.2f, 0.86f), 0f);
-                    Block(root, wall, new Vector3(-0.2f, 2.45f, 0.1f), new Vector3(0.4f, 0.5f, 0.5f), 0f);
-                    Block(root, glowDim, new Vector3(0.1f, 1.7f, -0.435f), new Vector3(0.3f, 0.05f, 0.01f), 0f);
-                }),
-                Prefab(dir + "/City Ruin Tall B.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    Block(root, wall, new Vector3(0f, 0.7f, 0f), new Vector3(0.9f, 1.4f, 0.9f), 0f);
-                    Block(root, steel, new Vector3(0.25f, 1.6f, -0.2f), new Vector3(0.06f, 0.6f, 0.06f), 0f);
-                    Block(root, steel, new Vector3(-0.25f, 1.5f, -0.2f), new Vector3(0.06f, 0.4f, 0.06f), 0f);
-                }),
-                Prefab(dir + "/City Ruin Low.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    Block(root, wall, new Vector3(0f, 0.45f, 0.1f), new Vector3(0.9f, 0.9f, 0.7f), 0f);
-                }),
-                Prefab(dir + "/City Water Tower.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    kit("WaterTower", Vector3.zero, 0.9f, 0f)(root);
-                }),
-                Prefab(dir + "/City Containers.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    kit("Container_Green", new Vector3(0f, 0f, 0f), 0.95f, 90f)(root);
-                }),
-                Prefab(dir + "/City Street Light.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    kit("StreetLights", Vector3.zero, 0.9f, 0f)(root);
-                }),
-                Prefab(dir + "/City Outer Empty Far.prefab", root => Slab(root, outerAsphalt)),
+                Piece(dir, "Far 1x1 Ruin", 1, 1, root => Ruin(root, wall, glowDim, 1f, 1f, 1.6f, false)),
+                Piece(dir, "Far 2x1 Ruin", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 2.4f, true)),
+                Piece(dir, "Far 2x2 Ruin", 2, 2, root => Ruin(root, wall, glowDim, 2f, 2f, 3.2f, false)),
+                Piece(dir, "Far 3x2 Ruin", 3, 2, root => Ruin(root, wall, glowDim, 3f, 2f, 2.2f, false)),
+                Piece(dir, "Far 1x1 Water Tower", 1, 1, root => kit(root, "WaterTower", Vector3.zero, 0.85f, 0f)),
             };
 
-            // マップの中の通れないマス（高さはマスの幅の1倍まで、FR-005）。
-            var blocked = new List<GameObject>
+            // 縁のすぐ外・横・手前: まばらな低い物（outerNearChance の割合のマスだけ）。
+            var near = new List<GameObject>
             {
-                Prefab(dir + "/City Blocked Rubble.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    Block(root, rubble, new Vector3(-0.12f, 0.2f, 0.05f), new Vector3(0.5f, 0.4f, 0.45f), 18f);
-                    Block(root, rubble, new Vector3(0.2f, 0.12f, -0.15f), new Vector3(0.3f, 0.24f, 0.3f), -30f);
-                }),
-                Prefab(dir + "/City Blocked Pickup.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    kit("Vehicle_Pickup_Armored", Vector3.zero, 0.95f, 25f)(root);
-                }),
-                Prefab(dir + "/City Blocked Truck.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    kit("Vehicle_Truck_Armored", Vector3.zero, 0.95f, -20f)(root);
-                }),
-                Prefab(dir + "/City Blocked Wheels.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    kit("Wheels_Stack", new Vector3(-0.15f, 0f, 0.1f), 0.45f, 0f)(root);
-                    kit("Pipes", new Vector3(0.15f, 0f, -0.2f), 0.6f, 70f)(root);
-                }),
-                Prefab(dir + "/City Blocked Barrier.prefab", root =>
-                {
-                    Slab(root, outerAsphalt);
-                    kit("TrafficBarrier_2", new Vector3(0f, 0f, 0f), 0.85f, 0f)(root);
-                    kit("CinderBlock", new Vector3(0.25f, 0f, 0.25f), 0.25f, 20f)(root);
-                }),
+                Prefab(dir + "/Near Rubble.prefab", root =>
+                    Block(root, rubble, new Vector3(0f, 0.1f, 0f), new Vector3(0.4f, 0.2f, 0.35f), 25f)),
+                Prefab(dir + "/Near Car.prefab", root => kit(root, "Vehicle_Sports_Armored", Vector3.zero, 0.9f, 60f)),
+                Prefab(dir + "/Near Barrel.prefab", root => kit(root, "Barrel", Vector3.zero, 0.28f, 0f)),
+                Prefab(dir + "/Near Street Light.prefab", root => kit(root, "StreetLights", Vector3.zero, 0.8f, 0f)),
             };
 
             // P-01: 出現地点は機械側のゲート、本拠地は革命軍のバリケードと見張り台。
             var spawn = Prefab(dir + "/City Spawn Gate.prefab", root =>
             {
-                Slab(root, steel);
+                Lot(root, steel, 1, 1);
                 Block(root, steel, new Vector3(-0.4f, 0.45f, 0f), new Vector3(0.12f, 0.9f, 0.2f), 0f);
                 Block(root, steel, new Vector3(0.4f, 0.45f, 0f), new Vector3(0.12f, 0.9f, 0.2f), 0f);
                 Block(root, steel, new Vector3(0f, 0.86f, 0f), new Vector3(0.92f, 0.1f, 0.2f), 0f);
@@ -184,7 +171,7 @@ namespace UnitySlotTower.Editor.Setup
             });
             var goal = Prefab(dir + "/City Base.prefab", root =>
             {
-                Slab(root, concrete);
+                Lot(root, concrete, 1, 1);
                 Block(root, rubble, new Vector3(0f, 0.12f, -0.38f), new Vector3(0.9f, 0.24f, 0.16f), 0f);
                 Block(root, rubble, new Vector3(-0.38f, 0.12f, 0f), new Vector3(0.16f, 0.24f, 0.7f), 0f);
                 Block(root, rubble, new Vector3(0.38f, 0.12f, 0f), new Vector3(0.16f, 0.24f, 0.7f), 0f);
@@ -194,8 +181,9 @@ namespace UnitySlotTower.Editor.Setup
 
             var look = LoadOrCreate(Folder + "/City.asset");
             look.themeId = "city";
-            look.groundColor = new Color(0.55f, 0.57f, 0.62f);
-            look.highGroundColor = new Color(1f, 1f, 1f);
+            // D-07: マップの中を外周より明るく。道は明るめのアスファルト、高台はさらに明るいコンクリート板。
+            look.groundColor = new Color(0.95f, 0.97f, 1f);
+            look.highGroundColor = new Color(1.25f, 1.27f, 1.3f);
             look.blockedColor = new Color(0.16f, 0.17f, 0.2f);
             look.gridColor = new Color(0.06f, 0.07f, 0.08f);
             look.groundMaterial = asphalt;
@@ -205,14 +193,82 @@ namespace UnitySlotTower.Editor.Setup
             look.highGroundModel = null;
             look.spawnModel = spawn;
             look.goalModel = goal;
-            look.blockedModels = blocked.ToArray();
+            look.blockedModels = new GameObject[0];
+            look.blockedPieces = blocked.ToArray();
             look.baseTowerModels = new GameObject[0];
-            look.modelBaseHeight = 0.1f;
-            look.outerLowModels = low.ToArray();
-            look.outerTallModels = tall.ToArray();
-            look.backgroundColor = new Color(0.03f, 0.035f, 0.045f);
+            look.modelBaseHeight = 0f;
+            look.outerGroundMaterial = outerGround;
+            look.outerFarPieces = far.ToArray();
+            look.outerNearProps = near.ToArray();
+            look.outerNearChance = 0.12f;
+            look.backgroundColor = new Color(0.02f, 0.025f, 0.03f);
             EditorUtility.SetDirty(look);
+            DeleteStalePrefabs(dir);
             return look;
+        }
+
+        private static StagePiece Piece(string dir, string name, int w, int h, System.Action<Transform> build) =>
+            new StagePiece { size = new Vector2Int(w, h), model = Prefab($"{dir}/{name}.prefab", build) };
+
+        // w×h マスの土台（厚み 0.1、上面が原点、中心が原点）。マスの隙間を残さず埋める。
+        private static void Lot(Transform root, Material material, int w, int h) =>
+            Block(root, material, new Vector3(0f, -0.05f, 0f), new Vector3(w, 0.1f, h), 0f);
+
+        // 長さ length の崩れた壁（高さはマスの幅以下）。段々に欠けた上端と、足元のがれき。
+        private static void BrokenWall(Transform root, Material wall, Material rubble, Material glow, float length, bool alongZ)
+        {
+            var heights = new[] { 0.75f, 0.9f, 0.55f, 0.35f, 0.6f };
+            var step = length / heights.Length;
+            for (var i = 0; i < heights.Length; i++)
+            {
+                var along = -length * 0.5f + step * (i + 0.5f);
+                var position = alongZ ? new Vector3(0.05f, heights[i] * 0.5f, along) : new Vector3(along, heights[i] * 0.5f, 0.05f);
+                var size = alongZ ? new Vector3(0.22f, heights[i], step + 0.01f) : new Vector3(step + 0.01f, heights[i], 0.22f);
+                Block(root, wall, position, size, 0f);
+            }
+
+            Block(root, rubble, alongZ ? new Vector3(-0.25f, 0.08f, 0.4f) : new Vector3(0.4f, 0.08f, -0.25f),
+                new Vector3(0.35f, 0.16f, 0.3f), 20f);
+            Block(root, rubble, alongZ ? new Vector3(-0.2f, 0.06f, -0.7f) : new Vector3(-0.7f, 0.06f, -0.2f),
+                new Vector3(0.25f, 0.12f, 0.25f), -15f);
+            Block(root, glow, alongZ ? new Vector3(-0.065f, 0.5f, -0.4f) : new Vector3(-0.4f, 0.5f, -0.065f),
+                alongZ ? new Vector3(0.01f, 0.04f, 0.5f) : new Vector3(0.5f, 0.04f, 0.01f), 0f);
+        }
+
+        // w×d の崩れたビル。高さ height の本体に、欠けた上端と、手前の面にまばらな窓の光。
+        private static void Ruin(Transform root, Material wall, Material glow, float w, float d, float height, bool windows)
+        {
+            var bodyW = w - 0.12f;
+            var bodyD = d - 0.12f;
+            Block(root, wall, new Vector3(0f, height * 0.5f, 0f), new Vector3(bodyW, height, bodyD), 0f);
+            Block(root, wall, new Vector3(-bodyW * 0.25f, height + 0.25f, bodyD * 0.15f),
+                new Vector3(bodyW * 0.4f, 0.5f, bodyD * 0.6f), 0f);
+            Block(root, wall, new Vector3(bodyW * 0.3f, height + 0.1f, -bodyD * 0.2f),
+                new Vector3(bodyW * 0.2f, 0.2f, bodyD * 0.4f), 0f);
+            if (!windows) return;
+            for (var i = 0; i < 1; i++)
+            {
+                Block(root, glow, new Vector3(bodyW * (i == 0 ? -0.2f : 0.25f), height * (i == 0 ? 0.7f : 0.45f), -bodyD * 0.5f - 0.006f),
+                    new Vector3(bodyW * 0.25f, 0.05f, 0.01f), 0f);
+            }
+        }
+
+        private static readonly HashSet<string> Built = new HashSet<string>();
+
+        // 以前の実行で作り、今回は作らなかったプレハブを消す（名前を変えた飾りが残らないように）。作り直した物は GUID を保つ。
+        private static void DeleteStalePrefabs(string dir)
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { dir }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!Built.Contains(path)) AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        private static void Block(Transform root, Material material, Vector3 position, Vector3 size, float yaw, float tilt)
+        {
+            Block(root, material, position, size, yaw);
+            root.GetChild(root.childCount - 1).localRotation = Quaternion.Euler(tilt, yaw, 0f);
         }
 
         private const string KitFolder = "Assets/UnitySlotTower/Art/Stage/Quaternius/ZombieKit/";
@@ -301,6 +357,7 @@ namespace UnitySlotTower.Editor.Setup
             try
             {
                 build(root.transform);
+                Built.Add(path);
                 return PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally
