@@ -2,21 +2,13 @@
 
 ## 現在の作業
 
-更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 変更13 まで実装・検証済み。残りは T007（ユーザーの Play 確認）。**
-- 正本: [`specs/021-battle-hud-layout/spec.md`](../../specs/021-battle-hud-layout/spec.md)（承認済み: 初版〜変更13、変更9〜13 の D-22〜D-26 はユーザーの直接の依頼）、`plan.md`（変更4〜6 節）、`tasks.md`（T001〜T006・T008〜T030 完了）。
-- 変更7〜9: 縁は自作の金色の結晶の帯（`Art/VFX/GoldFrame/`）、HUD を避ける道（`CoinFountainEffect.BuildFramePath`）、角の絵、左上の `Skill Tray` は左の縁の内側（`KeepTrayInsideFrame`）。
-- 変更10（D-23）: つまみの幅 0.44→0.32（`BattleHudLayoutSetup.BuildDrawer`）。お金の倍率は左上の欄から外し、つまみの中の所持金の隣に金色の「×1.5」（`BuildMoneyRate`、倍率 1 の間は濃さ0、`SlotSkillTray.Holds`・`OperationBarStatus.SetRate`）。縁を控えめに（`frameThickness` 0.06→0.045、きらめき 4→3・2.2→1.7、光の筋の濃さ 0.75→0.45）。縁が細くなってつまみの高さより低くなり、つまみの上の隙間（変更9 の「横の線は最低でも縁の太さ」で線が浮いていた）が消えた。
-- 変更11（D-24）: 縁の太さは 0.06 に戻す（`Game.unity` も保存済み）。
-- 変更13（D-26）: つまみの左右も角で曲げて飾る。つまみが縁より低いので上の外角と下の内角が少し重なる（`FrameSeamOverlap` はこの組を数えない）。画像 `s021-v13-stage1.png`・`s021-v13-stage4-open.png`・`s021-v13-stage4-closed.png`（倍率 2.0 の画面も含む）。PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8。
-- 検証（変更11 後）: PlayMode 成功88・スキップ1（撮影用）・失敗0、ハーネス 8/8。EditMode は未実行（Core 変更なし）。画像 `Artifacts/Automation/Editor/s021/s021-v11-stage1.png`・`s021-v11-stage4-open.png`・`s021-v11-stage4-closed.png`。
-- 変更12（D-25）: お金の倍率は表 `coin_rates`（`slot_rules.csv`、1.1 1.3 1.5 2.0）で、`coin_step`・`coin_cap` は廃止。テスト用の `SlotTestRules.Create(coinStep, coinCap)` は昔の形を表に直して渡す（`coinRates:` で直接も可）。倒したときのお札は同時に大量に飛んでよい（上限 400、プール 480）。
-- 検証（変更12 後）: EditMode 694 中失敗10（すべて作業中の `slot_patterns.csv` の出目の合計 27 による。今回の新しいテスト3件は成功）、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8。倍率 2.0 の画面は未撮影。
-- `slot_patterns.csv` はユーザーが Excel で編集中（開いていると EditMode が共有違反で落ちる）。合計を 20 に戻すまで slot_patterns 関係の10件は落ちる。
-- 未撮影: battle_a/elite_a/boss_a の画像（変更3 から）。縦長のステージは別 spec（ユーザー回答）。
-- `slot_patterns.csv` の変更はユーザーの作業（このコミットに含めていない）。
-- Unity 自動操作は停止済み（8080 閉、Editor は開いたまま、Play も停止）。
-- 次の操作: ユーザーが Play でつまみ・×倍率・縁の濃さを確認 → 調整 → T007 を閉じて spec 021 を閉じる。
-- 続く注意: Play 中の撮影は CLI 1回に1〜2秒かかるので短い演出は `Time.timeScale` を下げる（0.02 程度）。高解像度は `camera screenshot --super-size 3`。`Battlefield.AddUnit` は省略可能な引数があるので反射では `GetParameters()` の既定値で埋める。ステージ1の見せ場では `Battlefield.Advance` が止まるので効果の待ちは `AdvanceEffectDelays(steps)`。CLI の失敗時の出力は `*> file` で拾う。
+更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 は完了。次は「見た目」のうちステージ・背景（ユーザーが選択）。spec はまだない。**
+- spec 021（[`specs/021-battle-hud-layout/`](../../specs/021-battle-hud-layout/spec.md)）: 2026-12-06 ユーザーが変更10〜13 の確認項目（つまみ・×倍率・縁の濃さ・お札の量）を OK、T007 を閉じて完了。
+- 最終検証: EditMode 694/694 成功（2026-12-06、`slot_patterns.csv` は合計20に戻っている）、PlayMode 成功88・スキップ1・失敗0（変更13 時点）、ハーネス 8/8（変更13 時点）。
+- 次: ステージ・背景の見た目。大きな変更なので `spec` スキルで spec 022 を作る。方針の前提はメモ「デザイナーのキャラが世界観を決め、AI がステージ・背景の素材を探す」と [`docs/DESIGN_ASSETS.md`](../DESIGN_ASSETS.md)「戦闘ステージを見やすくする基準」（置くときの光は変えずにマス側で合わせる、今はマスのモデルを外して立方体）。デザイナーのキャラモデルはまだリポジトリにない。世界観の手がかりをユーザーに確認中。
+- 未撮影: battle_a/elite_a/boss_a の画像（spec 021 変更3 から）。縦長のステージは別 spec（ユーザー回答）。
+- Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。
+- 続く注意: Play 中の撮影は CLI 1回に1〜2秒かかるので短い演出は `Time.timeScale` を下げる（0.02 程度）。高解像度は `camera screenshot --super-size 3`。`Battlefield.AddUnit` は省略可能な引数があるので反射では `GetParameters()` の既定値で埋める。CLI の失敗時の出力は `*> file` で拾う。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF。PlayMode テストは `PlayModeTestSetup` が見せ場を飛ばす。ui_texts.csv に字を足したら `Create Text Mode Font (T352)` を再実行。
 
 ### 作業の注意
