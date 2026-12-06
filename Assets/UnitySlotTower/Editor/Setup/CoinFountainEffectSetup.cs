@@ -79,6 +79,11 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("glowSprite").objectReferenceValue = glow;
             // spec 021 変更7: 黄金の縁の結晶の帯・きらめき。変更8: 縁は HUD より後ろの層に描き、札の列とつまみを避ける。
             serialized.FindProperty("frameSprite").objectReferenceValue = GoldFrameTextures.CrystalStrip();
+            // 変更9: 角の絵（内角・外角）と、左の縁の内側へ寄せる発動中のスキルの欄。
+            serialized.FindProperty("frameInnerCornerSprite").objectReferenceValue = GoldFrameTextures.InnerCorner();
+            serialized.FindProperty("frameOuterCornerSprite").objectReferenceValue = GoldFrameTextures.OuterCorner();
+            var tray = Object.FindAnyObjectByType<SlotSkillTray>(FindObjectsInactive.Include);
+            serialized.FindProperty("skillTray").objectReferenceValue = tray != null ? (RectTransform)tray.transform : null;
 
             serialized.FindProperty("frameGlintSprite").objectReferenceValue = GoldFrameTextures.Glint();
             serialized.FindProperty("drawer").objectReferenceValue = Object.FindAnyObjectByType<CardDrawer>(FindObjectsInactive.Include);

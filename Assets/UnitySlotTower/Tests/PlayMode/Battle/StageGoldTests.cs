@@ -28,6 +28,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return null;
             Assert.That((battle.Field.Effects.MoneyRate, fountain.FrameStage, fountain.IsFrameBottomShown, fountain.IsFrameSideShown),
                 Is.EqualTo((1d, 0, false, false)), "倍率が 1 なのに縁が出る");
+            // 変更9: 発動中のスキルの欄は、縁が出ていなくても左の縁の内側にある。
+            Assert.That(fountain.SkillTrayClearance, Is.GreaterThanOrEqualTo(-0.5f), "縁が無いとき、スキルの欄が左の縁の場所に重なる");
 
             var widths = new float[5];
             var sides = new float[5];
@@ -53,6 +55,9 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 $"縁の広がりが段と合わない（下の幅 {widths[1]:0}/{widths[2]:0}/{widths[4]:0}、左右の長さ {sides[3]:0}/{sides[4]:0}）");
             Assert.That((glints[1] > 0, glints[4] > glints[1], fountain.FrameBehindHud), Is.EqualTo((true, true, true)),
                 $"きらめき（{glints[1]}/{glints[4]}）の数が段と合わない・縁が HUD より手前に描かれる");
+            // 変更9: 4段目は角が片側3つ（つまみの上の外角、つまみの下・モニターの下の内角）出て、帯と角が重ならない。スキルの欄は縁の内側。
+            Assert.That((fountain.FrameJointCount, fountain.FrameSeamOverlap() < 0.01f, fountain.SkillTrayClearance >= -0.5f), Is.EqualTo((6, true, true)),
+                $"角の数・継ぎ目の重なり（{fountain.FrameSeamOverlap():0}）・スキルの欄の位置（{fountain.SkillTrayClearance:0}）が違う");
 
             // 札を閉じると下の縁は戦闘モニターの下端へ下がり、つまみの上を回り込む（重ならない）。
             var drawer = Object.FindAnyObjectByType<CardDrawer>();
@@ -60,8 +65,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             drawer.Snap(false);
             yield return null;
             yield return null;
-            Assert.That((fountain.IsFrameBottomShown, fountain.FrameHudOverlap() < 0.01f, fountain.FrameSideLength > sides[4]),
-                Is.EqualTo((true, true, true)), $"札を閉じたとき縁が下がらない・つまみに重なる（下の幅 {openWidth:0}→{fountain.FrameBottomWidth:0}）");
+            Assert.That((fountain.IsFrameBottomShown, fountain.FrameHudOverlap() < 0.01f, fountain.FrameSideLength > sides[4], fountain.FrameSeamOverlap() < 0.01f),
+                Is.EqualTo((true, true, true, true)), $"札を閉じたとき縁が下がらない・つまみに重なる（下の幅 {openWidth:0}→{fountain.FrameBottomWidth:0}）");
             drawer.Snap(true);
 
             // 次のステージ（同じ番号で始め直す）で倍率が 1 に戻り、縁が消える。

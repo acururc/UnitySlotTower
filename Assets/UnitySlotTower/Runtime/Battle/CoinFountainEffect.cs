@@ -56,7 +56,13 @@ namespace UnitySlotTower.Battle
         [SerializeField] private BattleActorsView actorsView;
         [Tooltip("縁の絵（辺に沿って繰り返す、下が外側・上が内側）。Setup が金色の結晶の帯を入れる（spec 021 変更7）。空なら金貨の絵。")]
         [SerializeField] private Sprite frameSprite;
+        [Tooltip("縁の角の絵（左下が角、線の太さの正方形、対角線で左右対称）。内角は2辺に台が付く留め継ぎ、外角は角の点から扇に広がる結晶（変更9）。")]
+        [SerializeField] private Sprite frameInnerCornerSprite;
+        [SerializeField] private Sprite frameOuterCornerSprite;
         [SerializeField] private Color frameColor = Color.white;
+        [Tooltip("左上の発動中のスキルの欄。縁が出ていないときも、左の縁の内側（縁の太さ＋すき間）に左端を合わせる（変更9）。")]
+        [SerializeField] private RectTransform skillTray;
+        [SerializeField, Range(0f, 1f)] private float skillTrayGap = 0.15f;
         [Tooltip("開閉式の札。下の縁は札の列の上端に沿い、つまみの上を回り込む（spec 021 変更8）。空なら Awake で探す。")]
         [SerializeField] private CardDrawer drawer;
         [Tooltip("縁を描く層。HUD（発動中スキル・ボタン・札）より後ろに置き、HUD を縁の上に重ねる（変更8）。この層と同じ親で画面いっぱい。空ならこの層。")]
@@ -181,6 +187,9 @@ namespace UnitySlotTower.Battle
         private readonly float[] _segLength = new float[FrameSegments * 2];
         private readonly float[] _segShown = new float[FrameSegments * 2];
         private readonly Image[] _strips = new Image[FrameSegments * 2];
+        // 変更9: 線と次の線の継ぎ目の角（片側 3つ、継ぎ目 j は線 j と j+1 の間）。
+        private const int FrameJoints = FrameSegments - 1;
+        private readonly Image[] _joints = new Image[FrameJoints * 2];
         private float _frameThicknessNow;
         private float _frameFill;
         private bool _coinsToFrame;
@@ -213,6 +222,70 @@ namespace UnitySlotTower.Battle
         /// <summary>中央から右へ下の縁が伸びた長さの2倍（つまみの周り＋札の上、この層の単位）と、右の辺の長さ（テスト用）。</summary>
         public float FrameBottomWidth => 2f * (_segShown[FrameSegments] + _segShown[FrameSegments + 1] + _segShown[FrameSegments + 2]);
         public float FrameSideLength => _segShown[FrameSegments + 3];
+
+        /// <summary>出ている角の数（テスト用、変更9）。</summary>
+        public int FrameJointCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var joint in _joints)
+                {
+                    count += joint != null && joint.gameObject.activeSelf ? 1 : 0;
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>出ている帯どうし・帯と角が重なる面積（この層の単位の2乗、テスト用、変更9。0 でなければ継ぎ目が重なる）。</summary>
+        public float FrameSeamOverlap()
+        {
+            var total = 0f;
+            var count = _strips.Length + _joints.Length;
+            for (var a = 0; a < count; a++)
+            {
+                for (var b = a + 1; b < count; b++)
+                {
+                    if (PartRect(a, out var ra) && PartRect(b, out var rb))
+                    {
+                        total += Overlap(ra, rb);
+                    }
+                }
+            }
+
+            return total;
+        }
+
+        // 帯（0〜7）・角（8〜13）の今の四角（この層のローカル座標）。出ていなければ false。
+        private bool PartRect(int index, out Rect rect)
+        {
+            rect = default;
+            var image = index < _strips.Length ? _strips[index] : _joints[index - _strips.Length];
+            if (image == null || !image.gameObject.activeSelf)
+            {
+                return false;
+            }
+
+            if (index < _strips.Length)
+            {
+                StripSpan(index, out var a, out var b);
+                var p = _segFrom[index] + _segDir[index] * a;
+                var q = _segFrom[index] + _segDir[index] * b + _segNormal[index] * _frameThicknessNow;
+                rect = Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
+                return true;
+            }
+
+            var joint = index - _strips.Length;
+            var o = joint / FrameJoints * FrameSegments + joint % FrameJoints;
+            var corner = _segFrom[o + 1];
+            var far = corner + (_segNormal[o] + _segNormal[o + 1]) * _frameThicknessNow;
+            rect = Rect.MinMaxRect(Mathf.Min(corner.x, far.x), Mathf.Min(corner.y, far.y), Mathf.Max(corner.x, far.x), Mathf.Max(corner.y, far.y));
+            return true;
+        }
+
+        /// <summary>発動中のスキルの欄の左端と、左の縁の内側の端との差（この層の単位、テスト用、変更9。0 以上なら重ならない）。</summary>
+        public float SkillTrayClearance => skillTray == null ? 0f : LocalRect(skillTray).xMin - (BattleRect().xMin + BattleRect().width * frameThickness);
 
         /// <summary>縁の部品がクリックを受けるか（テスト用、受けてはいけない）。</summary>
         public bool FrameBlocksClicks
@@ -722,6 +795,7 @@ namespace UnitySlotTower.Battle
             var effects = battle.Field?.Effects;
             var tenths = effects == null ? 0 : Mathf.RoundToInt((float)((effects.MoneyRate - 1d) * 10d));
             UpdateFrame(effects);
+            KeepTrayInsideFrame();
             SetSparkles(Mathf.Clamp(tenths, 0, MaxSparkles));
             if (_sparkleCount == 0)
             {
@@ -775,6 +849,27 @@ namespace UnitySlotTower.Battle
             DrawFrame();
         }
 
+        // 発動中のスキルの欄を左の縁の内側へ寄せる（変更9）。縁が出ていなくても同じ所に置き、縁が伸びても動かない。
+        private void KeepTrayInsideFrame()
+        {
+            if (skillTray == null || battleCamera == null)
+            {
+                return;
+            }
+
+            var monitor = BattleRect();
+            var inside = monitor.xMin + monitor.width * frameThickness * (1f + skillTrayGap);
+            var shift = inside - LocalRect(skillTray).xMin;
+            if (Mathf.Abs(shift) < 0.01f)
+            {
+                return;
+            }
+
+            var parent = skillTray.parent;
+            var local = parent != null ? parent.InverseTransformVector(_layer.TransformVector(new Vector3(shift, 0f, 0f))).x : shift;
+            skillTray.anchoredPosition += new Vector2(local, 0f);
+        }
+
         /// <summary>倍率の段（倍率 1 で 0、coin_step ごとに 1 ずつ、上限 coin_cap で 4）。</summary>
         private int FrameStageOf(SlotEffects effects)
         {
@@ -809,7 +904,8 @@ namespace UnitySlotTower.Battle
                 tab = LocalRect(drawer.TabRect);
             }
 
-            var tabTop = Mathf.Clamp(tab.yMax, baseY, monitor.yMax);
+            // つまみが縁の太さより低いときも、横を下りる線を太さ分は取る（上の外角と下の内角が重ならない、変更9）。
+            var tabTop = Mathf.Clamp(tab.width > 0f ? Mathf.Max(tab.yMax, baseY + thickness) : tab.yMax, baseY, monitor.yMax);
             for (var side = 0; side < 2; side++)
             {
                 var sign = side == 0 ? -1f : 1f;
@@ -817,7 +913,8 @@ namespace UnitySlotTower.Battle
                 var edgeX = side == 0 ? monitor.xMin : monitor.xMax;
                 var o = side * FrameSegments;
                 SetSegment(o, new Vector2(tab.center.x, tabTop), new Vector2(sign, 0f), Vector2.up, Mathf.Abs(tabEdge - tab.center.x));
-                SetSegment(o + 1, new Vector2(tabEdge, tabTop + thickness), Vector2.down, new Vector2(sign, 0f), tabTop + thickness - baseY);
+                // 線どうしは角の点でつながる（帯の重なる正方形は角の絵が受け持つ、変更9）。
+                SetSegment(o + 1, new Vector2(tabEdge, tabTop), Vector2.down, new Vector2(sign, 0f), tabTop - baseY);
                 SetSegment(o + 2, new Vector2(tabEdge, baseY), new Vector2(sign, 0f), Vector2.up, Mathf.Abs(edgeX - tabEdge));
                 SetSegment(o + 3, new Vector2(edgeX, baseY), Vector2.up, new Vector2(-sign, 0f), monitor.yMax - baseY);
             }
@@ -921,6 +1018,11 @@ namespace UnitySlotTower.Battle
                 PlaceStrip(i);
             }
 
+            for (var i = 0; i < _joints.Length; i++)
+            {
+                PlaceJoint(i);
+            }
+
             DrawGlints();
             DrawSweeps();
         }
@@ -938,6 +1040,12 @@ namespace UnitySlotTower.Battle
                 _strips[i] = NewImage("Gold Frame " + i, frameSprite != null ? frameSprite : coinSprite, FrameParent);
                 _strips[i].type = Image.Type.Tiled;
                 _strips[i].color = frameColor;
+            }
+
+            for (var i = 0; i < _joints.Length; i++)
+            {
+                _joints[i] = NewImage("Gold Frame Corner " + i, frameInnerCornerSprite != null ? frameInnerCornerSprite : coinSprite, FrameParent);
+                _joints[i].color = frameColor;
             }
 
             for (var i = 0; i < _sweeps.Length; i++)
@@ -965,7 +1073,8 @@ namespace UnitySlotTower.Battle
         private void PlaceStrip(int index)
         {
             var strip = _strips[index];
-            var show = _segShown[index] > 1f;
+            StripSpan(index, out var from, out var to);
+            var show = _segShown[index] > 1f && to - from > 1f;
             Show(strip, show);
             if (!show)
             {
@@ -974,9 +1083,9 @@ namespace UnitySlotTower.Battle
 
             var rect = strip.rectTransform;
             var normal = _segNormal[index];
-            var center = _segFrom[index] + _segDir[index] * (_segShown[index] * 0.5f) + normal * (_frameThicknessNow * 0.5f);
+            var center = _segFrom[index] + _segDir[index] * ((from + to) * 0.5f) + normal * (_frameThicknessNow * 0.5f);
             rect.anchoredPosition = ToFrame(center);
-            rect.sizeDelta = new Vector2(_segShown[index], _frameThicknessNow);
+            rect.sizeDelta = new Vector2(to - from, _frameThicknessNow);
             rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(normal.y, normal.x) * Mathf.Rad2Deg - 90f);
             // 絵の1枚の高さを帯の太さに合わせる。
             var sprite = strip.sprite;
@@ -986,6 +1095,59 @@ namespace UnitySlotTower.Battle
                 var natural = sprite.rect.height / Mathf.Max(0.0001f, strip.pixelsPerUnit);
                 strip.pixelsPerUnitMultiplier = Mathf.Max(0.01f, natural / _frameThicknessNow);
             }
+        }
+
+        // 継ぎ目 joint（片側 0〜2、全体で 0〜5）の前の線の番号。
+        private static int JointSegment(int joint) => joint / FrameJoints * FrameSegments + joint % FrameJoints;
+
+        // 継ぎ目に角を出すか: 次の線が伸び始めていて、両方の線に長さがある。
+        private bool JointShown(int joint)
+        {
+            var o = JointSegment(joint);
+            return _segShown[o + 1] > 1f && _segLength[o] > 1f && _segLength[o + 1] > 1f;
+        }
+
+        // 内角（次の線の帯が前の線の帯の上に重なる側へ曲がる）か。外角は前の線の先の外側に正方形のすき間ができる。
+        private bool InnerJoint(int joint)
+        {
+            var o = JointSegment(joint);
+            return Vector2.Dot(_segNormal[o + 1], _segDir[o]) < 0f;
+        }
+
+        // 線 index の帯を描く範囲（線の始まりからの長さ）。内角の正方形の分は角の絵に任せて帯を短くする。
+        private void StripSpan(int index, out float from, out float to)
+        {
+            var s = index % FrameSegments;
+            var side = index / FrameSegments * FrameJoints;
+            from = s > 0 && JointShown(side + s - 1) && InnerJoint(side + s - 1) ? _frameThicknessNow : 0f;
+            var end = s < FrameSegments - 1 && JointShown(side + s) && InnerJoint(side + s) ? _frameThicknessNow : 0f;
+            to = Mathf.Max(from, Mathf.Min(_segShown[index], _segLength[index] - end));
+        }
+
+        // 角 1つ: 角の点から2本の線の法線の側へ、縁の太さの正方形。絵は左下が角なので、対角線（1,1）を2本の法線の和へ回す。
+        private void PlaceJoint(int joint)
+        {
+            var image = _joints[joint];
+            var show = JointShown(joint);
+            Show(image, show);
+            if (!show)
+            {
+                return;
+            }
+
+            var o = JointSegment(joint);
+            var inner = InnerJoint(joint);
+            var sprite = inner ? frameInnerCornerSprite : frameOuterCornerSprite;
+            if (sprite != null && image.sprite != sprite)
+            {
+                image.sprite = sprite;
+            }
+
+            var diagonal = _segNormal[o] + _segNormal[o + 1];
+            var rect = image.rectTransform;
+            rect.anchoredPosition = ToFrame(_segFrom[o + 1] + diagonal * (_frameThicknessNow * 0.5f));
+            rect.sizeDelta = Vector2.one * _frameThicknessNow;
+            rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(diagonal.y, diagonal.x) * Mathf.Rad2Deg - 45f);
         }
 
         // きらめき: 出ている縁の上のでたらめな場所で、ふくらんで光って消える。段が上がるほど数を増やす。
@@ -1059,6 +1221,11 @@ namespace UnitySlotTower.Battle
             {
                 _segShown[i] = 0f;
                 Show(_strips[i], false);
+            }
+
+            foreach (var joint in _joints)
+            {
+                Show(joint, false);
             }
 
             for (var i = 0; i < MaxFrameGlints; i++)

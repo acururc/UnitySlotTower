@@ -25,3 +25,4 @@
 - [x] T023 (変更7) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
 - [x] T024 (変更8 D-21・FR-012) 縁の道を HUD に合わせる（つまみの上を回り込み札の列の上端に沿う、閉じればモニターの下端、左右は上の端まで）、縁は HUD の後ろの層（`Gold Frame Layer`）、宝石飾りをなくす — 検証: PlayMode `StageGoldTests`（段ごとに札・つまみと重ならない、HUD の後ろ、閉じても重ならない）成功、画像 `s021-v8-frame1.png`・`frame4-open.png`・`frame4-closed.png`
 - [x] T025 (変更8) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
+- [x] T026 (変更9 D-22・FR-012) 縁の角に内角・外角の絵（`Gold Crystal Corner Inner/Outer.png`）を置き帯を角で止める、つまみの横の線は最低でも縁の太さ、左上のスキルの欄を常に左の縁の内側へ — 検証: PlayMode 成功88・スキップ1・失敗0（`StageGoldTests` に角6つ・継ぎ目の重なり0・欄が縁の内側を追加）、ハーネス 8/8、画像 `s021-v9-frame4-open.png`・`s021-v9-frame4-closed.png`。EditMode は未実行（Core の変更なし）
