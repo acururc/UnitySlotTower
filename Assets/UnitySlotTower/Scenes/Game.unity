@@ -228793,6 +228793,9 @@ MonoBehaviour:
   modelBaseHeight: 0.2
   gridColor: {r: 0.12, g: 0.1, b: 0.08, a: 1}
   gridLineWidth: 0.03
+  looks:
+  - {fileID: 11400000, guid: d3008754b013b9a42b8670fdba9106b0, type: 2}
+  outerReach: 8
 --- !u!4 &1813959774
 Transform:
   m_ObjectHideFlags: 0

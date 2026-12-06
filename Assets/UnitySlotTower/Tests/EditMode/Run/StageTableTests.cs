@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnitySlotTower.Core.Data;
 using UnitySlotTower.Core.Run;
+using UnitySlotTower.Tests.EditMode.Data;
 
 namespace UnitySlotTower.Tests.EditMode.Run
 {
@@ -73,6 +74,39 @@ namespace UnitySlotTower.Tests.EditMode.Run
                 "stage,map_id,wave_mode,boss,enemy_hp_rate\n1,first,clear,none,0\n"))).Error;
 
             Assert.That((error.Line, error.Column), Is.EqualTo((2, 5)));
+        }
+
+        [Test]
+        [Description("spec 022 FR-006: theme 列でステージの舞台を読み、列がなければ city")]
+        public void Theme_Is_Read_And_Defaults_To_City()
+        {
+            var table = StageTable.Load(CsvParser.Parse(StageTable.FileName,
+                "stage,map_id,wave_mode,boss,theme\n1,first,clear,none,city\n4,elite_a,timed,mid_boss,facility\n8,boss_a,timed,final_boss,core\n"));
+
+            Assert.That((table.Get(1).ThemeId, table.Get(4).ThemeId, table.Get(8).ThemeId, Load("1,first,clear,none\n").Get(1).ThemeId),
+                Is.EqualTo(("city", "facility", "core", "city")));
+        }
+
+        [Test]
+        [Description("spec 022 FR-006: 未知の舞台はその升の誤り")]
+        public void Unknown_Theme_Is_An_Error_At_Its_Cell()
+        {
+            var error = Assert.Throws<CsvFormatException>(() => StageTable.Load(CsvParser.Parse(StageTable.FileName,
+                "stage,map_id,wave_mode,boss,theme\n1,first,clear,none,forest\n"))).Error;
+
+            Assert.That((error.Line, error.Column), Is.EqualTo((2, 5)));
+        }
+
+        [Test]
+        [Description("spec 022 D-04: 実データは 1〜3 city、4〜7 facility、8 core")]
+        public void Real_Stages_Use_The_Agreed_Themes()
+        {
+            var table = StageTable.Load(CsvParser.Parse(StageTable.FileName,
+                System.IO.File.ReadAllText(System.IO.Path.Combine(TablePaths.Root, StageTable.FileName))));
+            var themes = new List<string>();
+            foreach (var stage in table.Stages) themes.Add(stage.ThemeId);
+
+            Assert.That(themes, Is.EqualTo(new[] { "city", "city", "city", "facility", "facility", "facility", "facility", "core" }));
         }
     }
 }

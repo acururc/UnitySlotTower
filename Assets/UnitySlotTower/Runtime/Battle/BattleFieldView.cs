@@ -52,6 +52,16 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Color gridColor = new Color(0.12f, 0.1f, 0.08f);
         [SerializeField] private float gridLineWidth = 0.03f;
 
+        // spec 022: 舞台ごとの見た目。Show に渡す theme の値で選び、なければ上の既定値で描く。
+        [Header("Stage looks (spec 022)")]
+        [SerializeField] private StageLook[] looks;
+        [Tooltip("マップの外に飾りを置く範囲の上限（マップの縁からのマス数）。")]
+        [SerializeField] private int outerReach = 8;
+
+        private StageLook _look;
+        private Transform _outerRoot;
+        private Color? _defaultBackground;
+
         private MaterialPropertyBlock _block;
         private CsvTable _paths;
         private Transform _tilesRoot;
@@ -81,6 +91,9 @@ namespace UnitySlotTower.Battle
             public Renderer[] Parts;
             public float Until;
             public Color Normal;
+            // spec 022: モデルの本拠地は光っていない間はマテリアルの色のまま（色の上書きを外す）。
+            public bool KeepMaterials;
+            public bool Painted;
         }
         private readonly System.Collections.Generic.Dictionary<GridPoint, Marker> _exits =
             new System.Collections.Generic.Dictionary<GridPoint, Marker>();
@@ -157,8 +170,18 @@ namespace UnitySlotTower.Battle
 
         private void PaintMarker(Marker marker, Color flash)
         {
-            _block.SetColor(BaseColor, marker.Until > Time.unscaledTime ? flash : marker.Normal);
+            var flashing = marker.Until > Time.unscaledTime;
+            if (marker.KeepMaterials && !flashing)
+            {
+                if (!marker.Painted) return;
+                for (var i = 0; i < marker.Parts.Length; i++) marker.Parts[i].SetPropertyBlock(null);
+                marker.Painted = false;
+                return;
+            }
+
+            _block.SetColor(BaseColor, flashing ? flash : marker.Normal);
             for (var i = 0; i < marker.Parts.Length; i++) marker.Parts[i].SetPropertyBlock(_block);
+            marker.Painted = true;
         }
 
         public BattleMap Map { get; private set; }
@@ -228,11 +251,15 @@ namespace UnitySlotTower.Battle
             throw new InvalidOperationException($"マップ '{id}' の表が設定されていない");
         }
 
-        /// <summary>マップの表示を作り直す（ステージの切り替え）。</summary>
-        public void Show(BattleMap map)
+        /// <summary>今の舞台の見た目（spec 022）。なければ null（既定の立方体）。</summary>
+        public StageLook Look => _look;
+
+        /// <summary>マップの表示を作り直す（ステージの切り替え）。theme は stages.csv の舞台（spec 022）で、合う見た目がなければ既定の見た目。</summary>
+        public void Show(BattleMap map, string theme = null)
         {
             ResetPathCues();
-            if (map == Map)
+            var look = FindLook(theme);
+            if (map == Map && look == _look)
             {
                 return;
             }
@@ -243,16 +270,138 @@ namespace UnitySlotTower.Battle
                 Destroy(_modelsRoot.gameObject);
                 Destroy(_pathsRoot.gameObject);
                 Destroy(_markersRoot.gameObject);
+                Destroy(_outerRoot.gameObject);
             }
 
             _lines.Clear();
             Map = map;
+            _look = look;
             _exits.Clear();
             _bases.Clear();
             BuildTiles();
             BuildPaths();
             FitCamera();
+            BuildOuter();
         }
+
+        private StageLook FindLook(string theme)
+        {
+            if (string.IsNullOrEmpty(theme) || looks == null) return null;
+            foreach (var look in looks)
+            {
+                if (look != null && look.themeId == theme) return look;
+            }
+            return null;
+        }
+
+        private GameObject GroundModel => _look != null ? _look.groundModel : groundModel;
+        private GameObject HighGroundModel => _look != null ? _look.highGroundModel : highGroundModel;
+        private GameObject SpawnModel => _look != null ? _look.spawnModel : spawnModel;
+        private GameObject GoalModel => _look != null ? _look.goalModel : goalModel;
+        private GameObject[] BlockedModels => _look != null ? _look.blockedModels : blockedModels;
+        private GameObject[] BaseTowerModels => _look != null ? _look.baseTowerModels : baseTowerModels;
+        private float ModelBaseHeight => _look != null ? _look.modelBaseHeight : modelBaseHeight;
+        private Color GridColor => _look != null ? _look.gridColor : gridColor;
+
+        // spec 022: 舞台のマスの立方体のマテリアル（色は TileColor を掛ける）。なければ既定のマテリアル。
+        private Material TileMaterial(MapTile tile)
+        {
+            if (_look == null) return null;
+            switch (tile)
+            {
+                case MapTile.HighGround:
+                    return _look.highGroundMaterial;
+                case MapTile.Blocked:
+                    return _look.blockedMaterial;
+                case MapTile.Ground:
+                    return _look.groundMaterial;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// D-06: カメラに映るマップの外のマスに飾りを置く。縁のすぐ外と手前（画面の下）は低い物、
+        /// 奥（画面の上）の2マス目より先は背の高い物も置く。位置で選ぶので同じマップは毎回同じ見た目。
+        /// </summary>
+        private void BuildOuter()
+        {
+            _outerRoot = new GameObject("Outer").transform;
+            _outerRoot.SetParent(transform, false);
+            if (battleCamera != null)
+            {
+                if (_defaultBackground == null) _defaultBackground = battleCamera.backgroundColor;
+                battleCamera.backgroundColor = _look != null ? _look.backgroundColor : _defaultBackground.Value;
+            }
+
+            if (_look == null || battleCamera == null) return;
+            var low = _look.outerLowModels;
+            var tall = _look.outerTallModels;
+            if ((low == null || low.Length == 0) && (tall == null || tall.Length == 0)) return;
+
+            if (!VisibleCells(out var minX, out var minY, out var maxX, out var maxY)) return;
+            for (var y = minY; y <= maxY; y++)
+            {
+                for (var x = minX; x <= maxX; x++)
+                {
+                    if (x >= 0 && x < Map.Width && y >= 0 && y < Map.Height) continue;
+                    var useTall = y <= -2 && tall != null && tall.Length > 0;
+                    var pool = useTall ? tall : low;
+                    if (pool == null || pool.Length == 0) continue;
+                    // 並びに規則が見えないよう、位置を混ぜてから選ぶ。
+                    var hash = unchecked(x * 374761393 + y * 668265263);
+                    hash = unchecked((hash ^ (hash >> 13)) * 1274126177);
+                    hash ^= hash >> 16;
+                    var prefab = pool[(hash & 0x7fffffff) % pool.Length];
+                    if (prefab == null) continue;
+                    PlaceOuterModel(prefab, new GridPoint(x, y));
+                }
+            }
+        }
+
+        // ビューポートの縁を地面に投げて、映るマスの範囲を求める（マップの縁から outerReach マスまで）。
+        private bool VisibleCells(out int minX, out int minY, out int maxX, out int maxY)
+        {
+            minX = 0; minY = 0; maxX = Map.Width - 1; maxY = Map.Height - 1;
+            var plane = new Plane(transform.up, transform.position);
+            var found = false;
+            float loX = float.MaxValue, hiX = float.MinValue, loZ = float.MaxValue, hiZ = float.MinValue;
+            for (var i = 0; i <= 4; i++)
+            {
+                for (var j = 0; j <= 4; j++)
+                {
+                    var ray = battleCamera.ViewportPointToRay(new Vector3(i / 4f, j / 4f, 0f));
+                    var local = plane.Raycast(ray, out var distance)
+                        ? transform.InverseTransformPoint(ray.GetPoint(distance))
+                        // 地平線より上を向く線は奥へ遠くまで届くものとして扱う。
+                        : transform.InverseTransformPoint(ray.GetPoint(1000f));
+                    loX = Mathf.Min(loX, local.x); hiX = Mathf.Max(hiX, local.x);
+                    loZ = Mathf.Min(loZ, local.z); hiZ = Mathf.Max(hiZ, local.z);
+                    found = true;
+                }
+            }
+            if (!found) return false;
+            // CellToLocal の逆: x = X - (W-1)/2、z = ((H-1)/2 - Y) * CellDepth。
+            minX = Mathf.Max(-outerReach, Mathf.FloorToInt(loX + (Map.Width - 1) * 0.5f - 0.5f));
+            maxX = Mathf.Min(Map.Width - 1 + outerReach, Mathf.CeilToInt(hiX + (Map.Width - 1) * 0.5f + 0.5f));
+            minY = Mathf.Max(-outerReach, Mathf.FloorToInt((Map.Height - 1) * 0.5f - hiZ / CellDepth - 0.5f));
+            maxY = Mathf.Min(Map.Height - 1 + outerReach, Mathf.CeilToInt((Map.Height - 1) * 0.5f - loZ / CellDepth + 0.5f));
+            return true;
+        }
+
+        private void PlaceOuterModel(GameObject prefab, GridPoint point)
+        {
+            var model = Instantiate(prefab, _outerRoot, false).transform;
+            model.name = $"Outer {point.X},{point.Y} {prefab.name}";
+            // 飾りはクリックの邪魔をしない。
+            foreach (var collider in model.GetComponentsInChildren<Collider>()) Destroy(collider);
+            var surface = Mathf.Min(LocalTop(model), ModelBaseHeight);
+            model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, 1f, CellDepth));
+            model.localPosition = CellToLocal(point) + Vector3.up * -surface;
+        }
+
+        /// <summary>マップの外に置いた飾りの数（テスト用）。</summary>
+        internal int OuterCount => _outerRoot != null ? _outerRoot.childCount : 0;
 
         // 戦闘の領域の縦横比は縦長レイアウトで 1440:960 に固定なので、BattleCameraFit の既定値で計算する（plan 16.6・17.9）。
         private void FitCamera()
@@ -292,11 +441,13 @@ namespace UnitySlotTower.Battle
                     cube.localScale = new Vector3(0.94f, height, CellDepth - 0.06f);
                     cube.localPosition = CellToLocal(point) + new Vector3(0f, height * 0.5f - groundHeight, 0f);
                     var cubeRenderer = cube.GetComponent<Renderer>();
+                    var tileMaterial = TileMaterial(tile);
+                    if (tileMaterial != null) cubeRenderer.sharedMaterial = tileMaterial;
                     var parts = BuildTileModel(point, tile);
                     if (parts != null) cubeRenderer.enabled = false;
                     if (tile == MapTile.Goal)
                         _bases.Add(point, parts != null
-                            ? new Marker { Parts = parts, Normal = Color.white }
+                            ? new Marker { Parts = parts, Normal = Color.white, KeepMaterials = true }
                             : new Marker { Parts = new[] { cubeRenderer }, Normal = goalColor });
                     if (tile == MapTile.Spawn) BuildExitMarker(point, _markersRoot);
                 }
@@ -341,7 +492,7 @@ namespace UnitySlotTower.Battle
             var gridRenderer = grid.AddComponent<MeshRenderer>();
             gridRenderer.sharedMaterial = primitiveMaterial;
             gridRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            _block.SetColor(BaseColor, gridColor);
+            _block.SetColor(BaseColor, GridColor);
             gridRenderer.SetPropertyBlock(_block);
         }
 
@@ -372,15 +523,15 @@ namespace UnitySlotTower.Battle
             var model = Instantiate(prefab, _modelsRoot, false).transform;
             model.name = $"Tile {point.X},{point.Y} {prefab.name}";
             // 土台の上面をマスの上面に合わせる。高台は土台を縦に伸ばして地面の下端までつなぐ。
-            var surface = Mathf.Min(LocalTop(model), modelBaseHeight);
+            var surface = Mathf.Min(LocalTop(model), ModelBaseHeight);
             var stretch = tile == MapTile.HighGround && surface > 0f ? TileHeight(tile) / surface : 1f;
             // 奥行きはマスに合わせて伸ばす（spec 021 変更3）。
             model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, stretch, CellDepth));
             model.localPosition = CellToLocal(point) + Vector3.up * (top - surface * stretch);
-            if (tile != MapTile.Goal || baseTowerModels == null) return model.GetComponentsInChildren<Renderer>();
+            if (tile != MapTile.Goal || BaseTowerModels == null) return model.GetComponentsInChildren<Renderer>();
 
             var stackTop = top;
-            foreach (var part in baseTowerModels)
+            foreach (var part in BaseTowerModels)
             {
                 if (part == null) continue;
                 var piece = Instantiate(part, model, true).transform;
@@ -398,18 +549,18 @@ namespace UnitySlotTower.Battle
             switch (tile)
             {
                 case MapTile.HighGround:
-                    return highGroundModel;
+                    return HighGroundModel;
                 case MapTile.Spawn:
-                    return spawnModel;
+                    return SpawnModel;
                 case MapTile.Goal:
-                    return goalModel;
+                    return GoalModel;
                 case MapTile.Blocked:
                     // 同じマップでは毎回同じ見た目になるよう、マスの位置で選ぶ。
-                    return blockedModels == null || blockedModels.Length == 0
+                    return BlockedModels == null || BlockedModels.Length == 0
                         ? null
-                        : blockedModels[(point.X * 31 + point.Y * 17) % blockedModels.Length];
+                        : BlockedModels[(point.X * 31 + point.Y * 17) % BlockedModels.Length];
                 default:
-                    return groundModel;
+                    return GroundModel;
             }
         }
 
@@ -561,15 +712,15 @@ namespace UnitySlotTower.Battle
             switch (tile)
             {
                 case MapTile.HighGround:
-                    return highGroundColor;
+                    return _look != null ? _look.highGroundColor : highGroundColor;
                 case MapTile.Blocked:
-                    return blockedColor;
+                    return _look != null ? _look.blockedColor : blockedColor;
                 case MapTile.Spawn:
                     return spawnColor;
                 case MapTile.Goal:
                     return goalColor;
                 default:
-                    return groundColor;
+                    return _look != null ? _look.groundColor : groundColor;
             }
         }
 

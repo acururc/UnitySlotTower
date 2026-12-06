@@ -2,14 +2,16 @@
 
 ## 現在の作業
 
-更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 は完了。次は「見た目」のうちステージ・背景（ユーザーが選択）。spec はまだない。**
-- spec 021（[`specs/021-battle-hud-layout/`](../../specs/021-battle-hud-layout/spec.md)）: 2026-12-06 ユーザーが変更10〜13 の確認項目（つまみ・×倍率・縁の濃さ・お札の量）を OK、T007 を閉じて完了。
-- 最終検証: EditMode 694/694 成功（2026-12-06、`slot_patterns.csv` は合計20に戻っている）、PlayMode 成功88・スキップ1・失敗0（変更13 時点）、ハーネス 8/8（変更13 時点）。
-- 次: ステージ・背景の見た目。大きな変更なので `spec` スキルで spec 022 を作る。方針の前提はメモ「デザイナーのキャラが世界観を決め、AI がステージ・背景の素材を探す」と [`docs/DESIGN_ASSETS.md`](../DESIGN_ASSETS.md)「戦闘ステージを見やすくする基準」（置くときの光は変えずにマス側で合わせる、今はマスのモデルを外して立方体）。デザイナーのキャラモデルはまだリポジトリにない。世界観の手がかりをユーザーに確認中。
-- 未撮影: battle_a/elite_a/boss_a の画像（spec 021 変更3 から）。縦長のステージは別 spec（ユーザー回答）。
+更新: 2026-12-07 Asia/Tokyo / 状態: **spec 022（ステージ・背景を世界観に合わせる）実装中。崩れた都市（T001〜T006）まで済み、T007 ユーザーの画像確認待ち。**
+- 正本: [`specs/022-stage-worldview/spec.md`](../../specs/022-stage-worldview/spec.md)（承認済み D-01〜D-06・P-01〜P-03）、`plan.md`、`tasks.md`。
+- 仕組み: `stages.csv` の `theme` 列（1〜3 city、4〜7 facility、8 core）→ `StageDefinition.ThemeId` → `BattleFieldView.Show(map, theme)` が `looks`（`StageLook` アセット）から選ぶ。ない舞台は今の立方体。マップの外はカメラに映るマスに `outerLowModels`／奥2マス目から `outerTallModels`（D-06）。
+- 見た目は Setup `Tools/UnitySlotTower/Setup/Stage Looks (S022)`（`Editor/Setup/StageLookSetup.cs`）で作る。今は city だけ（`Art/Stage/Looks/City.asset`）。素材: `Art/Stage/AmbientCG/`（テクスチャ4種、施設用の鋼板2種も入れ済み）、`Art/Stage/Quaternius/ZombieKit/`（FBX 20個、彩度を落とした `Zombie_Atlas_Muted.png`）。
+- ユーザーが入手した未展開の素材: `C:\Users\PC_User\Documents\UnitySlotTowerDownloads\`（Modular SciFi MegaKit[Standard]・Downtown City MegaKit[Standard]・Zombie Apocalypse Kit）。施設・中枢は Modular SciFi を使う予定。ユーザー方針「ゲームに当ててみて合わなかったら違う素材に変える」。
+- 検証: EditMode 697/697、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8（2026-12-07）。画像 `Artifacts/Automation/Editor/s022/s022-city-summary.png`（ステージ1、ステージ2 で弓・剣士を置く画面）。
+- 次: ユーザーの都市の確認（T007）→ 直し → 機械の施設（T008）。
+- 撮影のこつ: ステージ1は見せ場の暗幕（`Shade *` の Graphic、不透明度0.72）が出るので撮るときは無効にする。別ステージは `RunController.State.AdvanceStage()` と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。配置の光は演出が終わってから `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。screenshot は同名だと `-1` 付きで保存される。
 - Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。
-- 続く注意: Play 中の撮影は CLI 1回に1〜2秒かかるので短い演出は `Time.timeScale` を下げる（0.02 程度）。高解像度は `camera screenshot --super-size 3`。`Battlefield.AddUnit` は省略可能な引数があるので反射では `GetParameters()` の既定値で埋める。CLI の失敗時の出力は `*> file` で拾う。
-- ブランチ: main に直接コミットして origin へ push。CSV は CRLF。PlayMode テストは `PlayModeTestSetup` が見せ場を飛ばす。ui_texts.csv に字を足したら `Create Text Mode Font (T352)` を再実行。
+- ブランチ: main に直接コミットして origin へ push。CSV は CRLF。
 
 ### 作業の注意
 - テストの手順（ラッパーはリポジトリ直下から）: refresh → 約25秒 → code execute で `scriptCompilationFailed` と `isCompiling` を確認 → `tests --async` を1回 → 同じ job_id を前景のループで poll（[`UNITY_AUTOMATION.md`](UNITY_AUTOMATION.md) の Tests 節）。PlayMode 全件は約5分。`poll-test --wait` はすぐ返ることがあるので、ループに Start-Sleep を入れる。スクリプトは毎回 `$env:TEMP` などに作り直す。

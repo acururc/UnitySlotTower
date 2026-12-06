@@ -371,7 +371,7 @@ namespace UnitySlotTower.Battle
             }
 
             UpdateSlotLock();
-            fieldView.Show(map);
+            fieldView.Show(map, stage.ThemeId);
             fieldView.Observe(Field);
             NodeBegan?.Invoke();
         }

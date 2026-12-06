@@ -17,13 +17,15 @@ namespace UnitySlotTower.Core.Run
     /// <summary>stages.csv の1行。</summary>
     public sealed class StageDefinition
     {
-        internal StageDefinition(int number, string mapId, WaveMode mode, string bossId, double enemyHpRate = 1)
+        internal StageDefinition(int number, string mapId, WaveMode mode, string bossId, double enemyHpRate = 1,
+            string themeId = StageTable.DefaultTheme)
         {
             Number = number;
             MapId = mapId;
             Mode = mode;
             BossId = bossId;
             EnemyHpRate = enemyHpRate;
+            ThemeId = themeId;
         }
 
         /// <summary>1から始まるステージ番号。</summary>
@@ -37,6 +39,9 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>このステージの敵（ボスを含む）の HP の倍率（T617）。enemy_hp_rate 列がなければ 1。</summary>
         public double EnemyHpRate { get; }
+
+        /// <summary>このステージの舞台（spec 022 FR-006、<see cref="StageTable.ThemeIds"/> のどれか）。theme 列がなければ city。</summary>
+        public string ThemeId { get; }
     }
 
     /// <summary>ステージの表（FR-101〜FR-104、plan 2.1）。ステージ番号で引く。</summary>
@@ -52,6 +57,15 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>敵の HP の倍率の列（T617、省略可）。</summary>
         public const string EnemyHpRateColumn = "enemy_hp_rate";
+
+        /// <summary>舞台の列（spec 022、省略可）。</summary>
+        public const string ThemeColumn = "theme";
+
+        /// <summary>theme 列の値（spec 022 D-04: 崩れた都市・機械の施設・AI の中枢）。</summary>
+        public static readonly string[] ThemeIds = { "city", "facility", "core" };
+
+        /// <summary>theme 列がないときの舞台。</summary>
+        public const string DefaultTheme = "city";
 
         private readonly List<StageDefinition> _stages = new List<StageDefinition>();
 
@@ -123,9 +137,15 @@ namespace UnitySlotTower.Core.Run
                     throw row.Error(EnemyHpRateColumn, $"敵の HP の倍率は0より大きい: {hpRate}");
                 }
 
+                var theme = table.HasColumn(ThemeColumn) ? row.Get(ThemeColumn) : DefaultTheme;
+                if (Array.IndexOf(ThemeIds, theme) < 0)
+                {
+                    throw row.Error(ThemeColumn, $"舞台は {string.Join("/", ThemeIds)} のどれか: '{theme}'");
+                }
+
                 var boss = row.Get("boss");
                 result._stages.Add(new StageDefinition(number, row.Get("map_id"), (WaveMode)modeIndex,
-                    boss == NoBoss ? null : boss, hpRate));
+                    boss == NoBoss ? null : boss, hpRate, theme));
             }
 
             return result;
