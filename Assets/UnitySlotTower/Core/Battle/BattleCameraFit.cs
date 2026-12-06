@@ -5,12 +5,21 @@ namespace UnitySlotTower.Core.Battle
 {
     /// <summary>
     /// 戦闘マップ全体が収まるカメラの距離と注視点（D-71、plan 16.6）。座標はフィールドのローカル（グリッドの中心が原点、
-    /// x が列の右、z が奥〔CSV の上の行〕、y が上。マスは1単位）。カメラは x 方向に傾けず、手前の上から俯角で注視点を向く。
+    /// x が列の右、z が奥〔CSV の上の行〕、y が上。マスの横幅は1単位、奥行きは <see cref="CellDepth"/>）。
+    /// カメラは x 方向に傾けず、手前の上から俯角で注視点を向く。
     /// </summary>
     public static class BattleCameraFit
     {
-        /// <summary>俯角。spec 021 D-07 で 55° から真上寄りに（マップを縦に大きく、奥の列を広く見せる）。</summary>
-        public const double DefaultPitchDegrees = 70;
+        /// <summary>
+        /// 俯角。spec 021 D-07 で 55°→70°、変更3 D-11 で キャラを横から見せるため 60° に。
+        /// </summary>
+        public const double DefaultPitchDegrees = 60;
+
+        /// <summary>
+        /// マスの奥行き（横幅 1 に対する、フィールドのローカルの z の長さ）。spec 021 変更3 D-11: 俯角を下げて縦に空く分を、
+        /// マスを前後に長くして埋める。マスの数・道・射程は変わらない。
+        /// </summary>
+        public const float CellDepth = 1.25f;
 
         /// <summary>戦闘カメラの縦横比。筐体の上端から上の全部（1440:1200、spec 021 FR-007）。</summary>
         public const double DefaultAspect = PortraitLayout.ReferenceWidth /
@@ -90,14 +99,14 @@ namespace UnitySlotTower.Core.Battle
         }
 
         /// <summary>
-        /// 列数×行数のマップの四隅（外側に <paramref name="margin"/> の余白）が視野に入る最小の距離を、注視点をマップの中心にして求める。
+        /// 列数×行数（マスの奥行き <paramref name="cellDepth"/>）のマップの四隅（外側に <paramref name="margin"/> の余白）が視野に入る最小の距離を、注視点をマップの中心にして求める。
         /// 上下は地面と <paramref name="height"/>、左右は地面と <paramref name="sideHeight"/> の高さで収める。
         /// 上下は画面の上 <paramref name="topInset"/>・下 <paramref name="bottomInset"/> の割合（HUD が重なる所）を除いた内側に収める。
         /// </summary>
         public static Pose Fit(int columns, int rows, double pitchDegrees = DefaultPitchDegrees,
             double verticalFovDegrees = DefaultVerticalFovDegrees, double aspect = DefaultAspect,
             double margin = DefaultMargin, double height = DefaultHeight, double sideHeight = DefaultSideHeight,
-            double topInset = DefaultTopInset, double bottomInset = DefaultBottomInset)
+            double topInset = DefaultTopInset, double bottomInset = DefaultBottomInset, double cellDepth = CellDepth)
         {
             if (columns <= 0 || rows <= 0)
             {
@@ -110,7 +119,7 @@ namespace UnitySlotTower.Core.Battle
             var tanV = Math.Tan(verticalFovDegrees * Math.PI / 360);
             var tanH = tanV * aspect;
             var hx = columns * 0.5 + margin;
-            var hz = rows * 0.5 + margin;
+            var hz = rows * cellDepth * 0.5 + margin;
 
             // 注視点から見た点 Q で、カメラは注視点 − 前方×距離。深さ = Q·前方 + 距離、上下 = Q·上、左右 = Q.x。
             var distance = 0.0;

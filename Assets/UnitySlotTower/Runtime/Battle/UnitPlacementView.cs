@@ -35,11 +35,11 @@ namespace UnitySlotTower.Battle
         {
             _block = new MaterialPropertyBlock();
             _cursor = CreateCube("Placement Cursor", transform, hoverColor);
-            _cursor.localScale = new Vector3(0.9f, 0.04f, 0.9f);
+            _cursor.localScale = new Vector3(0.9f, 0.04f, 0.9f * BattleFieldView.CellDepth);
             _arrow = CreateCube("Facing Arrow", transform, placeableColor);
             _arrow.localScale = new Vector3(0.15f, 0.06f, 0.7f);
             _selectedMarker = CreateCube("Selected Unit Marker", transform, selectedUnitColor);
-            _selectedMarker.localScale = new Vector3(1f, 0.03f, 1f);
+            _selectedMarker.localScale = new Vector3(1f, 0.03f, BattleFieldView.CellDepth);
         }
 
         private void LateUpdate()
@@ -138,7 +138,7 @@ namespace UnitySlotTower.Battle
             if (index == _placeableMarkers.Count)
             {
                 var marker = CreateCube("Placeable Cell", transform, placeableColor);
-                marker.localScale = new Vector3(0.82f, 0.02f, 0.82f);
+                marker.localScale = new Vector3(0.82f, 0.02f, 0.82f * BattleFieldView.CellDepth);
                 _placeableMarkers.Add(marker);
             }
 
@@ -166,7 +166,7 @@ namespace UnitySlotTower.Battle
             if (index == _rangeMarkers.Count)
             {
                 var marker = CreateCube("Range Preview", transform, rangeColor);
-                marker.localScale = new Vector3(0.7f, 0.02f, 0.7f);
+                marker.localScale = new Vector3(0.7f, 0.02f, 0.7f * BattleFieldView.CellDepth);
                 _rangeMarkers.Add(marker);
             }
 

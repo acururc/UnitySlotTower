@@ -5,7 +5,7 @@ namespace UnitySlotTower.Battle
 {
     /// <summary>
     /// 開閉式の札の列（spec 021 FR-004〜FR-006・D-08）。この部品（RectMask2D つき）の中で、札の列（Operation Bar）とその上のつまみ（所持金つき）を
-    /// 縦に動かす。閉じると札の列は枠の下へ隠れ、つまみだけが戦闘の領域の下端に残る。
+    /// 縦に動かす。閉じると札の列は枠の下へ隠れ、つまみだけが戦闘の領域の下端に残る。ステージの始めは開いている（変更3 D-10）。
     /// 開閉はつまみのクリックだけ（近づけても、配置中に盤面へ出ても自動では動かない）。矢印は動く向き（閉じているとき上、開いているとき下）を指す。
     /// つまみは UI のレイキャストを受けるので、クリックは盤面の押下にならない（UnitPlacementInput が UI の上を除く）。動きは一時停止中も進む。
     /// </summary>
@@ -26,6 +26,12 @@ namespace UnitySlotTower.Battle
 
         [Tooltip("開閉にかかる秒数。")]
         [SerializeField, Min(0.01f)] private float slideSeconds = 0.18f;
+
+        [Tooltip("ステージの始めに開いておくか（spec 021 変更3 D-10）。")]
+        [SerializeField] private bool startOpen = true;
+
+        [Tooltip("新しいステージに入るたびに startOpen の状態へ戻す。")]
+        [SerializeField] private BattleController battle;
 
         private Vector2 _cardsOpen;
         private Vector2 _tabOpen;
@@ -76,7 +82,12 @@ namespace UnitySlotTower.Battle
                 tabButton.onClick.AddListener(Toggle);
             }
 
-            Snap(false);
+            if (battle != null)
+            {
+                battle.NodeBegan += OnNodeBegan;
+            }
+
+            Snap(startOpen);
         }
 
         private void OnDisable()
@@ -86,10 +97,17 @@ namespace UnitySlotTower.Battle
                 tabButton.onClick.RemoveListener(Toggle);
             }
 
+            if (battle != null)
+            {
+                battle.NodeBegan -= OnNodeBegan;
+            }
+
             // 位置を開いた状態に戻しておく（Editor で止めたときにシーンの値と食い違わないように）。
             cards.anchoredPosition = _cardsOpen;
             tab.anchoredPosition = _tabOpen;
         }
+
+        private void OnNodeBegan() => Snap(startOpen);
 
         private void Update()
         {

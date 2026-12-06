@@ -45,3 +45,11 @@
 - PlayMode: トレイの出入り、札の開閉と配置中の閉じ、コインの札の流れと倍率の時刻・後始末、既存全件。
 - Editor 画像: first・battle_a・elite_a・boss_a、文字あり、札を開いた所、コインの札の途中。
 - ハーネス。
+
+## 変更3（D-09〜D-12）
+- FR-002 縦並び: `SlotSkillTray` の並べ方を x から y へ（上端を基準、pivot.y = 1、下へ `Height + spacing` ずつ）。Setup の部品の pivot も合わせ、再実行で同じ結果。揃いの演出の行き先（「次に入る場所」）も縦になる。
+- FR-005 開いて始まる: `CardDrawer` に `startOpen`（既定 true）を足し、ステージ開始の初期化で `SetOpen(startOpen, immediate)`。札を押すテストの `OpenCards` は、開いていれば押さない形に直す。
+- FR-007 カメラと奥行き: `BattleCameraFit.DefaultPitchDegrees` 70→60。マスの奥行き `CellDepth`（Core の定数、横は 1）を足し、`Fit` の hz を `rows × CellDepth / 2` にする。`CellDepth` は 10×5・12×6 とも上下の空きが 70°の今より少なくなり、角が除外の内側に入る値を EditMode テストで確かめて決める（仮 1.25）。`BattleFieldView` の `CellToLocal`・`PositionToWorld`・`TryGetCell`・マスの箱と枠・タイルのモデルの z の大きさに `CellDepth` を掛ける（本拠地の塔の部品は伸ばさない）。経路の矢印・射程の表示は `CellToLocal` を通るので追従する。
+- FR-011 斜めの体: `BattleActorsView` の味方は根（`root`）を本当の向きのまま、体（Body）だけ y 軸に振る。右向き −30°・左向き +30°（手前へ）、上・下向きは右へ 30°（仮、Inspector の `bodyTurnDegrees`）。Nose は根の子のまま本当の向きを指す。
+- テスト: EditMode `BattleCameraFitTests`（60°・`CellDepth` で角が内側、上下の空きが 70°・奥行き1 より少ない、マス幅が前以上）。PlayMode トレイの縦の並び、札の初期状態が開、体の振り。既存全件、ハーネス。画像は4マップ・札の開閉・スキル4つ・味方の4方向。
+- リスク: 60°で高台・本拠地の塔が奥のマスを隠す量が増える → 画像で確認。マスを前後に伸ばすとタイルのモデル（石の箱など）が少し縦長に見える → 画像で確認して、気になれば別に直す。開いた札で手前の段のマスが隠れて始まる（変更2 で合意済みの見え方、クリックで閉じる）。

@@ -12,7 +12,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         private static (double X, double Z)[] Corners(int columns, int rows)
         {
             var hx = columns * 0.5;
-            var hz = rows * 0.5;
+            var hz = rows * BattleCameraFit.CellDepth * 0.5;
             return new[] { (-hx, -hz), (hx, -hz), (-hx, hz), (hx, hz) };
         }
 
@@ -58,18 +58,54 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         [TestCase(10, 5)]
         [TestCase(9, 6)]
         [TestCase(12, 6)]
-        [Description("spec 021 FR-007: マップの中央の列のマスの横幅（画面の幅に対する割合）は、前の配置（俯角55°・1440:864）より小さくならない")]
-        public void Middle_Row_Is_Not_Narrower_Than_Before(int columns, int rows)
+        [Description("spec 021 FR-007（変更3）: 手前の列のマスの横幅（画面の幅に対する割合）は、前の配置（俯角55°・1440:864・奥行き1）と比べて 1% 以上は狭くならない（左右は高台の上面で合わせるので、地面は俯角でわずかに変わる）")]
+        public void Near_Row_Is_Not_Narrower_Than_Before(int columns, int rows)
         {
-            var before = BattleCameraFit.Fit(columns, rows, 55, 34.5158770189817, 1440.0 / 864.0, topInset: 0, bottomInset: 0);
+            var before = BattleCameraFit.Fit(columns, rows, 55, 34.5158770189817, 1440.0 / 864.0, topInset: 0, bottomInset: 0,
+                cellDepth: 1);
             var now = BattleCameraFit.Fit(columns, rows);
 
-            Assert.That(MiddleRowWidth(now, columns), Is.GreaterThanOrEqualTo(MiddleRowWidth(before, columns)));
+            Assert.That(RowWidth(now, columns, -rows * BattleCameraFit.CellDepth * 0.5),
+                Is.GreaterThanOrEqualTo(RowWidth(before, columns, -rows * 0.5) * 0.99));
         }
 
-        // 注視点（マップの中央、地面）の深さは距離そのもの。画面の幅に対する中央の列の幅。
-        private static double MiddleRowWidth(BattleCameraFit.Pose pose, int columns) =>
-            columns / (2 * pose.Distance * Math.Tan(pose.VerticalFovDegrees * Math.PI / 360) * pose.Aspect);
+        [TestCase(9, 4)]
+        [TestCase(10, 5)]
+        [TestCase(9, 6)]
+        [TestCase(12, 6)]
+        [Description("spec 021 変更3 D-11・AC-006: 俯角60°でマスを前後に伸ばすと、地面の手前の端から奥の端までの画面の高さが 70°・奥行き1 のときより大きい（上下の空きが少ない）")]
+        public void Map_Is_Taller_On_Screen_Than_At_70_Degrees(int columns, int rows)
+        {
+            var before = BattleCameraFit.Fit(columns, rows, 70, cellDepth: 1);
+            var now = BattleCameraFit.Fit(columns, rows);
+
+            Assert.That(GroundSpan(now, rows * BattleCameraFit.CellDepth * 0.5),
+                Is.GreaterThan(GroundSpan(before, rows * 0.5)));
+        }
+
+        [Test]
+        [Description("spec 021 変更3 D-11: 俯角は 60°、マスの奥行きは横幅より長い")]
+        public void Pitch_Is_60_And_Cells_Are_Deeper_Than_Wide()
+        {
+            Assert.That((BattleCameraFit.DefaultPitchDegrees, BattleCameraFit.CellDepth > 1f), Is.EqualTo((60.0, true)));
+        }
+
+        // 地面（y = 0）の z の点の、カメラからの深さと画面の上下（中央が 0、上端が +1）。
+        private static (double Depth, double Up) Project(BattleCameraFit.Pose pose, double z)
+        {
+            var pitch = pose.PitchDegrees * Math.PI / 180;
+            var dy = -pose.PositionY;
+            var dz = z - pose.PositionZ;
+            var depth = -dy * Math.Sin(pitch) + dz * Math.Cos(pitch);
+            var up = dy * Math.Cos(pitch) + dz * Math.Sin(pitch);
+            return (depth, up / (depth * Math.Tan(pose.VerticalFovDegrees * Math.PI / 360)));
+        }
+
+        // z の列のマスの横幅（画面の幅に対する割合）。
+        private static double RowWidth(BattleCameraFit.Pose pose, int columns, double z) =>
+            columns / (2 * Project(pose, z).Depth * Math.Tan(pose.VerticalFovDegrees * Math.PI / 360) * pose.Aspect);
+
+        private static double GroundSpan(BattleCameraFit.Pose pose, double hz) => Project(pose, hz).Up - Project(pose, -hz).Up;
 
         [Test]
         [Description("D-87（T368）: 左右の余白はない。既定の距離から 0.05 近づくと、地面か高台の上面の四隅のどれかが外れる")]
@@ -98,13 +134,13 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("plan 16.6・T357・spec 021 D-07: 俯角 70° で、カメラはマップの手前（-z）上方にあり注視点を向く")]
+        [Description("plan 16.6・T357・spec 021 D-11: 俯角 60° で、カメラはマップの手前（-z）上方にあり注視点を向く")]
         public void Camera_Looks_Down_From_The_Near_Side()
         {
             var pose = BattleCameraFit.Fit(10, 5);
 
             Assert.That((pose.PitchDegrees, pose.PositionY > 0, pose.PositionZ < pose.TargetZ),
-                Is.EqualTo((70.0, true, true)));
+                Is.EqualTo((60.0, true, true)));
         }
 
         [Test]

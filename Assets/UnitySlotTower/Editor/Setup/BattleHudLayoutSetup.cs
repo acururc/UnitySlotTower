@@ -163,18 +163,21 @@ namespace UnitySlotTower.Editor.Setup
                 (CanvasGroup)serialized.FindProperty("poisonEffectGroup").objectReferenceValue,
             };
             var oldParents = new Transform[items.Length];
+            // 変更3 D-09: 欄の上端から下へ縦に並べる。高さは帯の欄の高さ（1つ目は帯の中、2つ目からは帯の下の戦闘部分に重なる）。
+            Canvas.ForceUpdateCanvases();
+            var height = tray.rect.height;
             for (var i = 0; i < items.Length; i++)
             {
                 var rect = (RectTransform)items[i].transform;
                 oldParents[i] = rect.parent;
-                // 4つ全部出ても上中央の下地に重ならない幅（倍率 128 px、停止・毒 66 px、間 8 px で計 406 px、欄は約 446 px）。高さは欄いっぱい。
+                // 倍率 128 px、停止・毒 66 px。左端に揃える。
                 var width = i < 2 ? 128f : 66f;
                 Undo.SetTransformParent(rect, tray, "HUD");
                 Undo.RecordObject(rect, "HUD");
-                rect.anchorMin = Vector2.zero;
+                rect.anchorMin = new Vector2(0f, 1f);
                 rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 0.5f);
-                rect.sizeDelta = new Vector2(width, 0f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.sizeDelta = new Vector2(width, height);
                 rect.anchoredPosition = Vector2.zero;
                 rect.localScale = Vector3.one;
                 // 位置・濃さはトレイが動かすので、文字ありの切り替えは Rect と表示を持たない（何も残らなければ部品ごと外す）。
@@ -200,7 +203,8 @@ namespace UnitySlotTower.Editor.Setup
                 {
                     if (child.GetComponent<TextModeLabel>() != null)
                     {
-                        LabelBelow(rect, child as RectTransform);
+                        // 縦に並ぶので、文字ありの名前は下ではなく右に出す（変更3 D-09）。
+                        Label((RectTransform)child, new Vector2(1f, 0f), Vector2.one, new Vector2(6f, 0f), new Vector2(170f, 0f));
                     }
                 }
             }
@@ -308,6 +312,7 @@ namespace UnitySlotTower.Editor.Setup
             drawerSerialized.FindProperty("tab").objectReferenceValue = tab;
             drawerSerialized.FindProperty("tabButton").objectReferenceValue = button;
             drawerSerialized.FindProperty("arrow").objectReferenceValue = tab.Find("Open Mark").GetComponent<TriangleGraphic>();
+            drawerSerialized.FindProperty("battle").objectReferenceValue = battle;
             drawerSerialized.ApplyModifiedProperties();
         }
 

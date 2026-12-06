@@ -3,10 +3,10 @@ using UnityEngine;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// 左上の発動中のスロットスキルの欄（spec 021 FR-002・FR-009）。発動中の部品だけを、発動した順に左から詰めて並べる。
+    /// 左上の発動中のスロットスキルの欄（spec 021 FR-002・FR-009）。発動中の部品だけを、発動した順に上から詰めて縦に並べる（変更3 D-09）。
     /// 発動していない部品は濃さ0で「次に入る場所」に置く（揃いの演出がそこへ飛べるように）。
-    /// 部品の横の位置と濃さはこのコードが動かすので、部品の <c>TextModeLayout</c> に Rect を持たせない。
-    /// 部品は左端を基準（pivot.x = 0）に、欄の左端からの anchoredPosition.x で置く。
+    /// 部品の縦の位置と濃さはこのコードが動かすので、部品の <c>TextModeLayout</c> に Rect を持たせない。
+    /// 部品は上端を基準（pivot.y = 1、欄の上端に anchor）に、欄の上端からの anchoredPosition.y（下へ負）で置く。
     /// </summary>
     public sealed class SlotSkillTray : MonoBehaviour
     {
@@ -25,13 +25,13 @@ namespace UnitySlotTower.Battle
         [Tooltip("出入りの秒数（一時停止中も動く）。")]
         [SerializeField, Min(0.01f)] private float popSeconds = 0.15f;
 
-        [Tooltip("並びが変わったときに横へ動く速さ（1秒あたりの割合）。")]
+        [Tooltip("並びが変わったときに縦へ動く速さ（1秒あたりの割合）。")]
         [SerializeField, Min(1f)] private float slideSpeed = 14f;
 
         private readonly bool[] _active = new bool[Count];
         private readonly float[] _shown = new float[Count];
         private readonly int[] _order = new int[Count];
-        private readonly float[] _targetX = new float[Count];
+        private readonly float[] _targetY = new float[Count];
         private int _activeCount;
         private bool _placed;
 
@@ -44,7 +44,7 @@ namespace UnitySlotTower.Battle
         /// <summary>部品の見えている割合（0 で隠れている、1 で出きった）。</summary>
         public float Shown(int index) => _shown[index];
 
-        /// <summary>部品の並びの位置（0 が左端）。発動していない部品は次に入る場所（＝発動中の数）。</summary>
+        /// <summary>部品の並びの位置（0 が上端）。発動していない部品は次に入る場所（＝発動中の数）。</summary>
         public int SlotOf(int index)
         {
             for (var i = 0; i < _activeCount; i++)
@@ -58,7 +58,7 @@ namespace UnitySlotTower.Battle
             return _activeCount;
         }
 
-        /// <summary>部品の発動中・終了を伝える。発動した順に右へ並ぶ。</summary>
+        /// <summary>部品の発動中・終了を伝える。発動した順に下へ並ぶ。</summary>
         public void SetActive(int index, bool active)
         {
             if (_active[index] == active)
@@ -99,27 +99,27 @@ namespace UnitySlotTower.Battle
             Place(1f);
         }
 
-        // 各部品の行き先の x を決める。発動していない部品は、発動中の部品の右隣（次に入る場所）。
+        // 各部品の行き先の y を決める。発動していない部品は、発動中の部品の下（次に入る場所）。
         private void Layout()
         {
-            var x = 0f;
+            var y = 0f;
             for (var i = 0; i < _activeCount; i++)
             {
                 var index = _order[i];
-                _targetX[index] = x;
-                x += Width(index) + spacing;
+                _targetY[index] = -y;
+                y += Height(index) + spacing;
             }
 
             for (var i = 0; i < Count; i++)
             {
                 if (!_active[i])
                 {
-                    _targetX[i] = x;
+                    _targetY[i] = -y;
                 }
             }
         }
 
-        private float Width(int index) => items[index] != null ? ((RectTransform)items[index].transform).rect.width : 0f;
+        private float Height(int index) => items[index] != null ? ((RectTransform)items[index].transform).rect.height : 0f;
 
         private void LateUpdate()
         {
@@ -147,7 +147,7 @@ namespace UnitySlotTower.Battle
                 var rect = (RectTransform)item.transform;
                 var position = rect.anchoredPosition;
                 // 隠れている部品はすぐ次の場所へ移す（飛んでくる演出の行き先になる）。
-                position.x = _shown[i] <= 0f ? _targetX[i] : Mathf.Lerp(position.x, _targetX[i], follow);
+                position.y = _shown[i] <= 0f ? _targetY[i] : Mathf.Lerp(position.y, _targetY[i], follow);
                 if (rect.anchoredPosition != position)
                 {
                     rect.anchoredPosition = position;

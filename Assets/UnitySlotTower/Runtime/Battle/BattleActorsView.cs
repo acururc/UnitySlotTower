@@ -43,6 +43,9 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Color unknownUnitColor = new Color(0.8f, 0.8f, 0.8f);
         [SerializeField] private Color noseColor = new Color(0.15f, 0.15f, 0.18f);
 
+        [Tooltip("味方の体をカメラ側へ振る角度（spec 021 変更3 FR-011）。向きの印（Nose）は本当の向きのまま。")]
+        [SerializeField, Range(0f, 60f)] private float bodyTurnDegrees = 30f;
+
         [Header("Enemies")]
         [SerializeField] private Color meleeEnemyColor = new Color(0.55f, 0.12f, 0.15f);
         [SerializeField] private Color rangedEnemyColor = new Color(0.6f, 0.2f, 0.55f);
@@ -464,8 +467,9 @@ namespace UnitySlotTower.Battle
             var body = CreatePrimitive(look.shape, "Body", root, look.color);
             body.localScale = look.size;
             body.localPosition = Vector3.up * (height * 0.5f);
+            body.localRotation = Quaternion.Euler(0f, BodyTurn(unit.Facing), 0f);
 
-            // 向きの印: 体の前面から突き出した小さな箱。
+            // 向きの印: 体の前面から突き出した小さな箱。根の子なので、体を振っても本当の向きを指す。
             var nose = CreatePrimitive(PrimitiveType.Cube, "Nose", root, noseColor);
             nose.localScale = new Vector3(0.15f, 0.15f, 0.3f);
             nose.localPosition = new Vector3(0f, height * 0.5f, look.size.z * 0.5f + 0.1f);
@@ -599,6 +603,22 @@ namespace UnitySlotTower.Battle
         /// <summary>プリミティブの見た目の高さ（円柱とカプセルは大きさ 1 で高さ 2）。</summary>
         private static float BodyHeight(PrimitiveType shape, float scaleY) =>
             shape == PrimitiveType.Cylinder || shape == PrimitiveType.Capsule ? scaleY * 2f : scaleY;
+
+        /// <summary>
+        /// 体を根（本当の向き）から y 軸に振る角度（spec 021 変更3 D-12・FR-011）。左右向きは手前（カメラ側、フィールドの −z）へ、
+        /// 上下向きは画面の右（+x）へ振って、どの向きでも横顔か斜め前が見えるようにする。
+        /// </summary>
+        public float BodyTurn(Facing facing)
+        {
+            switch (facing)
+            {
+                case Facing.Right:
+                case Facing.Up:
+                    return bodyTurnDegrees;
+                default:
+                    return -bodyTurnDegrees;
+            }
+        }
 
         /// <summary>向きのワールド方向（フィールドの +z が画面の奥＝マップの上）。</summary>
         private Vector3 Direction(Facing facing)

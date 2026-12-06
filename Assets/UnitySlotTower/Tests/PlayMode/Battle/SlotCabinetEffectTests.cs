@@ -645,7 +645,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("spec 021 AC-002: 左上の欄は発動中のスキルだけを発動した順に左から出し、発動していない部品は次に入る場所に隠して置く。終われば消える")]
+        [Description("spec 021 AC-002・AC-006（変更3 D-09）: 左上の欄は発動中のスキルだけを発動した順に上から縦に出し、発動していない部品は次に入る場所に隠して置く。終われば消える")]
         public IEnumerator Skill_Tray_Shows_Only_Active_Skills()
         {
             yield return LoadGame();
@@ -665,9 +665,10 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var money = status.MoneyRateRect;
             Assert.That((tray.ActiveCount, tray.IsActive(SlotSkillTray.Attack), tray.SlotOf(SlotSkillTray.Attack),
                     attack.GetComponent<CanvasGroup>().alpha, tray.SlotOf(SlotSkillTray.Money), money.GetComponent<CanvasGroup>().alpha),
-                Is.EqualTo((1, true, 0, 1f, 1, 0f)), "攻撃力が左端に出ない・お金の倍率が出る・次の場所にない");
-            Assert.That(money.anchoredPosition.x, Is.GreaterThanOrEqualTo(attack.anchoredPosition.x + attack.rect.width),
-                "発動していない部品が、発動中の部品の右隣（次に入る場所）にない");
+                Is.EqualTo((1, true, 0, 1f, 1, 0f)), "攻撃力が上端に出ない・お金の倍率が出る・次の場所にない");
+            Assert.That((money.anchoredPosition.y <= attack.anchoredPosition.y - attack.rect.height,
+                    Mathf.Approximately(money.anchoredPosition.x, attack.anchoredPosition.x)), Is.EqualTo((true, true)),
+                "発動していない部品が、発動中の部品の下（次に入る場所）に左を揃えてない");
 
             var until = Time.realtimeSinceStartup + _cabinet.Rules.BarSeconds + 3f;
             while (tray.IsActive(SlotSkillTray.Attack) && Time.realtimeSinceStartup < until)
@@ -681,7 +682,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("spec 021 AC-003（変更2 D-08）: 札は閉じて始まり、つまみのクリックで開いて札を押せる。配置中も開いたまま、もう一度クリックすると閉じる。矢印は動く向きを指す")]
+        [Description("spec 021 AC-003・AC-006（変更2 D-08・変更3 D-10）: 札は開いて始まり、札を押せる。配置中も開いたまま。つまみのクリックで閉じ、もう一度で開く。矢印は動く向きを指す")]
         public IEnumerator Card_Drawer_Toggles_With_The_Tab()
         {
             yield return LoadGame();
@@ -691,17 +692,12 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var tabRect = (RectTransform)drawer.transform.Find("Tab");
             var arrow = tabRect.GetComponentInChildren<TriangleGraphic>();
             yield return new WaitForSecondsRealtime(0.4f);
-            Assert.That((drawer.OpenAmount, HitsCard(icon, ScreenCenter((RectTransform)icon.transform)), arrow.Pointing),
-                Is.EqualTo((0f, false, TriangleGraphic.Direction.Up)), "始めから開いている・閉じているのに札を押せる・矢印が上でない");
-            // つまみのクリックは UI に当たる（盤面の押下にならない）。
-            Assert.That(HitsTarget(drawer.TabButton.transform, ScreenCenter(tabRect)), Is.True, "つまみの上のクリックがつまみに当たらない");
-
-            drawer.TabButton.onClick.Invoke();
-            yield return new WaitForSecondsRealtime(0.4f);
             Assert.That((drawer.IsOpen, HitsCard(icon, ScreenCenter((RectTransform)icon.transform)), arrow.Pointing),
-                Is.EqualTo((true, true, TriangleGraphic.Direction.Down)), "クリックで開かない・開いても札を押せない・矢印が下でない");
+                Is.EqualTo((true, true, TriangleGraphic.Direction.Down)), "開いて始まらない・開いているのに札を押せない・矢印が下でない");
             var bar = (RectTransform)icon.transform.parent;
             Assert.That((bar.anchoredPosition.y, bar.anchorMin.y), Is.EqualTo((0f, 0f)), "開いた札の列が枠の下端にない");
+            // つまみのクリックは UI に当たる（盤面の押下にならない）。
+            Assert.That(HitsTarget(drawer.TabButton.transform, ScreenCenter(tabRect)), Is.True, "つまみの上のクリックがつまみに当たらない");
 
             // 配置中も自動では閉じない（FR-006）。
             _battle.Run.Wallet.Add(1000);
@@ -711,7 +707,12 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             drawer.TabButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.4f);
-            Assert.That((drawer.OpenAmount, arrow.Pointing), Is.EqualTo((0f, TriangleGraphic.Direction.Up)), "もう一度クリックしても閉じない");
+            Assert.That((drawer.OpenAmount, HitsCard(icon, ScreenCenter((RectTransform)icon.transform)), arrow.Pointing),
+                Is.EqualTo((0f, false, TriangleGraphic.Direction.Up)), "クリックで閉じない・閉じているのに札を押せる・矢印が上でない");
+
+            drawer.TabButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That((drawer.IsOpen, arrow.Pointing), Is.EqualTo((true, TriangleGraphic.Direction.Down)), "もう一度クリックしても開かない");
         }
 
         // その位置の UI のレイキャストの一番上が target（の子）か。

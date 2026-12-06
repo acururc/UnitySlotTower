@@ -40815,6 +40815,7 @@ MonoBehaviour:
     color: {r: 0.95, g: 0.75, b: 0.85, a: 1}
   unknownUnitColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
   noseColor: {r: 0.15, g: 0.15, b: 0.18, a: 1}
+  bodyTurnDegrees: 30
   meleeEnemyColor: {r: 0.55, g: 0.12, b: 0.15, a: 1}
   rangedEnemyColor: {r: 0.6, g: 0.2, b: 0.55, a: 1}
   airEnemyColor: {r: 0.35, g: 0.2, b: 0.6, a: 1}
@@ -58737,11 +58738,11 @@ RectTransform:
   - {fileID: 833077475}
   m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 66, y: 0}
-  m_Pivot: {x: 0, y: 0.5}
+  m_SizeDelta: {x: 66, y: 83.63513}
+  m_Pivot: {x: 0, y: 1}
 --- !u!225 &396593587
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -79997,6 +79998,8 @@ MonoBehaviour:
   tabButton: {fileID: 209017472}
   arrow: {fileID: 210939664}
   slideSeconds: 0.18
+  startOpen: 1
+  battle: {fileID: 1813959776}
 --- !u!114 &585929472
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -80451,10 +80454,10 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0}
-    anchorMax: {x: 1, y: 0}
-    offsetMin: {x: -70, y: -50}
-    offsetMax: {x: 70, y: -6}
+    anchorMin: {x: 1, y: 0}
+    anchorMax: {x: 1, y: 1}
+    offsetMin: {x: 6, y: 0}
+    offsetMax: {x: 170, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -105510,11 +105513,11 @@ RectTransform:
   - {fileID: 591898062}
   m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 128, y: 0}
-  m_Pivot: {x: 0, y: 0.5}
+  m_SizeDelta: {x: 128, y: 83.63513}
+  m_Pivot: {x: 0, y: 1}
 --- !u!225 &827868779
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -105808,10 +105811,10 @@ MonoBehaviour:
     color: {r: 0, g: 0, b: 0, a: 0}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0}
-    anchorMax: {x: 1, y: 0}
-    offsetMin: {x: -70, y: -50}
-    offsetMax: {x: 70, y: -6}
+    anchorMin: {x: 1, y: 0}
+    anchorMax: {x: 1, y: 1}
+    offsetMin: {x: 6, y: 0}
+    offsetMax: {x: 170, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -141264,11 +141267,11 @@ RectTransform:
   - {fileID: 2042427920}
   m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 128, y: 0}
-  m_Pivot: {x: 0, y: 0.5}
+  m_SizeDelta: {x: 128, y: 83.63513}
+  m_Pivot: {x: 0, y: 1}
 --- !u!225 &1090203630
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -150435,11 +150438,11 @@ RectTransform:
   - {fileID: 1296185062}
   m_Father: {fileID: 742412023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 66, y: 0}
-  m_Pivot: {x: 0, y: 0.5}
+  m_SizeDelta: {x: 66, y: 83.63513}
+  m_Pivot: {x: 0, y: 1}
 --- !u!225 &1177010431
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -159358,10 +159361,10 @@ MonoBehaviour:
     color: {r: 0, g: 0, b: 0, a: 0}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0}
-    anchorMax: {x: 1, y: 0}
-    offsetMin: {x: -70, y: -50}
-    offsetMax: {x: 70, y: -6}
+    anchorMin: {x: 1, y: 0}
+    anchorMax: {x: 1, y: 1}
+    offsetMin: {x: 6, y: 0}
+    offsetMax: {x: 170, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0
@@ -250245,10 +250248,10 @@ MonoBehaviour:
     color: {r: 0.05, g: 0.06, b: 0.1, a: 0.72}
     hidden: 0
   text:
-    anchorMin: {x: 0, y: 0}
-    anchorMax: {x: 1, y: 0}
-    offsetMin: {x: -70, y: -50}
-    offsetMax: {x: 70, y: -6}
+    anchorMin: {x: 1, y: 0}
+    anchorMax: {x: 1, y: 1}
+    offsetMin: {x: 6, y: 0}
+    offsetMax: {x: 170, y: 0}
     pivot: {x: 0.5, y: 0.5}
     fontSize: 0
     autoSize: 0

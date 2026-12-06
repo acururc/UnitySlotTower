@@ -175,14 +175,17 @@ namespace UnitySlotTower.Battle
         /// </summary>
         public Vector3 PositionToWorld(double x, double y, bool air) =>
             transform.TransformPoint(new Vector3((float)x - (Map.Width - 1) * 0.5f, air ? airPathHeight : 0f,
-                (Map.Height - 1) * 0.5f - (float)y));
+                ((Map.Height - 1) * 0.5f - (float)y) * CellDepth));
+
+        /// <summary>マスの奥行き（横幅 1 に対するローカルの z の長さ、spec 021 変更3 D-11）。</summary>
+        public static float CellDepth => BattleCameraFit.CellDepth;
 
         /// <summary>ワールド座標の真下（フィールドの水平面上）のマス。マップ外なら false。</summary>
         public bool TryGetCell(Vector3 world, out GridPoint cell)
         {
             var local = transform.InverseTransformPoint(world);
             cell = new GridPoint(Mathf.RoundToInt(local.x + (Map.Width - 1) * 0.5f),
-                Mathf.RoundToInt((Map.Height - 1) * 0.5f - local.z));
+                Mathf.RoundToInt((Map.Height - 1) * 0.5f - local.z / CellDepth));
             return Map.Contains(cell);
         }
 
@@ -267,7 +270,7 @@ namespace UnitySlotTower.Battle
         }
 
         private Vector3 CellToLocal(GridPoint point) =>
-            new Vector3(point.X - (Map.Width - 1) * 0.5f, 0f, (Map.Height - 1) * 0.5f - point.Y);
+            new Vector3(point.X - (Map.Width - 1) * 0.5f, 0f, ((Map.Height - 1) * 0.5f - point.Y) * CellDepth);
 
         private void BuildTiles()
         {
@@ -286,7 +289,7 @@ namespace UnitySlotTower.Battle
                     var height = TileHeight(tile);
                     // 隣のマスと見分けられるよう少し隙間をあける。
                     var cube = CreateCube($"Tile {x},{y} {tile}", root, TileColor(tile), true);
-                    cube.localScale = new Vector3(0.94f, height, 0.94f);
+                    cube.localScale = new Vector3(0.94f, height, CellDepth - 0.06f);
                     cube.localPosition = CellToLocal(point) + new Vector3(0f, height * 0.5f - groundHeight, 0f);
                     var cubeRenderer = cube.GetComponent<Renderer>();
                     var parts = BuildTileModel(point, tile);
@@ -308,6 +311,9 @@ namespace UnitySlotTower.Battle
             var triangles = new List<int>();
             var half = 0.5f;
             var inner = half - gridLineWidth * 0.5f;
+            // 奥行き方向は伸ばし、線の太さはそのまま（spec 021 変更3）。
+            var halfZ = half * CellDepth;
+            var innerZ = halfZ - gridLineWidth * 0.5f;
             for (var y = 0; y < Map.Height; y++)
             {
                 for (var x = 0; x < Map.Width; x++)
@@ -316,10 +322,10 @@ namespace UnitySlotTower.Battle
                     var tile = Map.TileAt(point);
                     if (tile != MapTile.Ground && tile != MapTile.HighGround) continue;
                     var center = CellToLocal(point) + Vector3.up * (TileHeight(tile) - groundHeight + 0.005f);
-                    AddQuad(vertices, triangles, center, -half, inner, half, half);
-                    AddQuad(vertices, triangles, center, -half, -half, half, -inner);
-                    AddQuad(vertices, triangles, center, -half, -inner, -inner, inner);
-                    AddQuad(vertices, triangles, center, inner, -inner, half, inner);
+                    AddQuad(vertices, triangles, center, -half, innerZ, half, halfZ);
+                    AddQuad(vertices, triangles, center, -half, -halfZ, half, -innerZ);
+                    AddQuad(vertices, triangles, center, -half, -innerZ, -inner, innerZ);
+                    AddQuad(vertices, triangles, center, inner, -innerZ, half, innerZ);
                 }
             }
 
@@ -368,7 +374,8 @@ namespace UnitySlotTower.Battle
             // 土台の上面をマスの上面に合わせる。高台は土台を縦に伸ばして地面の下端までつなぐ。
             var surface = Mathf.Min(LocalTop(model), modelBaseHeight);
             var stretch = tile == MapTile.HighGround && surface > 0f ? TileHeight(tile) / surface : 1f;
-            model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, stretch, 1f));
+            // 奥行きはマスに合わせて伸ばす（spec 021 変更3）。
+            model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, stretch, CellDepth));
             model.localPosition = CellToLocal(point) + Vector3.up * (top - surface * stretch);
             if (tile != MapTile.Goal || baseTowerModels == null) return model.GetComponentsInChildren<Renderer>();
 
@@ -378,7 +385,8 @@ namespace UnitySlotTower.Battle
                 if (part == null) continue;
                 var piece = Instantiate(part, model, true).transform;
                 piece.name = part.name;
-                piece.localScale = part.transform.localScale * baseTowerScale;
+                // 塔は土台の奥行きの伸びを打ち消して元の形のまま積む。
+                piece.localScale = Vector3.Scale(part.transform.localScale * baseTowerScale, new Vector3(1f, 1f, 1f / CellDepth));
                 piece.position = transform.TransformPoint(CellToLocal(point) + Vector3.up * stackTop);
                 stackTop += LocalTop(piece) * baseTowerScale;
             }
@@ -537,9 +545,10 @@ namespace UnitySlotTower.Battle
             {
                 var edge = CreateCube($"Exit Frame {point.X},{point.Y} {i}", parent, UnitySlotTower.Ui.UiStyle.Danger, false);
                 var horizontal = i < 2;
-                edge.localScale = horizontal ? new Vector3(0.98f, 0.05f, 0.07f) : new Vector3(0.07f, 0.05f, 0.98f);
+                edge.localScale = horizontal ? new Vector3(0.98f, 0.05f, 0.07f) : new Vector3(0.07f, 0.05f, CellDepth - 0.02f);
                 var offset = i % 2 == 0 ? -0.46f : 0.46f;
-                edge.localPosition = CellToLocal(point) + new Vector3(horizontal ? 0f : offset, 0.06f, horizontal ? offset : 0f);
+                edge.localPosition = CellToLocal(point) + new Vector3(horizontal ? 0f : offset, 0.06f,
+                    horizontal ? Mathf.Sign(offset) * (0.5f * CellDepth - 0.04f) : 0f);
                 parts[i] = edge.GetComponent<Renderer>();
             }
             _exits.Add(point, new Marker { Parts = parts, Normal = UnitySlotTower.Ui.UiStyle.Danger });
