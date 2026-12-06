@@ -349,6 +349,7 @@ namespace UnitySlotTower.Battle
 
             if (_look == null || battleCamera == null) return;
             if (!VisibleCells(out var minX, out var minY, out var maxX, out var maxY)) return;
+            minY -= Mathf.Max(0, _look.cityExtraRows);
 
             if (_look.outerGroundMaterial != null)
             {
@@ -366,30 +367,63 @@ namespace UnitySlotTower.Battle
                 groundRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            var far = new List<GridPoint>();
+            // D-07 の後: マップのすぐ周り（outerNearDepth マス）は低い物の塊をまばらに、横と手前はその外の1マスがマップを囲む道路、
+            // さらに外は通りで区切った街区に建物を並べる。奥は映る地面の先まで並べ、高い建物が奥からのぞいて街が広がって見えるようにする。
+            var city = new List<GridPoint>();
             var near = new List<GridPoint>();
             var depth = Mathf.Max(1, _look.outerNearDepth);
+            var blockX = Mathf.Max(2, _look.cityBlockX);
+            var blockZ = Mathf.Max(2, _look.cityBlockZ);
+            var props = _look.streetProps;
             for (var y = minY; y <= maxY; y++)
             {
                 for (var x = minX; x <= maxX; x++)
                 {
                     if (x >= 0 && x < Map.Width && y >= 0 && y < Map.Height) continue;
-                    if (y <= -2)
+                    var dx = x < 0 ? -x : x >= Map.Width ? x - (Map.Width - 1) : 0;
+                    var dy = y < 0 ? -y : y >= Map.Height ? y - (Map.Height - 1) : 0;
+                    var d = Mathf.Max(dx, dy);
+                    if (d <= depth)
                     {
-                        far.Add(new GridPoint(x, y));
+                        near.Add(new GridPoint(x, y));
                         continue;
                     }
 
-                    var dx = x < 0 ? -x : x - (Map.Width - 1);
-                    var dy = y < 0 ? -y : y - (Map.Height - 1);
-                    if (Mathf.Max(dx, dy) <= depth) near.Add(new GridPoint(x, y));
+                    // 横と手前はマップを囲む道路。奥は道路を挟まずに建物から始め（映る範囲が狭いので）、blockZ 行ごとに横の通り。
+                    var street = (d == depth + 1 && y >= 0)
+                                 || (y < 0 && Mod(-y - (depth + 1), blockZ) == blockZ - 1)
+                                 || Mod(x + depth + 1, blockX) == 0;
+                    if (!street)
+                    {
+                        city.Add(new GridPoint(x, y));
+                        continue;
+                    }
+
+                    if (props == null || props.Length == 0) continue;
+                    var hash = PiecePacker.Hash(x - 11 + MapSeed, y + 5);
+                    if ((hash % 1000) / 1000f >= _look.streetPropChance) continue;
+                    var prefab = props[(hash / 1000) % props.Length];
+                    if (prefab != null) PlacePiece(prefab, new GridPoint(x, y), 1, 1, _outerRoot, $"Street {x},{y}", OuterGroundTop);
                 }
             }
 
-            PlacePieces(far, _look.outerFarPieces, _outerRoot, "Outer Far", OuterGroundTop, 1f);
-            // 縁の近くは塊ごとに残すか決める。残らなかった所は空き地になり、まばらすぎず詰まりすぎない。
+            PlacePieces(city, _look.outerFarPieces, _outerRoot, "City", OuterGroundTop, _look.cityKeep);
+            // 縁の近くは塊ごとに残すか決める。残らなかった所は空き地になり、ステージの周りにあふれない。
             PlacePieces(near, _look.outerNearPieces, _outerRoot, "Outer Near", OuterGroundTop, _look.outerNearChance);
         }
+
+        // マップごとに飾りの並びを変える値（マップ id から決まるので毎回同じ）。
+        private int MapSeed
+        {
+            get
+            {
+                var seed = 0;
+                foreach (var c in Map.Id) seed = unchecked(seed * 31 + c);
+                return seed & 0xffff;
+            }
+        }
+
+        private static int Mod(int value, int divisor) => ((value % divisor) + divisor) % divisor;
 
         /// <summary>D-07: 通れないマスのつながった所を、大きさの決まった飾りで埋める。ルックに飾りがなければ何もしない。</summary>
         private bool BuildBlockedPieces()
@@ -413,9 +447,9 @@ namespace UnitySlotTower.Battle
             if (pieces == null || pieces.Length == 0 || cells.Count == 0) return;
             var sizes = new List<(int X, int Y)>(pieces.Length);
             foreach (var piece in pieces) sizes.Add(piece != null && piece.model != null ? (piece.size.x, piece.size.y) : (0, 0));
-            foreach (var placement in PiecePacker.Pack(cells, sizes))
+            foreach (var placement in PiecePacker.Pack(cells, sizes, MapSeed))
             {
-                if (keep < 1f && (PiecePacker.Hash(placement.Origin.X + 7, placement.Origin.Y - 3) % 1000) / 1000f >= keep) continue;
+                if (keep < 1f && (PiecePacker.Hash(placement.Origin.X + 7 + MapSeed, placement.Origin.Y - 3) % 1000) / 1000f >= keep) continue;
                 var piece = pieces[placement.Piece];
                 PlacePiece(piece.model, placement.Origin, piece.size.x, piece.size.y, parent,
                     $"{label} {placement.Origin.X},{placement.Origin.Y}", top);

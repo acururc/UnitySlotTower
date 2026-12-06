@@ -27,7 +27,8 @@ namespace UnitySlotTower.Battle
 
         /// <param name="cells">埋めるマス。</param>
         /// <param name="sizes">飾りの大きさ（x がマスの横、y が縦のマス数、どちらも1以上）。1×1 がなければ埋まらないマスが残る。</param>
-        public static List<Placement> Pack(ICollection<GridPoint> cells, IReadOnlyList<(int X, int Y)> sizes)
+        /// <param name="seed">選び方を変える値（マップごとに変えると、同じ座標でも別の並びになる）。</param>
+        public static List<Placement> Pack(ICollection<GridPoint> cells, IReadOnlyList<(int X, int Y)> sizes, int seed = 0)
         {
             var result = new List<Placement>();
             if (cells == null || sizes == null || sizes.Count == 0) return result;
@@ -56,7 +57,7 @@ namespace UnitySlotTower.Battle
                 }
 
                 if (candidates.Count == 0) continue;
-                var chosen = candidates[Hash(origin.X, origin.Y) % candidates.Count];
+                var chosen = candidates[Hash(origin.X + seed, origin.Y - seed * 3) % candidates.Count];
                 var (cw, ch) = sizes[chosen];
                 for (var dy = 0; dy < ch; dy++)
                 {

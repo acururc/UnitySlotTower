@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1792661905604024605
+--- !u!1 &13446019298857174
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7986581850421467231}
-  - component: {fileID: 5552584813741631797}
-  - component: {fileID: 9118660962043176123}
+  - component: {fileID: 4009624922275009078}
+  - component: {fileID: 592283370071945831}
+  - component: {fileID: 6367051917556774435}
   m_Layer: 0
   m_Name: City Rubble
   m_TagString: Untagged
@@ -18,36 +18,36 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &7986581850421467231
+--- !u!4 &4009624922275009078
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1792661905604024605}
+  m_GameObject: {fileID: 13446019298857174}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.38, y: 0.12, z: 0}
+  m_LocalPosition: {x: 0.38, y: 0.12, z: 0}
   m_LocalScale: {x: 0.16, y: 0.24, z: 0.7}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6883002759328487564}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &5552584813741631797
+--- !u!33 &592283370071945831
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1792661905604024605}
+  m_GameObject: {fileID: 13446019298857174}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &9118660962043176123
+--- !u!23 &6367051917556774435
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1792661905604024605}
+  m_GameObject: {fileID: 13446019298857174}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -270,7 +270,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3822331246848861265
+--- !u!1 &4280948701761743635
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -278,9 +278,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6271643015947634622}
-  - component: {fileID: 4885841887123960971}
-  - component: {fileID: 4862547149440753848}
+  - component: {fileID: 665069368787881663}
+  - component: {fileID: 5327043200053619340}
+  - component: {fileID: 6185197740881640736}
   m_Layer: 0
   m_Name: City Rubble
   m_TagString: Untagged
@@ -288,36 +288,36 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6271643015947634622
+--- !u!4 &665069368787881663
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3822331246848861265}
+  m_GameObject: {fileID: 4280948701761743635}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.38, y: 0.12, z: 0}
+  m_LocalPosition: {x: -0.38, y: 0.12, z: 0}
   m_LocalScale: {x: 0.16, y: 0.24, z: 0.7}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6883002759328487564}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &4885841887123960971
+--- !u!33 &5327043200053619340
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3822331246848861265}
+  m_GameObject: {fileID: 4280948701761743635}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &4862547149440753848
+--- !u!23 &6185197740881640736
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3822331246848861265}
+  m_GameObject: {fileID: 4280948701761743635}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -571,8 +571,8 @@ Transform:
   m_Children:
   - {fileID: 6763715230336299685}
   - {fileID: 1043397086148257084}
-  - {fileID: 7986581850421467231}
-  - {fileID: 6271643015947634622}
+  - {fileID: 665069368787881663}
+  - {fileID: 4009624922275009078}
   - {fileID: 1780528957321963491}
   - {fileID: 729252535967440538}
   m_Father: {fileID: 0}

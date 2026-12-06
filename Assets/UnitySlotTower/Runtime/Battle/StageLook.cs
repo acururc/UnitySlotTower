@@ -43,9 +43,20 @@ namespace UnitySlotTower.Battle
         [Header("Outside the map (D-06・D-07)")]
         [Tooltip("映る範囲のマップの外に敷く地面（マップの中より暗く）。")]
         public Material outerGroundMaterial;
-        [Tooltip("奥（画面の上）の2マス目より先を埋める大きな物（崩れたビルの並びなど）。")]
+        [Tooltip("街区（道路の外側）を埋める建物（大きさと高さを変えたビル・給水塔など）。")]
         public StagePiece[] outerFarPieces;
-        [Tooltip("マップの縁から outerNearDepth マス以内（奥の並びを除く）を、塊ごとに埋める物。")]
+        [Tooltip("道路のマスにまばらに置く物（街灯・車など、1マス）。")]
+        public GameObject[] streetProps;
+        [Range(0f, 1f)] public float streetPropChance = 0.15f;
+        [Tooltip("街区の横の間隔（この数ごとに縦の通り）。")]
+        [Min(2)] public int cityBlockX = 5;
+        [Tooltip("街区の奥行きの間隔（この数ごとに横の通り）。")]
+        [Min(2)] public int cityBlockZ = 4;
+        [Tooltip("映る地面の先へ、奥に何行まで建物を並べるか（高い建物が奥からのぞく）。")]
+        [Min(0)] public int cityExtraRows = 6;
+        [Tooltip("街区の中で建物を残す割合。残らなかった所は空き地。")]
+        [Range(0f, 1f)] public float cityKeep = 0.85f;
+        [Tooltip("マップの縁から outerNearDepth マス以内を、塊ごとに埋める低い物。その外の1マスはマップを囲む道路。")]
         public StagePiece[] outerNearPieces;
         [Tooltip("塊を残す割合。残らなかった所は空き地。")]
         [Range(0f, 1f)] public float outerNearChance = 0.5f;

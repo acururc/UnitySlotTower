@@ -140,24 +140,54 @@ namespace UnitySlotTower.Editor.Setup
                 }),
             };
 
-            // 奥の2マス目より先: 崩れたビルの並び（大きさと高さを変えて街並みに見せる）。地面はマップの外の地面。
+            // 道路の外の街区: 大きさと高さを変えた崩れたビル。奥のほど映る地面の先にあり、高いものが奥からのぞく。
             var far = new List<StagePiece>
             {
-                Piece(dir, "Far 1x1 Ruin", 1, 1, root => Ruin(root, wall, glowDim, 1f, 1f, 1.6f, false)),
-                Piece(dir, "Far 2x1 Ruin", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 2.4f, true)),
-                Piece(dir, "Far 2x2 Ruin", 2, 2, root => Ruin(root, wall, glowDim, 2f, 2f, 3.2f, false)),
-                Piece(dir, "Far 3x2 Ruin", 3, 2, root => Ruin(root, wall, glowDim, 3f, 2f, 2.2f, false)),
-                Piece(dir, "Far 1x1 Water Tower", 1, 1, root => kit(root, "WaterTower", Vector3.zero, 0.85f, 0f)),
+                Piece(dir, "City 1x1 Low", 1, 1, root => Ruin(root, wall, glowDim, 1f, 1f, 1.1f, 1)),
+                Piece(dir, "City 1x1 Tall", 1, 1, root => Ruin(root, wall, glowDim, 1f, 1f, 2.6f, 2)),
+                Piece(dir, "City 2x1 Low", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 1.5f, 3)),
+                Piece(dir, "City 2x1 Tall", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 3.2f, 4)),
+                Piece(dir, "City 1x2 Mid", 1, 2, root => Ruin(root, wall, glowDim, 1f, 2f, 2.1f, 5)),
+                Piece(dir, "City 2x2 Mid", 2, 2, root => Ruin(root, wall, glowDim, 2f, 2f, 2.6f, 6)),
+                Piece(dir, "City 2x2 Tower", 2, 2, root => Ruin(root, wall, glowDim, 2f, 2f, 4.4f, 7)),
+                Piece(dir, "City 2x2 Collapsed", 2, 2, root =>
+                {
+                    Block(root, rubble, new Vector3(0f, 0.25f, 0f), new Vector3(1.6f, 0.5f, 1.4f), 12f);
+                    Block(root, wall, new Vector3(-0.5f, 0.6f, 0.4f), new Vector3(0.9f, 1.2f, 0.2f), 0f, 10f);
+                    Block(root, steel, new Vector3(0.4f, 0.7f, -0.2f), new Vector3(0.06f, 1.4f, 0.06f), 0f, -15f);
+                }),
+                Piece(dir, "City 1x1 Water Tower", 1, 1, root => kit(root, "WaterTower", Vector3.zero, 0.85f, 0f)),
+                Piece(dir, "City 2x1 Containers", 2, 1, root =>
+                {
+                    kit(root, "Container_Green", new Vector3(0f, 0f, 0f), 1.8f, 90f);
+                    kit(root, "Container_Red", new Vector3(0.1f, 0.75f, 0.05f), 1.7f, 88f);
+                }),
             };
 
-            // 縁から2マス以内: 塊（車の残骸・がれきの山・崩れた壁・柵・街灯）で埋め、outerNearChance の割合の塊だけ残す。
+            // 道路にまばらに置く物（街灯の光のたまり・乗り捨てられた車・ドラム缶）。
+            var street = new List<GameObject>
+            {
+                Prefab(dir + "/Street Light.prefab", root =>
+                {
+                    kit(root, "StreetLights", new Vector3(0.3f, 0f, 0.3f), 0.75f, 200f);
+                    PointLight(root, new Vector3(0f, 0.9f, 0f), new Color(0.55f, 0.85f, 1f), 2.4f, 2.5f);
+                }),
+                Prefab(dir + "/Street Light B.prefab", root =>
+                {
+                    kit(root, "StreetLights", new Vector3(-0.3f, 0f, 0.3f), 0.75f, 160f);
+                    PointLight(root, new Vector3(0f, 0.9f, 0f), new Color(0.55f, 0.85f, 1f), 2.4f, 2.5f);
+                }),
+                Prefab(dir + "/Street Car.prefab", root => kit(root, "Vehicle_Sports_Armored", Vector3.zero, 0.95f, 15f)),
+                Prefab(dir + "/Street Barrels.prefab", root =>
+                {
+                    kit(root, "Barrel", new Vector3(-0.15f, 0f, 0.1f), 0.28f, 0f);
+                    kit(root, "TrashBag_2", new Vector3(0.15f, 0f, -0.1f), 0.32f, 40f);
+                }),
+            };
+
+            // マップのすぐ周り（1マス）: 低い物の塊。outerNearChance の割合だけ残し、ステージの周りにあふれさせない。
             var near = new List<StagePiece>
             {
-                Piece(dir, "Near 1x1 Street Light", 1, 1, root =>
-                {
-                    kit(root, "StreetLights", new Vector3(0.2f, 0f, 0.2f), 0.75f, 200f);
-                    PointLight(root, new Vector3(0f, 0.9f, 0f), new Color(0.55f, 0.85f, 1f), 2.2f, 2.5f);
-                }),
                 Piece(dir, "Near 1x1 Barrels", 1, 1, root =>
                 {
                     kit(root, "Barrel", new Vector3(-0.15f, 0f, 0.1f), 0.28f, 0f);
@@ -187,8 +217,6 @@ namespace UnitySlotTower.Editor.Setup
                     Block(root, wall, new Vector3(0.45f, 0.35f, -0.4f), new Vector3(0.7f, 0.7f, 0.18f), 10f, 18f);
                     Block(root, steel, new Vector3(-0.2f, 0.45f, -0.2f), new Vector3(0.05f, 0.05f, 1.2f), 35f, -20f);
                 }),
-                Piece(dir, "Near 3x1 Wall", 3, 1, root => BrokenWall(root, wall, rubble, glowDim, 2.7f, false)),
-                Piece(dir, "Near 1x3 Wall", 1, 3, root => BrokenWall(root, wall, rubble, glowDim, 2.7f, true)),
             };
 
             // P-01: 出現地点は機械側のゲート、本拠地は革命軍のバリケードと見張り台。
@@ -231,8 +259,14 @@ namespace UnitySlotTower.Editor.Setup
             look.outerGroundMaterial = outerGround;
             look.outerFarPieces = far.ToArray();
             look.outerNearPieces = near.ToArray();
-            look.outerNearChance = 0.55f;
-            look.outerNearDepth = 2;
+            look.outerNearChance = 0.35f;
+            look.outerNearDepth = 1;
+            look.streetProps = street.ToArray();
+            look.streetPropChance = 0.18f;
+            look.cityBlockX = 5;
+            look.cityBlockZ = 4;
+            look.cityExtraRows = 6;
+            look.cityKeep = 0.85f;
             look.tileTintVariation = 0.07f;
             look.highEdgeMaterial = glowDim;
             look.highEdgeWidth = 0.035f;
@@ -284,7 +318,7 @@ namespace UnitySlotTower.Editor.Setup
         }
 
         // w×d の崩れたビル。高さ height の本体に、欠けた上端と、手前の面にまばらな窓の光。
-        private static void Ruin(Transform root, Material wall, Material glow, float w, float d, float height, bool windows)
+        private static void Ruin(Transform root, Material wall, Material glow, float w, float d, float height, int seed)
         {
             var bodyW = w - 0.12f;
             var bodyD = d - 0.12f;
@@ -293,11 +327,17 @@ namespace UnitySlotTower.Editor.Setup
                 new Vector3(bodyW * 0.4f, 0.5f, bodyD * 0.6f), 0f);
             Block(root, wall, new Vector3(bodyW * 0.3f, height + 0.1f, -bodyD * 0.2f),
                 new Vector3(bodyW * 0.2f, 0.2f, bodyD * 0.4f), 0f);
-            if (!windows) return;
-            for (var i = 0; i < 1; i++)
+            // 手前の面（カメラ側）の窓: 階ごとに、ところどころだけ光る（seed で毎回同じ並び）。
+            var columns = Mathf.Max(2, Mathf.RoundToInt(bodyW / 0.3f));
+            for (var floor = 0.45f; floor < height - 0.2f; floor += 0.4f)
             {
-                Block(root, glow, new Vector3(bodyW * (i == 0 ? -0.2f : 0.25f), height * (i == 0 ? 0.7f : 0.45f), -bodyD * 0.5f - 0.006f),
-                    new Vector3(bodyW * 0.25f, 0.05f, 0.01f), 0f);
+                for (var c = 0; c < columns; c++)
+                {
+                    var h = PiecePacker.Hash(seed * 31 + c, Mathf.RoundToInt(floor * 10f));
+                    if (h % 100 >= 22) continue;
+                    var x = -bodyW * 0.5f + bodyW * (c + 0.5f) / columns;
+                    Block(root, glow, new Vector3(x, floor, -bodyD * 0.5f - 0.006f), new Vector3(bodyW / columns * 0.55f, 0.1f, 0.01f), 0f);
+                }
             }
         }
 
