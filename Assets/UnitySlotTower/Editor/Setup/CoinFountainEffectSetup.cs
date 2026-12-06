@@ -70,6 +70,13 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("billSprite").objectReferenceValue = bill;
             serialized.FindProperty("sparkleSprite").objectReferenceValue = sparkle;
             serialized.FindProperty("glowSprite").objectReferenceValue = glow;
+            // spec 021 変更7: 黄金の縁の結晶の帯・宝石飾り・きらめき。
+            serialized.FindProperty("frameSprite").objectReferenceValue = GoldFrameTextures.CrystalStrip();
+            serialized.FindProperty("frameCenterSprite").objectReferenceValue =
+                GoldFrameTextures.Ornament("Gold Ornament Ruby", new Color(0.85f, 0.08f, 0.14f));
+            serialized.FindProperty("frameCornerSprite").objectReferenceValue =
+                GoldFrameTextures.Ornament("Gold Ornament Emerald", new Color(0.05f, 0.68f, 0.32f));
+            serialized.FindProperty("frameGlintSprite").objectReferenceValue = GoldFrameTextures.Glint();
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var scene = root.gameObject.scene;

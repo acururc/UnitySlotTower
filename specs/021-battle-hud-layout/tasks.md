@@ -21,4 +21,5 @@
 - [x] T019 (変更6 FR-011) 向きの印を体の前面へ戻し、体と一緒に立てる — 検証: PlayMode `UnitBodyTurnTests` 成功
 - [x] T020 (変更6 FR-008・FR-012) 金色の幕・帯・粒・スタンプ・きらめきを外し、倍率の段で広がる黄金の縁（仮の絵）と縁へ吸い込まれる金貨・上がる瞬間の敵の金色 — 検証: PlayMode `StageGoldTests`・`SlotCabinetEffectTests` 成功、画像 `s021-v6-frame1.png`〜`frame4.png`
 - [x] T021 (変更6 AC-008) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
-- [ ] T022 (変更6 D-19) 縁の素材を決めて `frameSprite` に入れる（ユーザーの選択待ち）
+- [x] T022 (変更6 D-19 → 変更7 D-20) 縁の絵: 自作の金色の結晶の帯・宝石飾り（ルビー・エメラルド）・きらめき（`Editor/Setup/GoldFrameTextures.cs`、`Art/VFX/GoldFrame/`）を Setup で `frameSprite` などに入れ、縁の上にきらめきと流れる光の筋を出す — 検証: PlayMode `StageGoldTests`（宝石飾り 1/3/3、きらめきが段で増える、ステージ開始で 0）成功、画像 `s021-v7b-frame1.png`・`frame3.png`・`frame4.png`
+- [x] T023 (変更7) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
