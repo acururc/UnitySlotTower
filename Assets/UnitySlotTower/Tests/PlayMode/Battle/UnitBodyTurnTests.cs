@@ -9,7 +9,7 @@ using UnitySlotTower.Core.Battle;
 
 namespace UnitySlotTower.Tests.PlayMode.Battle
 {
-    [Description("spec 021 変更5 FR-011・AC-007: 味方の体は画面の上でまっすぐ立って見え（視線に直角）、向きの印は本当の向きを指す")]
+    [Description("spec 021 変更5 FR-011・AC-007: 味方の体は画面の上でまっすぐ立って見え（視線に直角）、向きの印は体の前面から本当の向きを指す（spec 021 変更6）")]
     public sealed class UnitBodyTurnTests
     {
         [UnityTest]
@@ -56,7 +56,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 var root = GameObject.Find($"Unit {unit.Definition.Id} {unit.Cell.X},{unit.Cell.Y}");
                 Assert.That(root, Is.Not.Null, $"{facing} の味方の表示がない");
                 var body = root.transform.Find("Body");
-                var nose = root.transform.Find("Nose").position - root.transform.position;
+                var nose = root.transform.Find("Nose").position - root.transform.Find("Body").position;
                 nose.y = 0f;
                 var facingDir = root.transform.forward;
                 // 足元はマスの上（剣士は箱なので高さ＝大きさ）。体の上向きは視線に直角（真上から見えない）で、カメラの奥側へ倒れる。
@@ -68,7 +68,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 var screenHead = camera.WorldToScreenPoint(feet + body.up * height);
                 var lean = Mathf.Atan2(Mathf.Abs(screenHead.x - screenFeet.x), screenHead.y - screenFeet.y) * Mathf.Rad2Deg;
                 Assert.That((Vector3.Distance(feet, root.transform.position) < 0.01f, Mathf.Abs(Vector3.Dot(body.up, sight)) < 0.02f,
-                        Vector3.Dot(body.up, fieldView.transform.forward) > 0.3f, lean < 1f, Vector3.Angle(nose, facingDir) < 1f),
+                        Vector3.Dot(body.up, fieldView.transform.forward) > 0.3f, lean < 1f, Vector3.Angle(nose, facingDir) < 5f),
                     Is.EqualTo((true, true, true, true, true)),
                     $"{facing}: 足元がずれる・上から見える（視線と直角でない）・奥へ倒れない・画面で {lean:0.0}°傾く、または向きの印が本当の向きを指さない");
             }

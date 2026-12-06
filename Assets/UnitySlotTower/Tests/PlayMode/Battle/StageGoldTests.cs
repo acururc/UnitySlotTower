@@ -9,11 +9,11 @@ using UnitySlotTower.Flow;
 
 namespace UnitySlotTower.Tests.PlayMode.Battle
 {
-    [Description("spec 021 変更5 FR-012・AC-008: お金の倍率が 1 より上の間は戦場が金色（明かり・光の粒・敵のきらめき）で、ステージの開始で元に戻る")]
+    [Description("spec 021 変更6 FR-012・AC-008: お金の倍率の段ごとに黄金の縁が下の中央→下の辺→左右の辺へ広がり、クリックを通し、ステージの開始で消える")]
     public sealed class StageGoldTests
     {
         [UnityTest]
-        public IEnumerator Stage_Stays_Gold_While_The_Money_Rate_Is_Up_And_Resets_At_The_Next_Stage()
+        public IEnumerator Gold_Frame_Grows_With_The_Money_Rate_And_Resets_At_The_Next_Stage()
         {
             yield return SceneManager.LoadSceneAsync("Game");
             var battle = Object.FindAnyObjectByType<BattleController>();
@@ -26,31 +26,34 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return StageTestUtil.WaitForIntro(battle);
             var fountain = Object.FindAnyObjectByType<CoinFountainEffect>();
             yield return null;
-            Assert.That((battle.Field.Effects.MoneyRate, fountain.StageGoldAlpha, fountain.MoteCount), Is.EqualTo((1d, 0f, 0)),
-                "倍率が 1 なのに戦場が金色");
+            Assert.That((battle.Field.Effects.MoneyRate, fountain.FrameStage, fountain.IsFrameBottomShown, fountain.IsFrameSideShown),
+                Is.EqualTo((1d, 0, false, false)), "倍率が 1 なのに縁が出る");
 
-            // コインの効果を入れて待ちを進め、倍率を上げる（演出の流れは SlotCabinetEffectTests が見る）。
-            battle.Field.ApplySlot(SlotSymbol.Coin);
-            battle.Field.AdvanceEffectDelays(battle.Field.Effects.CoinDelaySteps + 1);
-            Assert.That(battle.Field.Effects.MoneyRate, Is.GreaterThan(1d), "倍率が上がらない");
-            var shimmers = fountain.ShimmerCount;
-            var until = Time.realtimeSinceStartup + 5f;
-            while (fountain.ShimmerCount == shimmers && Time.realtimeSinceStartup < until)
+            var widths = new float[5];
+            var sides = new float[5];
+            for (var stage = 1; stage <= 4; stage++)
             {
-                yield return null;
+                // コインの効果を入れて待ちを進め、倍率を1段上げる（演出の流れは SlotCabinetEffectTests が見る）。
+                battle.Field.ApplySlot(SlotSymbol.Coin);
+                battle.Field.AdvanceEffectDelays(battle.Field.Effects.CoinDelaySteps + 1);
+                yield return new WaitForSeconds(1f);
+                widths[stage] = fountain.FrameBottomWidth;
+                sides[stage] = fountain.FrameSideLength;
+                Assert.That((fountain.FrameStage, fountain.IsFrameBottomShown, fountain.IsFrameSideShown == stage >= 3, fountain.FrameBlocksClicks),
+                    Is.EqualTo((stage, true, true, false)), $"{stage}段目: 段が違う・下の縁が出ない・左右の縁が出る段が違う・縁がクリックを受ける");
             }
 
-            Assert.That((fountain.StageGoldAlpha > 0f, fountain.MoteCount > 0, fountain.ShimmerCount > shimmers),
-                Is.EqualTo((true, true, true)), "倍率が上がっても戦場の金色・光の粒・敵のきらめきが出ない");
-            yield return new WaitForSeconds(0.5f);
-            Assert.That((fountain.StageGoldAlpha > 0f, fountain.MoteCount > 0), Is.EqualTo((true, true)), "戦場の金色が続かない");
+            // 1段目は下の中央だけ、2段目で下の辺すべて（以後は同じ）、3段目で左右の下半分、4段目で左右の上まで。
+            Assert.That((widths[1] < widths[2] * 0.5f, Mathf.Approximately(widths[2], widths[4]), sides[3] > 0f, sides[4] > sides[3] * 1.8f),
+                Is.EqualTo((true, true, true, true)),
+                $"縁の広がりが段と合わない（下の幅 {widths[1]:0}/{widths[2]:0}/{widths[4]:0}、左右の長さ {sides[3]:0}/{sides[4]:0}）");
 
-            // 次のステージ（同じ番号で始め直す）で倍率が 1 に戻り、金色が消える。
+            // 次のステージ（同じ番号で始め直す）で倍率が 1 に戻り、縁が消える。
             battle.BeginStage(Object.FindAnyObjectByType<RunController>().State);
             yield return null;
             yield return null;
-            Assert.That((battle.Field.Effects.MoneyRate, fountain.StageGoldAlpha, fountain.MoteCount), Is.EqualTo((1d, 0f, 0)),
-                "ステージの開始で戦場の金色が消えない");
+            Assert.That((battle.Field.Effects.MoneyRate, fountain.FrameStage, fountain.IsFrameBottomShown, fountain.IsFrameSideShown),
+                Is.EqualTo((1d, 0, false, false)), "ステージの開始で縁が消えない");
         }
     }
 }

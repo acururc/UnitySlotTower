@@ -530,14 +530,14 @@ namespace UnitySlotTower.Battle
             body.localScale = look.size;
             body.localPosition = Vector3.up * (height * 0.5f);
 
-            // 向きの印: 体の前の床に置いた小さな箱。立てる部品に入れないので、床の上で本当の向きを指す。
+            // 向きの印: 体の前面から本当の向きへ突き出した小さな箱。体と一緒に立てる（spec 021 変更6 D-17、床に置くと靴に見えた）。
             var nose = CreatePrimitive(PrimitiveType.Cube, "Nose", root, noseColor);
             nose.localScale = new Vector3(0.15f, 0.15f, 0.3f);
-            nose.localPosition = new Vector3(0f, 0.08f, look.size.z * 0.5f + 0.1f);
+            nose.localPosition = new Vector3(0f, height * 0.5f, look.size.z * 0.5f + 0.1f);
 
             var actor = CreateActor(root, height, unitGaugeColor, body, look.color);
             actor.Center = height * 0.5f;
-            Stand(actor, body);
+            Stand(actor, body, nose);
             return actor;
         }
 
@@ -593,7 +593,7 @@ namespace UnitySlotTower.Battle
             }
             var groundActor = CreateActor(root, height, enemyGaugeColor, body, color);
             groundActor.Center = height * 0.5f;
-            Stand(groundActor, body, shield);
+            if (shield != null) Stand(groundActor, body, shield); else Stand(groundActor, body);
             return groundActor;
         }
 
@@ -689,17 +689,17 @@ namespace UnitySlotTower.Battle
             return up.sqrMagnitude < 1e-6f ? Quaternion.identity : Quaternion.FromToRotation(Vector3.up, up.normalized);
         }
 
-        // 立てる部品（体・盾）を覚えて、今のカメラに合わせて立てる。根からの位置と向きは作ったときのまま、足元を支点に回す。
-        private void Stand(Actor actor, Transform body, Transform shield = null)
+        // 立てる部品（体と、味方の向きの印か敵の盾）を覚えて、今のカメラに合わせて立てる。根からの位置と向きは作ったときのまま、足元を支点に回す。
+        private void Stand(Actor actor, Transform body, Transform extra = null)
         {
-            var count = shield == null ? 1 : 2;
+            var count = extra == null ? 1 : 2;
             actor.Parts = new Transform[count];
             actor.PartOffsets = new Vector3[count];
             actor.PartRotations = new Quaternion[count];
             actor.Parts[0] = body;
-            if (shield != null)
+            if (extra != null)
             {
-                actor.Parts[1] = shield;
+                actor.Parts[1] = extra;
             }
 
             for (var i = 0; i < count; i++)

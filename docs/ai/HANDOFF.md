@@ -2,15 +2,16 @@
 
 ## 現在の作業
 
-更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 変更5 まで実装・検証済み。残りは T007（ユーザーの Play 確認）だけ。**
-- 正本: [`specs/021-battle-hud-layout/spec.md`](../../specs/021-battle-hud-layout/spec.md)（承認済み: 初版〜変更5、変更5 D-15・D-16 は 2026-12-06 承認）、`plan.md`（変更4・変更5 節あり）、`tasks.md`（T001〜T006・T008〜T018 完了、結果つき）。
-- ユーザーの確認（2026-12-06）: 札の開閉・スキル欄・カメラは OK。体は「真上から見えない・傾いて見えないことが大事（横顔ではない）」、コインは「分かりにくい、ステージ全体・ずっと金色でよい」→ 変更5。
-- 変更5 の中身: 体（味方・地上の敵）は `BattleActorsView.UprightTilt` で視線に直角・画面の縦に揃えて毎フレーム立てる。コインは揃った瞬間に戦場が強い金色（画面に重ねる、点光源は材質に効かなかった）→ 倍率が 1 より上の間はステージ中ずっと薄い金色・2.5 秒ごとの光の帯・漂う光の粒・2 秒ごとの敵のきらめき（`CoinFountainEffect.UpdateStageGold`）。降りる光とスタンプは変更4 のまま。数字はすべて Inspector の仮置き。
-- 検証（2026-12-06、変更5 後）: EditMode 691/691、PlayMode 成功88・スキップ1（撮影用）・失敗0、ハーネス 8/8。画像 `Artifacts/Automation/Editor/s021/`: `s021-v5-q-tilt.png`（立てた体・敵）、`s021-v5-s-gold2.png`（揃った瞬間）、`s021-v5-z-stay.png`（続く金色）、`s021-v5-u-stamp-land.png`（スタンプ）。
-- 新しい Inspector の値はシーンに保存していない（既定値が使われる）。Editor のメモリ上のシーンに古い既定値が残ることがあるので、Play で確かめる前に保存済みの `Game.unity` を開き直す（2026-12-06 にこれで敵の光が 0.6 秒・暗い色のままに見えた）。
-- 未撮影: battle_a/elite_a/boss_a の画像（変更3 から、`LoadMap` を反射で呼んでも変わらない）。縦長のステージは別 spec（ユーザー回答）。
+更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 変更6 まで実装・検証済み（縁は仮の絵）。残りは T007（ユーザーの Play 確認）と縁の素材選び。**
+- 正本: [`specs/021-battle-hud-layout/spec.md`](../../specs/021-battle-hud-layout/spec.md)（承認済み: 初版〜変更6、変更6 D-17〜D-19 は 2026-12-06 承認「先に仮の絵で作って」）、`plan.md`（変更4〜6 節）、`tasks.md`（T001〜T006・T008〜T021 完了）。
+- ユーザーの確認（2026-12-06、3回目）: 体の角度は OK（もう少し斜めでも可）。床の黒い箱（向きの印）が靴に見える → 体の前面に戻した。コインの金色の幕・帯・粒・スタンプは「プログラム感でダサい・見づらい」→ 戦闘モニターの下・左・右を黄金の縁で囲い、倍率の段で広げる（変更6）。
+- 変更6 の中身: `CoinFountainEffect.UpdateFrame` が Core の倍率から段（0〜4、coin_step 0.15・cap 1.5）を決め、下の中央（`frameFirstHalfWidth` 0.2）→下の辺→左右の下半分→左右の上まで伸ばす。噴水の金貨は縁の次に伸びる先（左右交互）へ吸い込まれ、`CoinGained` で敵が金色に1回光る。縁は `NodeBegan` で消え、クリックを通す。絵は `frameSprite`（空なら金貨の絵を Tiled で並べる仮の絵）。
+- 縁の素材候補（CC0、opengameart は自動取得 403 のためライセンス未確認、ユーザーにブラウザで見てもらう）: Golden and Emerald Border / Ruby Gold UI Pack / Golden Border / RPG Frames Window Border Tiling-Textures / Card template 0。決まったら Sprite を取り込み `frameSprite` に入れ、太さ・色を調整。
+- 検証（2026-12-06、変更6 後）: EditMode 691/691、PlayMode 成功88・スキップ1（撮影用）・失敗0、ハーネス 8/8。画像 `Artifacts/Automation/Editor/s021/`: `s021-v6-frame1.png`〜`frame4.png`（段ごとの縁）、`s021-v6-q-body.png`。
+- 新しい Inspector の値はシーンに保存していない（既定値が使われる）。Play で確かめる前に保存済みの `Game.unity` を開き直す。
+- 未撮影: battle_a/elite_a/boss_a の画像（変更3 から）。縦長のステージは別 spec（ユーザー回答）。
 - Unity 自動操作は停止（Editor は開いたまま、Play も停止）。
-- 次の操作: ユーザーが Play で体の立ち方（傾いて・上から見えないか）とコインの金色（分かりやすいか・お金が増えたように見えないか）を確認 → 指摘があれば数字を調整 → T007 を閉じて spec 021 を閉じる。その後は 001 T505 の再実行・3択の再設計（spec 019 保留）などから選ぶ。
+- 次の操作: ユーザーが縁の素材を選ぶ・Play で縁の広がりと向きの印を確認 → 素材の取り込み・調整 → T007 を閉じて spec 021 を閉じる。
 - 続く注意: Play 中の撮影は CLI 1回に1〜2秒かかるので短い演出は `Time.timeScale` を下げる（0.02 程度）。高解像度は `camera screenshot --super-size 3`。`Battlefield.AddUnit` は省略可能な引数があるので反射では `GetParameters()` の既定値で埋める。ステージ1の見せ場では `Battlefield.Advance` が止まるので効果の待ちは `AdvanceEffectDelays(steps)`。CLI の失敗時の出力は `*> file` で拾う。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF。PlayMode テストは `PlayModeTestSetup` が見せ場を飛ばす。ui_texts.csv に字を足したら `Create Text Mode Font (T352)` を再実行。
 

@@ -218,27 +218,21 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 Is.EqualTo((fountainPlays + 1, coinBoardCount, gains, rate)), "コインで噴水が出ない・盤面全体の演出が出る・すぐ倍率が上がる");
             Assert.That((fountain.ActiveFountainCoinCount > 0, fountain.ActiveFountainCoinCount <= 5, fountain.IsShaking),
                 Is.EqualTo((true, true, true)), "金貨が噴き出さない・数枚より多い（spec 021 FR-008）・揺れない");
-            // spec 021 変更4 FR-008: 金貨の後に戦場へ金色の光が降りて敵が金色に光り、倍率が上がる瞬間に左上の欄へ「¥×後」のスタンプが押される。
+            // spec 021 変更6 FR-008: 金貨は黄金の縁の伸びる先へ吸い込まれ、倍率が上がる瞬間に縁が1段伸びて場の敵が金色に光る。
             var actors = Object.FindAnyObjectByType<BattleActorsView>();
             var goldFlashes = actors.GoldFlashCount;
             var enemies = _battle.Field.Enemies.Count;
-            Assert.That((fountain.IsGoldPlaying, fountain.IsStampShown), Is.EqualTo((true, false)), "金色の光の演出が始まらない・すぐスタンプが出る");
-            var sawWash = false;
-            var stampBeforeGain = false;
+            var frameStage = fountain.FrameStage;
             var gainUntil = Time.realtimeSinceStartup + 10f;
             while (fountain.GainCount == gains && Time.realtimeSinceStartup < gainUntil)
             {
-                sawWash |= fountain.IsGoldWashShown;
-                stampBeforeGain |= fountain.IsStampShown;
                 yield return null;
             }
 
             Assert.That(fountain.GainCount, Is.EqualTo(gains + 1), "倍率が上がらない");
-            Assert.That((sawWash, stampBeforeGain, actors.GoldFlashCount - goldFlashes >= System.Math.Min(1, enemies)),
-                Is.EqualTo((true, true, true)), "戦場に金色が重ならない・スタンプが押される前に現れない・敵が金色に光らない");
-            Assert.That((fountain.IsStampLanded, fountain.StampText, fountain.StampCenter.x < 0f, fountain.StampCenter.y > 0f),
-                Is.EqualTo((true, $"¥×{Tenths(rate + _cabinet.Rules.CoinStep)}", true, true)),
-                "倍率が上がる瞬間にスタンプが押されない・倍率が違う・左上にない");
+            yield return null;
+            Assert.That((fountain.FrameStage, actors.GoldFlashCount - goldFlashes >= System.Math.Min(1, enemies)),
+                Is.EqualTo((System.Math.Min(4, frameStage + 1), true)), "倍率が上がっても縁が1段伸びない・敵が金色に光らない");
 
             // 吸い込みの瞬間: 倍率が1段上がって表示が弾み、ヒットストップはしない（spec 009 FR-002・FR-003）。
             Assert.That((_battle.IsHitStopping, fountain.IsPunching, _battle.Field.Effects.MoneyRate),
@@ -248,9 +242,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return WaitForFountainOnly(fountain);
             Assert.That((fountain.ActiveFountainCoinCount, status.MoneyRateTextRect.localScale), Is.EqualTo((0, rateTextScale)),
                 "噴水の金貨が残る・倍率の文字の大きさが戻らない");
-            // 揃いの演出は終わる。倍率が上がっている間の金色（spec 021 変更5 FR-012）は残る（StageGoldTests が見る）。
-            Assert.That((fountain.IsGoldPlaying, fountain.IsStampShown, fountain.StageGoldAlpha > 0f),
-                Is.EqualTo((false, false, true)), "揃いの金色の演出・スタンプが残る、または倍率が上がっている間の金色が出ない");
+            // 揃いの演出は終わり、縁は残ってクリックを通す（spec 021 変更6 FR-012、段ごとの広さは StageGoldTests が見る）。
+            Assert.That((fountain.IsFrameBottomShown, fountain.FrameBlocksClicks), Is.EqualTo((true, false)), "縁が残らない・縁がクリックを受ける");
             yield return WaitForEffect(effect);
 
             // 青7 → 停止のアイコン、黄7 → 毒のアイコン（T611、上端の帯）。発動中はアイコンが濃く、残り時間の円が出る。

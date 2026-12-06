@@ -64,3 +64,8 @@
 - FR-011 立てる: 変更4 の「カメラ側へ 30°」は逆（頭がカメラを向いた）。`BattleActorsView.UprightTilt(足元)` = `FromToRotation(上, カメラの上向きを視線に直角な面へ写した向き)`。足元を支点に奥へ倒れ、画面の端では遠近の傾きも打ち消す。味方の体と地上の敵の体・盾を `Stand` で覚え、毎フレーム（ゲージを置く所で）今のカメラに合わせて立て直す。Nose は床のまま。`bodyTiltDegrees` は消した。
 - FR-012 ステージの金色: 点光源は戦場の材質に効かなかった（画像で確認）ので、画面に重ねる金色にした。`CoinFountainEffect.UpdateStageGold`（LateUpdate）が倍率から毎フレーム決める: 戦場に重ねる金色（`stageGoldStay` 0.2 まで、ゆっくり脈打つ）、揃った瞬間の強い金色（`stageGoldSpike` 0.6 → 1.4 秒で落ち着く）、`stageSweepInterval` 2.5 秒ごとに光の帯、漂う光の粒（`moteMax`）、敵のきらめき（`shimmerInterval` 2 秒、`FlashEnemiesGold` の強さ・長さ）。揃いの演出の幕と帯も同じ描き方にまとめた。倍率が 1 に戻れば（ステージ開始）消える。
 - テスト: `UnitBodyTurnTests`（視線に直角・奥へ倒れる・画面で 1°未満・足元・Nose）、`StageGoldTests`（倍率 1 で無し → 上がると金色・粒・きらめき → `BeginStage` で消える）、`SlotCabinetEffectTests`（演出の後も金色が残る）。
+
+## 変更6（2026-12-06）
+- 向きの印: `BattleActorsView.CreateUnit` で Nose を体の前面の高さに置き、`Stand(actor, body, nose)` で体と一緒に立てる。
+- コイン: `CoinFountainEffect` から金色の幕・帯・粒・スタンプ・周期のきらめきを削除。`UpdateFrame`（LateUpdate）が倍率から段を出し、`_frameFill` を `frameGrowSeconds` で段へ近づけ、`DrawFrame` が下・左・右の Tiled Image を置く（raycastTarget なし）。揃うと噴水の金貨の行き先を `FrameTips(段+1)` の左右へ、`OnGained` で `FlashEnemiesGold(0)`。`Clear`（NodeBegan）で `HideFrame`。
+- 絵は `frameSprite`（未設定なら金貨の絵の仮）。素材が決まったら入れ替える。

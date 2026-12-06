@@ -18,3 +18,7 @@
 - [x] T016 (変更5 FR-011) 体を画面でまっすぐ立てる（`UprightTilt`・`Stand`、味方と地上の敵） — 検証: PlayMode `Bodies_Stand_Upright_On_Screen_And_Nose_Keeps_The_Facing` 成功、画像 `s021-v5-q-tilt.png`
 - [x] T017 (変更5 FR-012) 倍率が上がっている間の戦場の金色（幕・帯・粒・敵のきらめき）と揃った瞬間の強い金色 — 検証: PlayMode `StageGoldTests` 成功、画像 `s021-v5-s-gold2.png`（揃った瞬間）・`s021-v5-z-stay.png`（続く金色）
 - [x] T018 (変更5 AC-005) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
+- [x] T019 (変更6 FR-011) 向きの印を体の前面へ戻し、体と一緒に立てる — 検証: PlayMode `UnitBodyTurnTests` 成功
+- [x] T020 (変更6 FR-008・FR-012) 金色の幕・帯・粒・スタンプ・きらめきを外し、倍率の段で広がる黄金の縁（仮の絵）と縁へ吸い込まれる金貨・上がる瞬間の敵の金色 — 検証: PlayMode `StageGoldTests`・`SlotCabinetEffectTests` 成功、画像 `s021-v6-frame1.png`〜`frame4.png`
+- [x] T021 (変更6 AC-008) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
+- [ ] T022 (変更6 D-19) 縁の素材を決めて `frameSprite` に入れる（ユーザーの選択待ち）
