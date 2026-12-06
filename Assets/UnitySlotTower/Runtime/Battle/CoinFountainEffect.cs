@@ -224,9 +224,6 @@ namespace UnitySlotTower.Battle
         public float FrameSideLength => _segShown[FrameSegments + 3];
 
         /// <summary>出ている角の数（テスト用、変更9）。</summary>
-        /// <summary>つまみの横に下りる線があるか（つまみが縁の太さ以上に高いとき。低いと段違いで角なし、変更11）。</summary>
-        public bool IsFrameTabStepped => _segLength[1] > 1f;
-
         public int FrameJointCount
         {
             get
@@ -241,7 +238,10 @@ namespace UnitySlotTower.Battle
             }
         }
 
-        /// <summary>出ている帯どうし・帯と角が重なる面積（この層の単位の2乗、テスト用、変更9。0 でなければ継ぎ目が重なる）。</summary>
+        /// <summary>
+        /// 出ている帯どうし・帯と角が重なる面積（この層の単位の2乗、テスト用、変更9。0 でなければ継ぎ目が重なる）。
+        /// つまみの横の上下の角どうし（つまみが縁より低いと重なる、変更13）は数えない。
+        /// </summary>
         public float FrameSeamOverlap()
         {
             var total = 0f;
@@ -250,6 +250,11 @@ namespace UnitySlotTower.Battle
             {
                 for (var b = a + 1; b < count; b++)
                 {
+                    if (IsTabCornerPair(a, b))
+                    {
+                        continue;
+                    }
+
                     if (PartRect(a, out var ra) && PartRect(b, out var rb))
                     {
                         total += Overlap(ra, rb);
@@ -258,6 +263,14 @@ namespace UnitySlotTower.Battle
             }
 
             return total;
+        }
+
+        // 部品 a・b が同じ側のつまみの上の外角（継ぎ目 0）と下の内角（継ぎ目 1）か。
+        private bool IsTabCornerPair(int a, int b)
+        {
+            var ja = a - _strips.Length;
+            var jb = b - _strips.Length;
+            return ja >= 0 && jb == ja + 1 && ja % FrameJoints == 0;
         }
 
         // 帯（0〜7）・角（8〜13）の今の四角（この層のローカル座標）。出ていなければ false。
@@ -907,10 +920,10 @@ namespace UnitySlotTower.Battle
                 tab = LocalRect(drawer.TabRect);
             }
 
-            // 上の線はつまみの上端に付ける（変更11: 縁は細くせず、すき間も出さない）。つまみが縁の太さより低いときは横を下りる線と角を出さず、
-            // 上の線と札の上の線を段違いで並べる（下りる線を出すと上下の角の絵が重なる）。
+            // 上の線はつまみの上端に付ける（変更11: 縁は細くせず、すき間も出さない）。つまみの横も角で曲げて飾る（変更13）。
+            // つまみが縁の太さより低いと、横を下りる線は角2つに収まり、上の外角と下の内角が少し重なる。
             var tabTop = Mathf.Clamp(tab.yMax, baseY, monitor.yMax);
-            var drop = tabTop - baseY >= thickness ? tabTop - baseY : 0f;
+            var drop = tabTop - baseY;
             for (var side = 0; side < 2; side++)
             {
                 var sign = side == 0 ? -1f : 1f;

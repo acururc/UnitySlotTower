@@ -56,8 +56,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((glints[1] > 0, glints[4] > glints[1], fountain.FrameBehindHud), Is.EqualTo((true, true, true)),
                 $"きらめき（{glints[1]}/{glints[4]}）の数が段と合わない・縁が HUD より手前に描かれる");
             // 変更9: 4段目は角が片側3つ（つまみの上の外角、つまみの下・モニターの下の内角）出て、帯と角が重ならない。スキルの欄は縁の内側。
-            // 変更11: つまみが縁の太さより低いと、つまみの横の角2つずつは出ない。
-            Assert.That((fountain.FrameJointCount, fountain.FrameSeamOverlap() < 0.01f, fountain.SkillTrayClearance >= -0.5f), Is.EqualTo((fountain.IsFrameTabStepped ? 6 : 2, true, true)),
+            // 変更13: つまみの横も角で曲げる（つまみが縁より低いときの上下の角の重なりは数えない）。
+            Assert.That((fountain.FrameJointCount, fountain.FrameSeamOverlap() < 0.01f, fountain.SkillTrayClearance >= -0.5f), Is.EqualTo((6, true, true)),
                 $"角の数・継ぎ目の重なり（{fountain.FrameSeamOverlap():0}）・スキルの欄の位置（{fountain.SkillTrayClearance:0}）が違う");
 
             // 札を閉じると下の縁は戦闘モニターの下端へ下がり、つまみの上を回り込む（重ならない）。
