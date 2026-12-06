@@ -45,9 +45,18 @@ namespace UnitySlotTower.Battle
         public Material outerGroundMaterial;
         [Tooltip("奥（画面の上）の2マス目より先を埋める大きな物（崩れたビルの並びなど）。")]
         public StagePiece[] outerFarPieces;
-        [Tooltip("縁のすぐ外・横・手前にまばらに置く低い物。")]
-        public GameObject[] outerNearProps;
-        [Range(0f, 1f)] public float outerNearChance = 0.1f;
+        [Tooltip("マップの縁から outerNearDepth マス以内（奥の並びを除く）を、塊ごとに埋める物。")]
+        public StagePiece[] outerNearPieces;
+        [Tooltip("塊を残す割合。残らなかった所は空き地。")]
+        [Range(0f, 1f)] public float outerNearChance = 0.5f;
+        [Min(1)] public int outerNearDepth = 2;
+
+        [Header("Mood")]
+        [Tooltip("マスごとの色の揺らぎ（0.06 なら ±6%）。同じ板が並ぶ単調さを崩す。")]
+        [Range(0f, 0.3f)] public float tileTintVariation = 0.06f;
+        [Tooltip("高台の段差の縁（隣が高台でない辺）に引く細い線のマテリアル。空なら引かない。")]
+        public Material highEdgeMaterial;
+        public float highEdgeWidth = 0.035f;
 
         [Tooltip("映る範囲の先を溶かすカメラの背景色。")]
         public Color backgroundColor = new Color(0.03f, 0.04f, 0.05f);

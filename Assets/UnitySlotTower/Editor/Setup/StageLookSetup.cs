@@ -56,7 +56,7 @@ namespace UnitySlotTower.Editor.Setup
             var asphalt = TexturedMaterial(dir + "/City Asphalt.mat", "Asphalt031", 0.15f, 0f);
             var concrete = TexturedMaterial(dir + "/City Concrete.mat", "Concrete031", 0.2f, 0f);
             var outerGround = TexturedMaterial(dir + "/City Outer Ground.mat", "Asphalt031", 0.05f, 0f);
-            outerGround.SetColor("_BaseColor", new Color(0.13f, 0.14f, 0.16f));
+            outerGround.SetColor("_BaseColor", new Color(0.17f, 0.18f, 0.2f));
             var lot = TexturedMaterial(dir + "/City Lot.mat", "Concrete031", 0.05f, 0f);
             lot.SetColor("_BaseColor", new Color(0.3f, 0.31f, 0.34f));
             var rubble = TexturedMaterial(dir + "/City Rubble.mat", "Concrete031", 0.1f, 0f);
@@ -150,14 +150,45 @@ namespace UnitySlotTower.Editor.Setup
                 Piece(dir, "Far 1x1 Water Tower", 1, 1, root => kit(root, "WaterTower", Vector3.zero, 0.85f, 0f)),
             };
 
-            // 縁のすぐ外・横・手前: まばらな低い物（outerNearChance の割合のマスだけ）。
-            var near = new List<GameObject>
+            // 縁から2マス以内: 塊（車の残骸・がれきの山・崩れた壁・柵・街灯）で埋め、outerNearChance の割合の塊だけ残す。
+            var near = new List<StagePiece>
             {
-                Prefab(dir + "/Near Rubble.prefab", root =>
-                    Block(root, rubble, new Vector3(0f, 0.1f, 0f), new Vector3(0.4f, 0.2f, 0.35f), 25f)),
-                Prefab(dir + "/Near Car.prefab", root => kit(root, "Vehicle_Sports_Armored", Vector3.zero, 0.9f, 60f)),
-                Prefab(dir + "/Near Barrel.prefab", root => kit(root, "Barrel", Vector3.zero, 0.28f, 0f)),
-                Prefab(dir + "/Near Street Light.prefab", root => kit(root, "StreetLights", Vector3.zero, 0.8f, 0f)),
+                Piece(dir, "Near 1x1 Street Light", 1, 1, root =>
+                {
+                    kit(root, "StreetLights", new Vector3(0.2f, 0f, 0.2f), 0.75f, 200f);
+                    PointLight(root, new Vector3(0f, 0.9f, 0f), new Color(0.55f, 0.85f, 1f), 2.2f, 2.5f);
+                }),
+                Piece(dir, "Near 1x1 Barrels", 1, 1, root =>
+                {
+                    kit(root, "Barrel", new Vector3(-0.15f, 0f, 0.1f), 0.28f, 0f);
+                    kit(root, "TrashBag_1", new Vector3(0.15f, 0f, -0.1f), 0.32f, 40f);
+                }),
+                Piece(dir, "Near 1x1 Rubble", 1, 1, root =>
+                {
+                    Block(root, rubble, new Vector3(0f, 0.12f, 0f), new Vector3(0.5f, 0.24f, 0.45f), 25f);
+                    Block(root, rubble, new Vector3(0.25f, 0.07f, 0.25f), new Vector3(0.25f, 0.14f, 0.2f), -10f);
+                }),
+                Piece(dir, "Near 2x1 Car", 2, 1, root =>
+                {
+                    kit(root, "Vehicle_Sports_Armored", new Vector3(0f, 0f, 0f), 1.5f, 75f);
+                    Block(root, rubble, new Vector3(0.8f, 0.07f, 0.3f), new Vector3(0.25f, 0.14f, 0.2f), 30f);
+                }),
+                Piece(dir, "Near 1x2 Car", 1, 2, root =>
+                    kit(root, "Vehicle_Pickup_Armored", new Vector3(0f, 0f, 0f), 1.5f, 170f)),
+                Piece(dir, "Near 2x1 Barricade", 2, 1, root =>
+                {
+                    kit(root, "TrafficBarrier_2", new Vector3(-0.45f, 0f, 0f), 0.8f, 0f);
+                    kit(root, "TrafficBarrier_2", new Vector3(0.45f, 0f, 0.05f), 0.8f, -6f);
+                }),
+                Piece(dir, "Near 2x2 Rubble Heap", 2, 2, root =>
+                {
+                    Block(root, rubble, new Vector3(0f, 0.2f, 0f), new Vector3(1.2f, 0.4f, 1f), 20f);
+                    Block(root, rubble, new Vector3(-0.5f, 0.12f, 0.5f), new Vector3(0.5f, 0.24f, 0.45f), -15f);
+                    Block(root, wall, new Vector3(0.45f, 0.35f, -0.4f), new Vector3(0.7f, 0.7f, 0.18f), 10f, 18f);
+                    Block(root, steel, new Vector3(-0.2f, 0.45f, -0.2f), new Vector3(0.05f, 0.05f, 1.2f), 35f, -20f);
+                }),
+                Piece(dir, "Near 3x1 Wall", 3, 1, root => BrokenWall(root, wall, rubble, glowDim, 2.7f, false)),
+                Piece(dir, "Near 1x3 Wall", 1, 3, root => BrokenWall(root, wall, rubble, glowDim, 2.7f, true)),
             };
 
             // P-01: 出現地点は機械側のゲート、本拠地は革命軍のバリケードと見張り台。
@@ -181,9 +212,9 @@ namespace UnitySlotTower.Editor.Setup
 
             var look = LoadOrCreate(Folder + "/City.asset");
             look.themeId = "city";
-            // D-07: マップの中を外周より明るく。道は明るめのアスファルト、高台はさらに明るいコンクリート板。
-            look.groundColor = new Color(0.95f, 0.97f, 1f);
-            look.highGroundColor = new Color(1.25f, 1.27f, 1.3f);
+            // D-07: マップの中を外周より明るく。ただし明るくしすぎると単調で不自然になるので中くらいにし、高台は縁の光の線で読ませる。
+            look.groundColor = new Color(0.68f, 0.71f, 0.76f);
+            look.highGroundColor = new Color(0.95f, 0.97f, 1f);
             look.blockedColor = new Color(0.16f, 0.17f, 0.2f);
             look.gridColor = new Color(0.06f, 0.07f, 0.08f);
             look.groundMaterial = asphalt;
@@ -199,12 +230,29 @@ namespace UnitySlotTower.Editor.Setup
             look.modelBaseHeight = 0f;
             look.outerGroundMaterial = outerGround;
             look.outerFarPieces = far.ToArray();
-            look.outerNearProps = near.ToArray();
-            look.outerNearChance = 0.12f;
+            look.outerNearPieces = near.ToArray();
+            look.outerNearChance = 0.55f;
+            look.outerNearDepth = 2;
+            look.tileTintVariation = 0.07f;
+            look.highEdgeMaterial = glowDim;
+            look.highEdgeWidth = 0.035f;
             look.backgroundColor = new Color(0.02f, 0.025f, 0.03f);
             EditorUtility.SetDirty(look);
             DeleteStalePrefabs(dir);
             return look;
+        }
+
+        // 小さな点光源（街灯の光のたまり）。
+        private static void PointLight(Transform root, Vector3 position, Color color, float range, float intensity)
+        {
+            var light = new GameObject("Light").AddComponent<Light>();
+            light.transform.SetParent(root, false);
+            light.transform.localPosition = position;
+            light.type = LightType.Point;
+            light.color = color;
+            light.range = range;
+            light.intensity = intensity;
+            light.shadows = LightShadows.None;
         }
 
         private static StagePiece Piece(string dir, string name, int w, int h, System.Action<Transform> build) =>

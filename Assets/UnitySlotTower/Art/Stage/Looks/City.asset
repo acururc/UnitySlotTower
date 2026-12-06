@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: City
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.StageLook
   themeId: city
-  groundColor: {r: 0.95, g: 0.97, b: 1, a: 1}
-  highGroundColor: {r: 1.25, g: 1.27, b: 1.3, a: 1}
+  groundColor: {r: 0.68, g: 0.71, b: 0.76, a: 1}
+  highGroundColor: {r: 0.95, g: 0.97, b: 1, a: 1}
   blockedColor: {r: 0.16, g: 0.17, b: 0.2, a: 1}
   gridColor: {r: 0.06, g: 0.07, b: 0.08, a: 1}
   groundMaterial: {fileID: 2100000, guid: 13cc66fb31810fb4f9571f8bfd6336aa, type: 2}
@@ -60,10 +60,28 @@ MonoBehaviour:
     model: {fileID: 6615516850059828892, guid: d738f885ff4ffe447a5f92acf22b1a7b, type: 3}
   - size: {x: 1, y: 1}
     model: {fileID: 2707706093583234369, guid: 2141a2e66c45acc409c86fbb3cbeafb3, type: 3}
-  outerNearProps:
-  - {fileID: 7088661163809900118, guid: cd76253be03292f44970ace6ad1fd559, type: 3}
-  - {fileID: 158541224571897749, guid: 1566155223fdb5b47abf4de534430a31, type: 3}
-  - {fileID: 4747616231528816313, guid: 753239a4e1c63344db1e2b30e92a5609, type: 3}
-  - {fileID: 5789379614688287725, guid: de35bf2956be8a547b62a67d5dcc9466, type: 3}
-  outerNearChance: 0.12
+  outerNearPieces:
+  - size: {x: 1, y: 1}
+    model: {fileID: 7894076747502169875, guid: 47ab4c6591df4584bb3ec9292faa90da, type: 3}
+  - size: {x: 1, y: 1}
+    model: {fileID: 6613776817916041291, guid: bb8e1cce85e2196418017e1d24367429, type: 3}
+  - size: {x: 1, y: 1}
+    model: {fileID: 5896463429283089384, guid: db206c8bedf411344b1921cf5951c6c5, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 6719327284336857938, guid: 48733303cebe7fe40b0869852d0dab9a, type: 3}
+  - size: {x: 1, y: 2}
+    model: {fileID: 760904870566239094, guid: 4459ecba962db414a8201f56cdc27e66, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 4849389147525564790, guid: 0c7085c98808d5441bd9ab23c2691a4e, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 2487494395170157329, guid: acc00d2367bc10540b533f6452ef8544, type: 3}
+  - size: {x: 3, y: 1}
+    model: {fileID: 6619215772891676544, guid: 981f97e60df424243867bf7abbd67421, type: 3}
+  - size: {x: 1, y: 3}
+    model: {fileID: 6727106173611183897, guid: 66d3ac64f5cace04494fb61535d90d6e, type: 3}
+  outerNearChance: 0.55
+  outerNearDepth: 2
+  tileTintVariation: 0.07
+  highEdgeMaterial: {fileID: 2100000, guid: 2a0b84d3448fab340870991302925e75, type: 2}
+  highEdgeWidth: 0.035
   backgroundColor: {r: 0.02, g: 0.025, b: 0.03, a: 1}

@@ -67,6 +67,7 @@ namespace UnitySlotTower.Battle
         private Transform _tilesRoot;
         private Transform _modelsRoot;
         private Mesh _gridMesh;
+        private Mesh _edgeMesh;
         private Transform _pathsRoot;
         private Transform _markersRoot;
         private Battlefield _observed;
@@ -125,6 +126,7 @@ namespace UnitySlotTower.Battle
         private void OnDestroy()
         {
             if (_gridMesh != null) Destroy(_gridMesh);
+            if (_edgeMesh != null) Destroy(_edgeMesh);
             _lines.Clear();
             Observe(null);
         }
@@ -302,6 +304,16 @@ namespace UnitySlotTower.Battle
         private GameObject[] BaseTowerModels => _look != null ? _look.baseTowerModels : baseTowerModels;
         private float ModelBaseHeight => _look != null ? _look.modelBaseHeight : modelBaseHeight;
         private Color GridColor => _look != null ? _look.gridColor : gridColor;
+        // spec 022 D-07 の後: マスごとに色を少し揺らし、同じ板が並ぶ単調さを崩す。
+        private Color VariedTileColor(MapTile tile, GridPoint point)
+        {
+            var color = TileColor(tile);
+            if (_look == null || _look.tileTintVariation <= 0f || (tile != MapTile.Ground && tile != MapTile.HighGround)) return color;
+            var t = (PiecePacker.Hash(point.X, point.Y) % 1000) / 999f * 2f - 1f;
+            var factor = 1f + t * _look.tileTintVariation;
+            return new Color(color.r * factor, color.g * factor, color.b * factor, color.a);
+        }
+
         private bool HasBlockedPieces => _look != null && _look.blockedPieces != null && _look.blockedPieces.Length > 0;
 
         // spec 022: 舞台のマスの立方体のマテリアル（色は TileColor を掛ける）。なければ既定のマテリアル。
@@ -355,7 +367,8 @@ namespace UnitySlotTower.Battle
             }
 
             var far = new List<GridPoint>();
-            var props = _look.outerNearProps;
+            var near = new List<GridPoint>();
+            var depth = Mathf.Max(1, _look.outerNearDepth);
             for (var y = minY; y <= maxY; y++)
             {
                 for (var x = minX; x <= maxX; x++)
@@ -367,15 +380,15 @@ namespace UnitySlotTower.Battle
                         continue;
                     }
 
-                    if (props == null || props.Length == 0) continue;
-                    var hash = PiecePacker.Hash(x, y);
-                    if ((hash % 1000) / 1000f >= _look.outerNearChance) continue;
-                    var prefab = props[(hash / 1000) % props.Length];
-                    if (prefab != null) PlacePiece(prefab, new GridPoint(x, y), 1, 1, _outerRoot, $"Outer {x},{y}", OuterGroundTop);
+                    var dx = x < 0 ? -x : x - (Map.Width - 1);
+                    var dy = y < 0 ? -y : y - (Map.Height - 1);
+                    if (Mathf.Max(dx, dy) <= depth) near.Add(new GridPoint(x, y));
                 }
             }
 
-            PlacePieces(far, _look.outerFarPieces, _outerRoot, "Outer Far", OuterGroundTop);
+            PlacePieces(far, _look.outerFarPieces, _outerRoot, "Outer Far", OuterGroundTop, 1f);
+            // 縁の近くは塊ごとに残すか決める。残らなかった所は空き地になり、まばらすぎず詰まりすぎない。
+            PlacePieces(near, _look.outerNearPieces, _outerRoot, "Outer Near", OuterGroundTop, _look.outerNearChance);
         }
 
         /// <summary>D-07: 通れないマスのつながった所を、大きさの決まった飾りで埋める。ルックに飾りがなければ何もしない。</summary>
@@ -391,17 +404,18 @@ namespace UnitySlotTower.Battle
                 }
             }
 
-            PlacePieces(cells, _look.blockedPieces, _modelsRoot, "Blocked", 0f);
+            PlacePieces(cells, _look.blockedPieces, _modelsRoot, "Blocked", 0f, 1f);
             return true;
         }
 
-        private void PlacePieces(List<GridPoint> cells, StagePiece[] pieces, Transform parent, string label, float top)
+        private void PlacePieces(List<GridPoint> cells, StagePiece[] pieces, Transform parent, string label, float top, float keep)
         {
             if (pieces == null || pieces.Length == 0 || cells.Count == 0) return;
             var sizes = new List<(int X, int Y)>(pieces.Length);
             foreach (var piece in pieces) sizes.Add(piece != null && piece.model != null ? (piece.size.x, piece.size.y) : (0, 0));
             foreach (var placement in PiecePacker.Pack(cells, sizes))
             {
+                if (keep < 1f && (PiecePacker.Hash(placement.Origin.X + 7, placement.Origin.Y - 3) % 1000) / 1000f >= keep) continue;
                 var piece = pieces[placement.Piece];
                 PlacePiece(piece.model, placement.Origin, piece.size.x, piece.size.y, parent,
                     $"{label} {placement.Origin.X},{placement.Origin.Y}", top);
@@ -492,7 +506,7 @@ namespace UnitySlotTower.Battle
                     var tile = Map.TileAt(point);
                     var height = TileHeight(tile);
                     // 隣のマスと見分けられるよう少し隙間をあける。
-                    var cube = CreateCube($"Tile {x},{y} {tile}", root, TileColor(tile), true);
+                    var cube = CreateCube($"Tile {x},{y} {tile}", root, VariedTileColor(tile, point), true);
                     cube.localScale = new Vector3(0.94f, height, CellDepth - 0.06f);
                     cube.localPosition = CellToLocal(point) + new Vector3(0f, height * 0.5f - groundHeight, 0f);
                     var cubeRenderer = cube.GetComponent<Renderer>();
@@ -508,6 +522,7 @@ namespace UnitySlotTower.Battle
                 }
             }
             BuildBlockedPieces();
+            BuildHighEdges();
             if (_modelsRoot.childCount > 0) BuildGrid();
         }
 
@@ -551,6 +566,51 @@ namespace UnitySlotTower.Battle
             _block.SetColor(BaseColor, GridColor);
             gridRenderer.SetPropertyBlock(_block);
         }
+
+        /// <summary>
+        /// 高台の段差の縁（隣が高台でない辺）の上面に細い光の線を引く（ルックに線のマテリアルがあるときだけ）。
+        /// 明るさに頼らず高台の形が読めるようにする。置くときの光（緑・黄・橙）とは色相の離れた色にする。
+        /// </summary>
+        private void BuildHighEdges()
+        {
+            if (_look == null || _look.highEdgeMaterial == null) return;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            var width = Mathf.Max(0.005f, _look.highEdgeWidth);
+            var halfX = 0.47f;
+            var halfZ = (CellDepth - 0.06f) * 0.5f;
+            for (var y = 0; y < Map.Height; y++)
+            {
+                for (var x = 0; x < Map.Width; x++)
+                {
+                    var point = new GridPoint(x, y);
+                    if (Map.TileAt(point) != MapTile.HighGround) continue;
+                    var center = CellToLocal(point) + Vector3.up * (highGroundHeight - groundHeight + 0.006f);
+                    // y が小さいほど奥（+z）。
+                    if (!IsHigh(x, y - 1)) AddQuad(vertices, triangles, center, -halfX, halfZ - width, halfX, halfZ);
+                    if (!IsHigh(x, y + 1)) AddQuad(vertices, triangles, center, -halfX, -halfZ, halfX, -halfZ + width);
+                    if (!IsHigh(x - 1, y)) AddQuad(vertices, triangles, center, -halfX, -halfZ, -halfX + width, halfZ);
+                    if (!IsHigh(x + 1, y)) AddQuad(vertices, triangles, center, halfX - width, -halfZ, halfX, halfZ);
+                }
+            }
+
+            if (vertices.Count == 0) return;
+            if (_edgeMesh != null) Destroy(_edgeMesh);
+            var mesh = _edgeMesh = new Mesh { name = "High Edges" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var edges = new GameObject("High Edges");
+            edges.transform.SetParent(_modelsRoot, false);
+            edges.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var edgeRenderer = edges.AddComponent<MeshRenderer>();
+            edgeRenderer.sharedMaterial = _look.highEdgeMaterial;
+            edgeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private bool IsHigh(int x, int y) =>
+            x >= 0 && y >= 0 && x < Map.Width && y < Map.Height && Map.TileAt(new GridPoint(x, y)) == MapTile.HighGround;
 
         // 上向きの四角（x・z の範囲は center からの相対）。
         private static void AddQuad(List<Vector3> vertices, List<int> triangles, Vector3 center,
