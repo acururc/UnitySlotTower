@@ -47,6 +47,10 @@ namespace UnitySlotTower.Battle
         /// <summary>開ききっているか。</summary>
         public bool IsOpen => _open >= 1f;
 
+        /// <summary>札の列とつまみ（黄金の縁が避けて回り込む、spec 021 変更8）。</summary>
+        public RectTransform CardsRect => cards;
+        public RectTransform TabRect => tab;
+
         /// <summary>つまみのボタン（テスト用）。</summary>
         public Button TabButton => tabButton;
 

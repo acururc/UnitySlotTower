@@ -47855,107 +47855,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 310000710}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &312551417
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 312551418}
-  - component: {fileID: 312551419}
-  m_Layer: 5
-  m_Name: Coin Fountain Effect
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &312551418
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 312551417}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 415374489}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &312551419
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 312551417}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b0b79f6b6704ccd488de7e87a89d17e8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.CoinFountainEffect
-  cabinet: {fileID: 83309650}
-  battle: {fileID: 1813959776}
-  fieldView: {fileID: 1813959773}
-  status: {fileID: 1215967987}
-  battleCamera: {fileID: 163673590}
-  coinSprite: {fileID: 21300000, guid: bbf390ec2088bbc40a9edf75b5e495d1, type: 3}
-  billSprite: {fileID: 21300000, guid: a3057316aa2776448b5d8d8944a6b4a2, type: 3}
-  sparkleSprite: {fileID: 21300000, guid: c55614c4dd1088c4a874d1c2786393e2, type: 3}
-  glowSprite: {fileID: 21300000, guid: 030d78367d017c545a1c6af25cdf3325, type: 3}
-  fountainCoins: 5
-  actorsView: {fileID: 0}
-  frameSprite: {fileID: 21300000, guid: ded6dae1e5e67ae4bb8fe7f75231e0b8, type: 3}
-  frameColor: {r: 1, g: 1, b: 1, a: 1}
-  frameCenterSprite: {fileID: 21300000, guid: 749f7999a447069449c608ca8e6c1efa, type: 3}
-  frameCornerSprite: {fileID: 21300000, guid: 26034c078949e3943a157602c3684e12, type: 3}
-  frameOrnamentSize: 1.6
-  frameGlintSprite: {fileID: 21300000, guid: ec293b16e7c05ad4eb2b42e5ea239b33, type: 3}
-  frameGlintsPerStage: 4
-  frameGlintSize: 2.2
-  frameGlintSeconds: {x: 0.35, y: 0.75}
-  frameSweepSeconds: 1.8
-  frameSweepColor: {r: 1, g: 0.97, b: 0.8, a: 0.75}
-  frameThickness: 0.06
-  frameFirstHalfWidth: 0.2
-  frameGrowSeconds: 0.6
-  frameAbsorbRatio: 0.85
-  gushSeconds: 0.3
-  coinSize: 0.42
-  riseSeconds: {x: 0.5, y: 0.65}
-  apexHeight: {x: 0.45, y: 0.9}
-  spread: 0.85
-  spinTurns: {x: 1.5, y: 3}
-  launchFlashSize: 3.5
-  flashColor: {r: 1, g: 0.9, b: 0.45, a: 0.9}
-  absorbStart: 0.5
-  absorbFlight: 0.33
-  arc: 0.15
-  punchSeconds: 0.3
-  punchScale: 1.5
-  gainRingSize: {x: 1, y: 5}
-  gainRingSeconds: 0.45
-  maxKillCoins: 48
-  killCoinScale: 0.6
-  killHopSeconds: 0.22
-  killFlightSeconds: 0.45
-  arrivePunchSeconds: 0.15
-  arrivePunchScale: 1.2
-  billFlashColor: {r: 0.55, g: 1, b: 0.6, a: 0.8}
-  sparkleSize: 0.6
-  sparkleRate: 0.9
-  sparkleColor: {r: 1, g: 0.92, b: 0.5, a: 0.85}
-  shakeSeconds: 0.5
-  shakeAmplitude: 0.45
 --- !u!1 &313514702
 GameObject:
   m_ObjectHideFlags: 0
@@ -58732,6 +58631,106 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.AspectRatioFitter
   m_AspectMode: 3
   m_AspectRatio: 1.6
+--- !u!1 &395455583
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 395455584}
+  - component: {fileID: 395455585}
+  m_Layer: 5
+  m_Name: Coin Fountain Effect
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &395455584
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 395455583}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 415374489}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &395455585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 395455583}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0b79f6b6704ccd488de7e87a89d17e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.CoinFountainEffect
+  cabinet: {fileID: 83309650}
+  battle: {fileID: 1813959776}
+  fieldView: {fileID: 1813959773}
+  status: {fileID: 1215967987}
+  battleCamera: {fileID: 163673590}
+  coinSprite: {fileID: 21300000, guid: bbf390ec2088bbc40a9edf75b5e495d1, type: 3}
+  billSprite: {fileID: 21300000, guid: a3057316aa2776448b5d8d8944a6b4a2, type: 3}
+  sparkleSprite: {fileID: 21300000, guid: c55614c4dd1088c4a874d1c2786393e2, type: 3}
+  glowSprite: {fileID: 21300000, guid: 030d78367d017c545a1c6af25cdf3325, type: 3}
+  fountainCoins: 5
+  actorsView: {fileID: 0}
+  frameSprite: {fileID: 21300000, guid: ded6dae1e5e67ae4bb8fe7f75231e0b8, type: 3}
+  frameColor: {r: 1, g: 1, b: 1, a: 1}
+  drawer: {fileID: 585929471}
+  frameLayer: {fileID: 503219036}
+  frameGlintSprite: {fileID: 21300000, guid: ec293b16e7c05ad4eb2b42e5ea239b33, type: 3}
+  frameGlintsPerStage: 4
+  frameGlintSize: 2.2
+  frameGlintSeconds: {x: 0.35, y: 0.75}
+  frameSweepSeconds: 1.8
+  frameSweepColor: {r: 1, g: 0.97, b: 0.8, a: 0.75}
+  frameThickness: 0.06
+  frameFirstHalfWidth: 0.2
+  frameGrowSeconds: 0.6
+  frameAbsorbRatio: 0.85
+  gushSeconds: 0.3
+  coinSize: 0.42
+  riseSeconds: {x: 0.5, y: 0.65}
+  apexHeight: {x: 0.45, y: 0.9}
+  spread: 0.85
+  spinTurns: {x: 1.5, y: 3}
+  launchFlashSize: 3.5
+  flashColor: {r: 1, g: 0.9, b: 0.45, a: 0.9}
+  absorbStart: 0.5
+  absorbFlight: 0.33
+  arc: 0.15
+  punchSeconds: 0.3
+  punchScale: 1.5
+  gainRingSize: {x: 1, y: 5}
+  gainRingSeconds: 0.45
+  maxKillCoins: 48
+  killCoinScale: 0.6
+  killHopSeconds: 0.22
+  killFlightSeconds: 0.45
+  arrivePunchSeconds: 0.15
+  arrivePunchScale: 1.2
+  billFlashColor: {r: 0.55, g: 1, b: 0.6, a: 0.8}
+  sparkleSize: 0.6
+  sparkleRate: 0.9
+  sparkleColor: {r: 1, g: 0.92, b: 0.5, a: 0.85}
+  shakeSeconds: 0.5
+  shakeAmplitude: 0.45
 --- !u!1 &396167382
 GameObject:
   m_ObjectHideFlags: 0
@@ -60013,6 +60012,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 503219036}
   - {fileID: 585929470}
   - {fileID: 1496382450}
   - {fileID: 1738781334}
@@ -60024,7 +60024,7 @@ RectTransform:
   - {fileID: 773774397}
   - {fileID: 474605741}
   - {fileID: 2145478399}
-  - {fileID: 312551418}
+  - {fileID: 395455584}
   - {fileID: 1645850814}
   - {fileID: 1356511646}
   - {fileID: 540109306}
@@ -70581,6 +70581,41 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.18822679, y: 0.125}
   m_AnchorMax: {x: 0.8117732, y: 0.875}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &503219035
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 503219036}
+  m_Layer: 5
+  m_Name: Gold Frame Layer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &503219036
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503219035}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 415374489}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}

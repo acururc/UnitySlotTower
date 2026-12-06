@@ -2,14 +2,14 @@
 
 ## 現在の作業
 
-更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 変更7 まで実装・検証済み。残りは T007（ユーザーの Play 確認）。**
-- 正本: [`specs/021-battle-hud-layout/spec.md`](../../specs/021-battle-hud-layout/spec.md)（承認済み: 初版〜変更7、変更7 D-20・FR-012 は 2026-12-06 承認）、`plan.md`（変更4〜6 節）、`tasks.md`（T001〜T006・T008〜T023 完了）。
-- ユーザーの確認（2026-12-06、4回目）: キャラの黒い向きの印は OK。敵が斜めに見えるのは四角い体を遠近で見ているだけなので直さない（ユーザー回答）。金貨を並べた仮の縁は「ダサい」→ 参考画像（パチスロ液晶の周りの結晶の縁と、角・下の中央の金の台座の宝石）のように黄金でキラキラにする（変更7）。
-- 変更7 の中身: `Editor/Setup/GoldFrameTextures.cs` が自作の絵を `Art/VFX/GoldFrame/` に作る（結晶の帯 512×160・ルビー/エメラルドの宝石飾り・8本光のきらめき）。`CoinFountainEffectSetup` がそれを `frameSprite`・`frameCenterSprite`・`frameCornerSprite`・`frameGlintSprite` に入れる（Setup 実行済み、`Game.unity` 保存済み）。`CoinFountainEffect`: 帯は結晶の先を内側へ（左 -90°・右 90°）、太さ 0.06、宝石飾りは下の中央（1段目〜）と下の両角（2段目〜）、きらめきは段×4、光の筋が下の中央から左右へ流れる。部品は `EnsureFrameParts` で初回にまとめて作る。
-- 検証（2026-12-06、変更7 後）: EditMode 691/691、PlayMode 成功88・スキップ1（撮影用）・失敗0、ハーネス 8/8。画像 `Artifacts/Automation/Editor/s021/s021-v7b-frame1.png`・`frame3.png`・`frame4.png`（段ごとの縁）。
+更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 変更8 まで実装・検証済み。残りは T007（ユーザーの Play 確認）。**
+- 正本: [`specs/021-battle-hud-layout/spec.md`](../../specs/021-battle-hud-layout/spec.md)（承認済み: 初版〜変更8、変更8 D-21 は 2026-12-06 承認、左右は上の端まで・HUD の後ろはユーザーの選択）、`plan.md`（変更4〜6 節）、`tasks.md`（T001〜T006・T008〜T025 完了）。
+- 変更7（D-20）: 縁は自作の金色の結晶の帯（`Editor/Setup/GoldFrameTextures.cs` → `Art/VFX/GoldFrame/`）、きらめき（段×4）と流れる光の筋。
+- 変更8（D-21、ユーザーのスケッチ）: 縁が発動中スキル・札・つまみに重なって見にくい → `CoinFountainEffect` の縁の道は片側4本（つまみの上辺、つまみの横、札の列の上端〈閉じればモニター下端〉、左右の辺を上の端まで）を毎フレーム `CardDrawer.CardsRect`・`TabRect` から作る。縁は Setup が作る `Gold Frame Layer`（Portrait Root の先頭＝HUD の後ろ）に描く。宝石飾りは「意味が分からない」のでなくした。
+- 検証（2026-12-06、変更8 後）: EditMode 691/691、PlayMode 成功88・スキップ1（撮影用）・失敗0、ハーネス 8/8。画像 `Artifacts/Automation/Editor/s021/s021-v8-frame1.png`・`s021-v8-frame4-open.png`・`s021-v8-frame4-closed.png`。Setup（Build Coin Fountain Effect）実行済み、`Game.unity` 保存済み。
 - 未撮影: battle_a/elite_a/boss_a の画像（変更3 から）。縦長のステージは別 spec（ユーザー回答）。
 - Unity 自動操作は停止済み（8080 閉、Editor は開いたまま、Play も停止）。
-- 次の操作: ユーザーが Play で縁の見た目（結晶の大きさ・太さ・きらめきの量）を確認 → 調整があれば Inspector 既定値か `GoldFrameTextures` を直して Setup（`Tools/UnitySlotTower/Setup/Build Coin Fountain Effect (spec 009)`）を再実行 → T007 を閉じて spec 021 を閉じる。- 続く注意: Play 中の撮影は CLI 1回に1〜2秒かかるので短い演出は `Time.timeScale` を下げる（0.02 程度）。高解像度は `camera screenshot --super-size 3`。`Battlefield.AddUnit` は省略可能な引数があるので反射では `GetParameters()` の既定値で埋める。ステージ1の見せ場では `Battlefield.Advance` が止まるので効果の待ちは `AdvanceEffectDelays(steps)`。CLI の失敗時の出力は `*> file` で拾う。
+- 次の操作: ユーザーが Play で縁（つまみの回り込み・札の開閉での追従・HUD との重なり）を確認 → 調整 → T007 を閉じて spec 021 を閉じる。- 続く注意: Play 中の撮影は CLI 1回に1〜2秒かかるので短い演出は `Time.timeScale` を下げる（0.02 程度）。高解像度は `camera screenshot --super-size 3`。`Battlefield.AddUnit` は省略可能な引数があるので反射では `GetParameters()` の既定値で埋める。ステージ1の見せ場では `Battlefield.Advance` が止まるので効果の待ちは `AdvanceEffectDelays(steps)`。CLI の失敗時の出力は `*> file` で拾う。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF。PlayMode テストは `PlayModeTestSetup` が見せ場を飛ばす。ui_texts.csv に字を足したら `Create Text Mode Font (T352)` を再実行。
 
 ### 作業の注意

@@ -23,3 +23,5 @@
 - [x] T021 (変更6 AC-008) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
 - [x] T022 (変更6 D-19 → 変更7 D-20) 縁の絵: 自作の金色の結晶の帯・宝石飾り（ルビー・エメラルド）・きらめき（`Editor/Setup/GoldFrameTextures.cs`、`Art/VFX/GoldFrame/`）を Setup で `frameSprite` などに入れ、縁の上にきらめきと流れる光の筋を出す — 検証: PlayMode `StageGoldTests`（宝石飾り 1/3/3、きらめきが段で増える、ステージ開始で 0）成功、画像 `s021-v7b-frame1.png`・`frame3.png`・`frame4.png`
 - [x] T023 (変更7) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8
+- [x] T024 (変更8 D-21・FR-012) 縁の道を HUD に合わせる（つまみの上を回り込み札の列の上端に沿う、閉じればモニターの下端、左右は上の端まで）、縁は HUD の後ろの層（`Gold Frame Layer`）、宝石飾りをなくす — 検証: PlayMode `StageGoldTests`（段ごとに札・つまみと重ならない、HUD の後ろ、閉じても重ならない）成功、画像 `s021-v8-frame1.png`・`frame4-open.png`・`frame4-closed.png`
+- [x] T025 (変更8) 全件 — 検証: EditMode 691/691、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8

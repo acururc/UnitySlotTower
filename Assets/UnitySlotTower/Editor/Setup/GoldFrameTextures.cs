@@ -9,7 +9,7 @@ namespace UnitySlotTower.Editor.Setup
     /// <summary>
     /// spec 021 変更7（D-20、FR-012）: 戦闘モニターの黄金の縁の絵を描いて PNG の Sprite にする。
     /// 金色の結晶の塊が並ぶ帯（横につなげて繰り返せる、下が外側の金の台、上が内側へとがる結晶の先）、
-    /// 金の台座の宝石飾り（ルビー・エメラルド）、8本の光のきらめき。外部の素材は使わない。毎回同じ絵になる（後で素材に差し替えてよい）。
+    /// 8本の光のきらめき。外部の素材は使わない。毎回同じ絵になる（後で素材に差し替えてよい）。
     /// </summary>
     internal static class GoldFrameTextures
     {
@@ -17,7 +17,6 @@ namespace UnitySlotTower.Editor.Setup
         private const int StripWidth = 512;
         private const int StripHeight = 160;
         private const float RailTop = 34f;
-        private const int OrnamentSize = 256;
         private const int GlintSize = 128;
 
         private static readonly Color GoldDark = new Color(0.42f, 0.23f, 0.04f);
@@ -63,93 +62,6 @@ namespace UnitySlotTower.Editor.Setup
                 return Color.clear;
             });
         }
-
-        /// <summary>金の台座の宝石飾り（256×256）。8枚の花びらの金の台、玉を並べた輪、カットした宝石。</summary>
-        internal static Sprite Ornament(string name, Color gem) => Build(name, OrnamentSize, OrnamentSize, TextureWrapMode.Clamp, (px, py) =>
-        {
-            var x = px / OrnamentSize * 2f - 1f;
-            var y = py / OrnamentSize * 2f - 1f;
-            var r = Mathf.Sqrt(x * x + y * y);
-            var angle = Mathf.Atan2(y, x);
-            var lit = r > 0.0001f ? Mathf.Clamp01(0.5f + 0.5f * (-0.6f * x + 0.8f * y) / r) : 0.5f;
-            var petal = 0.8f + 0.17f * Mathf.Pow(Mathf.Abs(Mathf.Cos(angle * 4f)), 0.6f);
-            if (r > petal)
-            {
-                return Color.clear;
-            }
-
-            if (r > 0.64f)
-            {
-                // 花びら: 外へ傾いた面。花びらの真ん中に彫った線、外周に濃い線。
-                var color = Gold(0.25f + 0.75f * lit);
-                if (petal - r < 0.025f)
-                {
-                    color = Color.Lerp(color, GoldLine, 0.75f);
-                }
-
-                var groove = Mathf.Abs(Mathf.Sin(angle * 4f));
-                if (groove < 0.06f && r > 0.7f)
-                {
-                    color = Color.Lerp(color, GoldLine, 0.6f);
-                }
-
-                return color;
-            }
-
-            if (r > 0.5f)
-            {
-                // 輪: 丸く膨らんだ金に、玉を16個並べる。
-                var v = (r - 0.5f) / 0.14f;
-                var color = Gold(Mathf.Clamp01(0.2f + 0.6f * Mathf.Sin(Mathf.PI * v) + 0.4f * (lit - 0.5f)));
-                var bead = Mathf.Repeat(angle / (Mathf.PI / 8f), 1f) - 0.5f;
-                var bx = bead * (Mathf.PI / 8f) * 0.57f;
-                var by = r - 0.57f;
-                var beadR = Mathf.Sqrt(bx * bx + by * by);
-                if (beadR < 0.04f)
-                {
-                    color = Color.Lerp(GoldBright, Color.white, Mathf.Clamp01(1f - beadR / 0.025f) * 0.7f);
-                }
-
-                if (Mathf.Abs(r - 0.5f) < 0.015f || Mathf.Abs(r - 0.64f) < 0.015f)
-                {
-                    color = Color.Lerp(color, GoldLine, 0.7f);
-                }
-
-                return color;
-            }
-
-            if (r > 0.47f)
-            {
-                return GoldLine;
-            }
-
-            // 宝石: 真ん中の八角の面と、周りの8つの斜めの面（左上からの光で明暗）。
-            var sector = Mathf.Floor((angle + Mathf.PI) / (Mathf.PI / 4f));
-            var sectorAngle = (sector + 0.5f) * (Mathf.PI / 4f) - Mathf.PI;
-            var local = angle - sectorAngle;
-            var table = r * Mathf.Cos(local) < 0.22f;
-            Color stone;
-            if (table)
-            {
-                stone = Color.Lerp(gem * 0.9f, Color.Lerp(gem, Color.white, 0.35f), Mathf.Clamp01(0.5f + (-x + y) * 1.4f));
-            }
-            else
-            {
-                var facet = 0.45f + 0.55f * Mathf.Cos(sectorAngle - Mathf.PI * 0.7f);
-                stone = Color.Lerp(gem * 0.35f, Color.Lerp(gem, Color.white, 0.2f), Mathf.Clamp01(facet));
-                if (Mathf.Abs(local) > Mathf.PI / 4f * 0.5f - 0.03f / Mathf.Max(0.05f, r))
-                {
-                    stone = Color.Lerp(stone, Color.white, 0.25f);
-                }
-            }
-
-            var hx = (x + 0.17f) / 0.12f;
-            var hy = (y - 0.2f) / 0.08f;
-            var shine = Mathf.Clamp01(1f - (hx * hx + hy * hy));
-            stone = Color.Lerp(stone, Color.white, shine * 0.9f);
-            stone.a = 1f;
-            return stone;
-        });
 
         /// <summary>きらめき（128×128）。縦横の長い光と斜めの短い光、真ん中の丸い光。</summary>
         internal static Sprite Glint() => Build("Gold Glint", GlintSize, GlintSize, TextureWrapMode.Clamp, (px, py) =>

@@ -57,11 +57,10 @@ namespace UnitySlotTower.Battle
         [Tooltip("縁の絵（辺に沿って繰り返す、下が外側・上が内側）。Setup が金色の結晶の帯を入れる（spec 021 変更7）。空なら金貨の絵。")]
         [SerializeField] private Sprite frameSprite;
         [SerializeField] private Color frameColor = Color.white;
-        [Tooltip("下の中央と、下の辺の両角に置く宝石飾り（spec 021 変更7）。")]
-        [SerializeField] private Sprite frameCenterSprite;
-        [SerializeField] private Sprite frameCornerSprite;
-        [Tooltip("宝石飾りの大きさ（縁の太さ = 1）。")]
-        [SerializeField, Min(0f)] private float frameOrnamentSize = 1.6f;
+        [Tooltip("開閉式の札。下の縁は札の列の上端に沿い、つまみの上を回り込む（spec 021 変更8）。空なら Awake で探す。")]
+        [SerializeField] private CardDrawer drawer;
+        [Tooltip("縁を描く層。HUD（発動中スキル・ボタン・札）より後ろに置き、HUD を縁の上に重ねる（変更8）。この層と同じ親で画面いっぱい。空ならこの層。")]
+        [SerializeField] private RectTransform frameLayer;
         [Tooltip("縁の上のきらめきの絵（空なら sparkleSprite）、1段あたりの数、大きさ（縁の太さ = 1）、1回の長さ（秒、最小〜最大）。")]
         [SerializeField] private Sprite frameGlintSprite;
         [SerializeField, Min(0)] private int frameGlintsPerStage = 4;
@@ -172,16 +171,23 @@ namespace UnitySlotTower.Battle
             public float Scale;
         }
 
-        // --- 黄金の縁（spec 021 変更6 FR-012）: 倍率の段で下・左・右の辺に伸びる縁。揃うと金貨が次に伸びる先へ吸い込まれる。
-        private Image _frameBottom;
-        private Image _frameLeft;
-        private Image _frameRight;
+        // --- 黄金の縁（spec 021 変更6〜8 FR-012）: 倍率の段で伸びる縁。揃うと金貨が次に伸びる先へ吸い込まれる。
+        // 道は片側4本の線: 0 つまみの上辺（中央から外へ）、1 つまみの横を下りる、2 札の列の上端（閉じていれば戦闘モニターの下端）を角まで、
+        // 3 角から戦闘モニターの上の端まで。左（0〜3）と右（4〜7）。線の上の帯は法線の側（戦場の側）に縁の太さだけ置く。
+        private const int FrameSegments = 4;
+        private readonly Vector2[] _segFrom = new Vector2[FrameSegments * 2];
+        private readonly Vector2[] _segDir = new Vector2[FrameSegments * 2];
+        private readonly Vector2[] _segNormal = new Vector2[FrameSegments * 2];
+        private readonly float[] _segLength = new float[FrameSegments * 2];
+        private readonly float[] _segShown = new float[FrameSegments * 2];
+        private readonly Image[] _strips = new Image[FrameSegments * 2];
+        private float _frameThicknessNow;
         private float _frameFill;
         private bool _coinsToFrame;
         private Vector2 _tipLeft;
         private Vector2 _tipRight;
 
-        // 変更7: 宝石飾り（下の中央・左下・右下）、きらめき、流れる光の筋（左右）。
+        // 変更7: きらめき、流れる光の筋（左右）。
         private const int MaxFrameGlints = 16;
 
         private struct Glint
@@ -191,26 +197,91 @@ namespace UnitySlotTower.Battle
             public float Seconds;
         }
 
-        private readonly Image[] _ornaments = new Image[3];
         private readonly Glint[] _glints = new Glint[MaxFrameGlints];
         private readonly Image[] _sweeps = new Image[2];
 
-        /// <summary>縁の上で光っているきらめきの数（テスト用）と、出ている宝石飾りの数。</summary>
+        /// <summary>縁の上で光っているきらめきの数（テスト用）。</summary>
         public int FrameGlintCount { get; private set; }
-        public int FrameOrnamentCount { get; private set; }
 
         /// <summary>今の倍率の段（0〜4、テスト用）。</summary>
         public int FrameStage { get; private set; }
 
-        /// <summary>縁の辺が出ているか（下・左・右、テスト用）と、その長さ（この層の単位）。</summary>
-        public bool IsFrameBottomShown => _frameBottom != null && _frameBottom.gameObject.activeSelf;
-        public bool IsFrameSideShown => _frameLeft != null && _frameLeft.gameObject.activeSelf;
-        public float FrameBottomWidth => IsFrameBottomShown ? _frameBottom.rectTransform.sizeDelta.x : 0f;
-        public float FrameSideLength => IsFrameSideShown ? _frameLeft.rectTransform.sizeDelta.x : 0f;
+        /// <summary>下の縁（つまみの周りと札の上）が出ているか、左右の辺が出ているか（テスト用）。</summary>
+        public bool IsFrameBottomShown => _segShown[FrameSegments] > 1f;
+        public bool IsFrameSideShown => _segShown[FrameSegments + 3] > 1f;
+
+        /// <summary>中央から右へ下の縁が伸びた長さの2倍（つまみの周り＋札の上、この層の単位）と、右の辺の長さ（テスト用）。</summary>
+        public float FrameBottomWidth => 2f * (_segShown[FrameSegments] + _segShown[FrameSegments + 1] + _segShown[FrameSegments + 2]);
+        public float FrameSideLength => _segShown[FrameSegments + 3];
 
         /// <summary>縁の部品がクリックを受けるか（テスト用、受けてはいけない）。</summary>
-        public bool FrameBlocksClicks =>
-            (_frameBottom != null && _frameBottom.raycastTarget) || (_frameLeft != null && _frameLeft.raycastTarget) || (_frameRight != null && _frameRight.raycastTarget);
+        public bool FrameBlocksClicks
+        {
+            get
+            {
+                foreach (var strip in _strips)
+                {
+                    if (strip != null && strip.raycastTarget)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>縁の帯が HUD より後ろに描かれるか（テスト用、変更8）。</summary>
+        public bool FrameBehindHud => frameLayer != null && frameLayer != _layer
+            && frameLayer.parent == _layer.parent && frameLayer.GetSiblingIndex() < _layer.GetSiblingIndex()
+            && (drawer == null || frameLayer.GetSiblingIndex() < SiblingUnder(drawer.transform, frameLayer.parent))
+            && frameLayer.GetSiblingIndex() < SiblingUnder(status.transform, frameLayer.parent);
+
+        /// <summary>下の縁の帯が札の列・つまみに重なる面積（この層の単位の2乗、テスト用。0 でなければ重なる）。</summary>
+        public float FrameHudOverlap()
+        {
+            if (drawer == null)
+            {
+                return 0f;
+            }
+
+            var cards = LocalRect(drawer.CardsRect);
+            var tab = LocalRect(drawer.TabRect);
+            var monitor = BattleRect();
+            // 札の列は枠の外（下）へ隠れた分を除く。
+            cards.yMin = Mathf.Max(cards.yMin, monitor.yMin);
+            var total = 0f;
+            for (var i = 0; i < _strips.Length; i++)
+            {
+                if (_segShown[i] <= 1f || i % FrameSegments == 3)
+                {
+                    continue;
+                }
+
+                var strip = StripRect(i);
+                total += Overlap(strip, cards) + Overlap(strip, tab);
+            }
+
+            return total;
+        }
+
+        private static float Overlap(Rect a, Rect b)
+        {
+            var w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+            var h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            return w > 0.5f && h > 0.5f ? w * h : 0f;
+        }
+
+        // 子孫 target を含む、parent の直接の子の並び順。
+        private static int SiblingUnder(Transform target, Transform parent)
+        {
+            while (target != null && target.parent != parent)
+            {
+                target = target.parent;
+            }
+
+            return target != null ? target.GetSiblingIndex() : int.MaxValue;
+        }
 
         private readonly Coin[] _coins = new Coin[MaxCoins];
         private readonly Puff[] _puffs = new Puff[MaxPuffs];
@@ -273,6 +344,12 @@ namespace UnitySlotTower.Battle
             {
                 actorsView = FindAnyObjectByType<BattleActorsView>();
             }
+
+            if (drawer == null)
+            {
+                drawer = FindAnyObjectByType<CardDrawer>();
+            }
+
             for (var i = 0; i < _punches.Length; i++)
             {
                 _punches[i].Age = -1f;
@@ -721,35 +798,113 @@ namespace UnitySlotTower.Battle
             return Mathf.Clamp(Mathf.CeilToInt((float)((rate - 1d) / rules.CoinStep) - 1e-3f), 1, 4);
         }
 
-        // 縁の広さ: 下の辺の中央からの片側の幅（モニターの幅に対する割合、0〜0.5）と、左右の辺の高さ（モニターの高さに対する割合、0〜1）。
-        // 1段目で下の中央（所持金とつまみの周り）、2段目で下の辺すべて、3段目で左右の下半分、4段目で左右の上まで。
-        private void FrameExtent(float fill, out float halfBottom, out float side)
+        // 縁の道を今の HUD に合わせて作る（札の開閉・画面の大きさに毎フレーム合わせる、変更8）。
+        private void BuildFramePath(Rect monitor, float thickness)
         {
-            halfBottom = fill <= 1f ? frameFirstHalfWidth * fill : Mathf.Lerp(frameFirstHalfWidth, 0.5f, Mathf.Clamp01(fill - 1f));
-            side = fill <= 2f ? 0f : fill <= 3f ? 0.5f * (fill - 2f) : 0.5f + 0.5f * Mathf.Clamp01(fill - 3f);
+            var baseY = monitor.yMin;
+            var tab = new Rect(monitor.center.x, monitor.yMin, 0f, 0f);
+            if (drawer != null)
+            {
+                baseY = Mathf.Clamp(LocalRect(drawer.CardsRect).yMax, monitor.yMin, monitor.yMax);
+                tab = LocalRect(drawer.TabRect);
+            }
+
+            var tabTop = Mathf.Clamp(tab.yMax, baseY, monitor.yMax);
+            for (var side = 0; side < 2; side++)
+            {
+                var sign = side == 0 ? -1f : 1f;
+                var tabEdge = side == 0 ? Mathf.Min(tab.xMin, tab.center.x) : Mathf.Max(tab.xMax, tab.center.x);
+                var edgeX = side == 0 ? monitor.xMin : monitor.xMax;
+                var o = side * FrameSegments;
+                SetSegment(o, new Vector2(tab.center.x, tabTop), new Vector2(sign, 0f), Vector2.up, Mathf.Abs(tabEdge - tab.center.x));
+                SetSegment(o + 1, new Vector2(tabEdge, tabTop + thickness), Vector2.down, new Vector2(sign, 0f), tabTop + thickness - baseY);
+                SetSegment(o + 2, new Vector2(tabEdge, baseY), new Vector2(sign, 0f), Vector2.up, Mathf.Abs(edgeX - tabEdge));
+                SetSegment(o + 3, new Vector2(edgeX, baseY), Vector2.up, new Vector2(-sign, 0f), monitor.yMax - baseY);
+            }
         }
 
-        // 縁の伸びる先（この層のローカル座標）。左右の辺が伸びていれば辺の上端、そうでなければ下の辺の両端。
+        private void SetSegment(int index, Vector2 from, Vector2 direction, Vector2 normal, float length)
+        {
+            _segFrom[index] = from;
+            _segDir[index] = direction;
+            _segNormal[index] = normal;
+            _segLength[index] = Mathf.Max(0f, length);
+        }
+
+        // 段の広さを線ごとの見えている長さにする: 1段目でつまみの周り（線 0・1）、2段目で札の上（線 2）、3〜4段目で左右の辺（線 3、半分ずつ）。
+        private void FrameExtent(float fill)
+        {
+            for (var o = 0; o < _segShown.Length; o += FrameSegments)
+            {
+                var around = Mathf.Clamp01(fill) * (_segLength[o] + _segLength[o + 1]);
+                _segShown[o] = Mathf.Min(around, _segLength[o]);
+                _segShown[o + 1] = Mathf.Clamp(around - _segLength[o], 0f, _segLength[o + 1]);
+                _segShown[o + 2] = Mathf.Clamp01(fill - 1f) * _segLength[o + 2];
+                _segShown[o + 3] = Mathf.Clamp01((fill - 2f) * 0.5f) * _segLength[o + 3];
+            }
+        }
+
+        // 縁の伸びる先（この層のローカル座標）: 左右それぞれ、見えている最後の線の先（帯の太さの真ん中）。
         private void FrameTips(float fill, out Vector2 left, out Vector2 right)
         {
             var monitor = BattleRect();
             var thickness = monitor.width * frameThickness;
-            FrameExtent(fill, out var halfBottom, out var side);
-            var y = monitor.yMin + thickness * 0.5f;
-            if (side > 0f)
-            {
-                var top = monitor.yMin + thickness + (monitor.height - thickness) * side;
-                left = new Vector2(monitor.xMin + thickness * 0.5f, top);
-                right = new Vector2(monitor.xMax - thickness * 0.5f, top);
-                return;
-            }
-
-            left = new Vector2(monitor.center.x - monitor.width * halfBottom, y);
-            right = new Vector2(monitor.center.x + monitor.width * halfBottom, y);
+            _frameThicknessNow = thickness;
+            BuildFramePath(monitor, thickness);
+            FrameExtent(fill);
+            left = PathPoint(0, float.MaxValue, 0.5f, out _);
+            right = PathPoint(1, float.MaxValue, 0.5f, out _);
+            // 戻す（描くときにまた今の段で作る）。
+            FrameExtent(_frameFill);
         }
 
-        // 縁を描く。絵は frameSprite（金色の結晶の帯）を辺に沿って繰り返し、結晶の先を内側へ向ける。
-        // その上に宝石飾り・きらめき・流れる光の筋を重ねる（spec 021 変更7）。どれもクリックは通す。
+        // 道の上の点: 片側（0 左、1 右）の中央から distance 進んだ所（見えている長さまで）。inward は帯の太さに対する内側の位置（0 線の上、1 帯の内側の端）。
+        private Vector2 PathPoint(int side, float distance, float inward, out Vector2 direction)
+        {
+            var o = side * FrameSegments;
+            var last = o;
+            for (var i = o; i < o + FrameSegments; i++)
+            {
+                if (_segShown[i] <= 0f)
+                {
+                    continue;
+                }
+
+                last = i;
+                if (distance <= _segShown[i])
+                {
+                    direction = _segDir[i];
+                    return _segFrom[i] + _segDir[i] * distance + _segNormal[i] * (_frameThicknessNow * inward);
+                }
+
+                distance -= _segShown[i];
+            }
+
+            direction = _segDir[last];
+            return _segFrom[last] + _segDir[last] * _segShown[last] + _segNormal[last] * (_frameThicknessNow * inward);
+        }
+
+        private float ShownPath(int side)
+        {
+            var total = 0f;
+            for (var i = side * FrameSegments; i < (side + 1) * FrameSegments; i++)
+            {
+                total += _segShown[i];
+            }
+
+            return total;
+        }
+
+        // 線 index の帯の四角（この層のローカル座標、線は縦か横だけ）。
+        private Rect StripRect(int index)
+        {
+            var a = _segFrom[index];
+            var b = a + _segDir[index] * _segShown[index] + _segNormal[index] * _frameThicknessNow;
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        // 縁を描く。絵は frameSprite（金色の結晶の帯）を線に沿って繰り返し、結晶の先を戦場の側へ向ける。
+        // その上にきらめき・流れる光の筋を重ねる（spec 021 変更7）。どれもクリックは通し、HUD より後ろの層に描く（変更8）。
         private void DrawFrame()
         {
             if (_frameFill > 0f)
@@ -758,116 +913,92 @@ namespace UnitySlotTower.Battle
             }
 
             var monitor = BattleRect();
-            var thickness = monitor.width * frameThickness;
-            FrameExtent(_frameFill, out var halfBottom, out var side);
-            var bottomWidth = monitor.width * halfBottom * 2f;
-            PlaceStrip(_frameBottom, bottomWidth > 1f,
-                new Vector2(monitor.center.x, monitor.yMin + thickness * 0.5f), new Vector2(bottomWidth, thickness), 0f);
-            var sideLength = (monitor.height - thickness) * side;
-            var sideCenterY = monitor.yMin + thickness + sideLength * 0.5f;
-            PlaceStrip(_frameLeft, sideLength > 1f,
-                new Vector2(monitor.xMin + thickness * 0.5f, sideCenterY), new Vector2(sideLength, thickness), -90f);
-            PlaceStrip(_frameRight, sideLength > 1f,
-                new Vector2(monitor.xMax - thickness * 0.5f, sideCenterY), new Vector2(sideLength, thickness), 90f);
+            _frameThicknessNow = monitor.width * frameThickness;
+            BuildFramePath(monitor, _frameThicknessNow);
+            FrameExtent(_frameFill);
+            for (var i = 0; i < _strips.Length; i++)
+            {
+                PlaceStrip(i);
+            }
 
-            var path = bottomWidth * 0.5f + sideLength;
-            DrawOrnaments(monitor, thickness, halfBottom);
-            DrawGlints(monitor, thickness, bottomWidth * 0.5f, path);
-            DrawSweeps(monitor, thickness, bottomWidth * 0.5f, path);
+            DrawGlints();
+            DrawSweeps();
         }
 
-        // 縁の部品を初めて出すときにまとめて作る。作った順に重なる: 帯 → 宝石飾り → 光の筋 → きらめき（毎フレーム並べ替えない）。
+        // 縁の部品を初めて出すときにまとめて作る。作った順に重なる: 帯 → 光の筋 → きらめき（毎フレーム並べ替えない）。
         private void EnsureFrameParts()
         {
-            if (_frameBottom != null)
+            if (_strips[0] != null)
             {
                 return;
             }
 
-            _frameBottom = NewStrip("Gold Frame Bottom");
-            _frameLeft = NewStrip("Gold Frame Left");
-            _frameRight = NewStrip("Gold Frame Right");
-            _ornaments[0] = NewImage("Gold Ornament Center", frameCenterSprite);
-            _ornaments[1] = NewImage("Gold Ornament Left", frameCornerSprite);
-            _ornaments[2] = NewImage("Gold Ornament Right", frameCornerSprite);
+            for (var i = 0; i < _strips.Length; i++)
+            {
+                _strips[i] = NewImage("Gold Frame " + i, frameSprite != null ? frameSprite : coinSprite, FrameParent);
+                _strips[i].type = Image.Type.Tiled;
+                _strips[i].color = frameColor;
+            }
+
             for (var i = 0; i < _sweeps.Length; i++)
             {
-                _sweeps[i] = NewImage("Gold Sweep", glowSprite);
+                _sweeps[i] = NewImage("Gold Sweep", glowSprite, FrameParent);
             }
 
             var glint = frameGlintSprite != null ? frameGlintSprite : sparkleSprite;
             for (var i = 0; i < MaxFrameGlints; i++)
             {
-                _glints[i].Image = NewImage("Gold Glint", glint);
+                _glints[i].Image = NewImage("Gold Glint", glint, FrameParent);
                 // すぐ置き直す（置き直すときに出す時をずらす）。
                 _glints[i].Age = 1f;
                 _glints[i].Seconds = 1f;
             }
         }
 
-        private Image NewStrip(string name)
-        {
-            var strip = NewImage(name, frameSprite != null ? frameSprite : coinSprite);
-            strip.type = Image.Type.Tiled;
-            strip.color = frameColor;
-            return strip;
-        }
+        private RectTransform FrameParent => frameLayer != null ? frameLayer : _layer;
 
-        // 縁に沿った道の上の点: 下の中央から片側（sign）へ distance 進んだ所。inward は縁の太さの中で内側へずらす量。
-        private static Vector2 FramePoint(Rect monitor, float thickness, float halfBottom, float sign, float distance, float inward, out float angle)
-        {
-            if (distance <= halfBottom)
-            {
-                angle = 0f;
-                return new Vector2(monitor.center.x + sign * distance, monitor.yMin + thickness * 0.5f + inward);
-            }
+        // この層のローカル座標を、縁を描く層のローカル座標にする（同じ親で画面いっぱいなら同じ値）。
+        private Vector2 ToFrame(Vector2 local) =>
+            FrameParent == _layer ? local : (Vector2)FrameParent.InverseTransformPoint(_layer.TransformPoint(local));
 
-            angle = 90f;
-            var x = sign < 0f ? monitor.xMin + thickness * 0.5f + inward : monitor.xMax - thickness * 0.5f - inward;
-            return new Vector2(x, monitor.yMin + thickness + (distance - halfBottom));
-        }
-
-        // 宝石飾り: 下の中央（1段目から、伸びるにつれ大きくなる）と、下の辺の両角（下の辺が端まで届いたら）。
-        private void DrawOrnaments(Rect monitor, float thickness, float halfBottom)
+        // 線 1本の帯: 横に長い帯を線の向きに回し、絵の上（結晶の先）を法線の側へ向ける。
+        private void PlaceStrip(int index)
         {
-            var size = thickness * frameOrnamentSize;
-            var center = Mathf.Clamp01(_frameFill * 2f);
-            var corner = halfBottom >= 0.5f - 1e-4f ? Mathf.Clamp01((_frameFill - 2f) * 4f + 1f) : 0f;
-            var y = monitor.yMin + thickness * 0.5f;
-            var count = 0;
-            count += PlaceOrnament(0, frameCenterSprite, center, new Vector2(monitor.center.x, y), size);
-            count += PlaceOrnament(1, frameCornerSprite, corner, new Vector2(monitor.xMin + thickness * 0.5f, y), size);
-            count += PlaceOrnament(2, frameCornerSprite, corner, new Vector2(monitor.xMax - thickness * 0.5f, y), size);
-            FrameOrnamentCount = count;
-        }
-
-        private int PlaceOrnament(int index, Sprite sprite, float grow, Vector2 position, float size)
-        {
-            var show = grow > 0f && sprite != null;
-            Show(_ornaments[index], show);
+            var strip = _strips[index];
+            var show = _segShown[index] > 1f;
+            Show(strip, show);
             if (!show)
             {
-                return 0;
+                return;
             }
 
-            var rect = _ornaments[index].rectTransform;
-            rect.anchoredPosition = position;
-            // 出るときに少し大きく弾んでから落ち着く。
-            var pop = grow < 1f ? Mathf.Sin(grow * Mathf.PI * 0.5f) * (1f + 0.25f * Mathf.Sin(grow * Mathf.PI)) : 1f;
-            rect.sizeDelta = Vector2.one * size * pop;
-            return 1;
+            var rect = strip.rectTransform;
+            var normal = _segNormal[index];
+            var center = _segFrom[index] + _segDir[index] * (_segShown[index] * 0.5f) + normal * (_frameThicknessNow * 0.5f);
+            rect.anchoredPosition = ToFrame(center);
+            rect.sizeDelta = new Vector2(_segShown[index], _frameThicknessNow);
+            rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(normal.y, normal.x) * Mathf.Rad2Deg - 90f);
+            // 絵の1枚の高さを帯の太さに合わせる。
+            var sprite = strip.sprite;
+            if (sprite != null && _frameThicknessNow > 0f)
+            {
+                strip.pixelsPerUnitMultiplier = 1f;
+                var natural = sprite.rect.height / Mathf.Max(0.0001f, strip.pixelsPerUnit);
+                strip.pixelsPerUnitMultiplier = Mathf.Max(0.01f, natural / _frameThicknessNow);
+            }
         }
 
         // きらめき: 出ている縁の上のでたらめな場所で、ふくらんで光って消える。段が上がるほど数を増やす。
-        private void DrawGlints(Rect monitor, float thickness, float halfBottom, float path)
+        private void DrawGlints()
         {
-            var target = path > 1f ? Mathf.Min(MaxFrameGlints, frameGlintsPerStage * Mathf.CeilToInt(_frameFill)) : 0;
-            var sprite = frameGlintSprite != null ? frameGlintSprite : sparkleSprite;
+            var left = ShownPath(0);
+            var right = ShownPath(1);
+            var target = left + right > 1f ? Mathf.Min(MaxFrameGlints, frameGlintsPerStage * Mathf.CeilToInt(_frameFill)) : 0;
             var shown = 0;
             for (var i = 0; i < MaxFrameGlints; i++)
             {
                 ref var glint = ref _glints[i];
-                var show = i < target && sprite != null;
+                var show = i < target && glint.Image != null && glint.Image.sprite != null;
                 Show(glint.Image, show);
                 if (!show)
                 {
@@ -880,14 +1011,14 @@ namespace UnitySlotTower.Battle
                 {
                     glint.Age = -Random.Range(0f, 0.5f);
                     glint.Seconds = Random.Range(frameGlintSeconds.x, Mathf.Max(frameGlintSeconds.x, frameGlintSeconds.y));
-                    var sign = Random.value < 0.5f ? -1f : 1f;
-                    rect.anchoredPosition = FramePoint(monitor, thickness, halfBottom, sign, Random.Range(0f, path),
-                        Random.Range(-0.3f, 0.35f) * thickness, out _);
+                    var side = Random.value * (left + right) < left ? 0 : 1;
+                    var point = PathPoint(side, Random.Range(0f, side == 0 ? left : right), Random.Range(0.2f, 0.85f), out _);
+                    rect.anchoredPosition = ToFrame(point);
                     rect.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-15f, 15f));
                 }
 
                 var t = Mathf.Sin(Mathf.Clamp01(glint.Age / glint.Seconds) * Mathf.PI);
-                rect.sizeDelta = Vector2.one * thickness * frameGlintSize * t;
+                rect.sizeDelta = Vector2.one * _frameThicknessNow * frameGlintSize * t;
                 glint.Image.color = new Color(1f, 1f, 1f, t);
                 shown++;
             }
@@ -896,59 +1027,27 @@ namespace UnitySlotTower.Battle
         }
 
         // 光の筋: 下の中央から左右へ、縁に沿って先まで流れて消える。少し休んでまた流れる。
-        private void DrawSweeps(Rect monitor, float thickness, float halfBottom, float path)
+        private void DrawSweeps()
         {
-            var show = path > 1f && glowSprite != null;
             var phase = Mathf.Repeat(Time.time / frameSweepSeconds, 1f) * 1.3f;
             var fade = phase < 1f ? Mathf.Sin(phase * Mathf.PI) : 0f;
-            for (var i = 0; i < _sweeps.Length; i++)
+            for (var side = 0; side < _sweeps.Length; side++)
             {
-
-                Show(_sweeps[i], show);
+                var path = ShownPath(side);
+                var show = path > 1f && _sweeps[side] != null && glowSprite != null;
+                Show(_sweeps[side], show);
                 if (!show)
                 {
                     continue;
                 }
 
-                var rect = _sweeps[i].rectTransform;
-                rect.anchoredPosition = FramePoint(monitor, thickness, halfBottom, i == 0 ? -1f : 1f, Mathf.Clamp01(phase) * path, 0f, out var angle);
-                rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-                rect.sizeDelta = new Vector2(thickness * 4f, thickness * 1.6f);
+                var rect = _sweeps[side].rectTransform;
+                rect.anchoredPosition = ToFrame(PathPoint(side, Mathf.Clamp01(phase) * path, 0.5f, out var direction));
+                rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+                rect.sizeDelta = new Vector2(_frameThicknessNow * 4f, _frameThicknessNow * 1.6f);
                 var color = frameSweepColor;
                 color.a *= fade;
-                _sweeps[i].color = color;
-            }
-        }
-
-        // 辺の1本: 横に長い帯を作り、左右の辺は回して立てる（絵の向きを辺に沿わせる）。
-        private static void PlaceStrip(Image strip, bool show, Vector2 center, Vector2 size, float angle)
-        {
-            if (strip == null)
-            {
-                return;
-            }
-
-            if (strip.gameObject.activeSelf != show)
-            {
-                strip.gameObject.SetActive(show);
-            }
-
-            if (!show)
-            {
-                return;
-            }
-
-            var rect = strip.rectTransform;
-            rect.anchoredPosition = center;
-            rect.sizeDelta = size;
-            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-            // 絵の1枚の高さを帯の太さに合わせる。
-            var sprite2 = strip.sprite;
-            if (sprite2 != null && size.y > 0f)
-            {
-                strip.pixelsPerUnitMultiplier = 1f;
-                var natural = sprite2.rect.height / Mathf.Max(0.0001f, strip.pixelsPerUnit);
-                strip.pixelsPerUnitMultiplier = Mathf.Max(0.01f, natural / size.y);
+                _sweeps[side].color = color;
             }
         }
 
@@ -956,12 +1055,10 @@ namespace UnitySlotTower.Battle
         {
             _frameFill = 0f;
             FrameStage = 0;
-            Show(_frameBottom, false);
-            Show(_frameLeft, false);
-            Show(_frameRight, false);
-            foreach (var ornament in _ornaments)
+            for (var i = 0; i < _strips.Length; i++)
             {
-                Show(ornament, false);
+                _segShown[i] = 0f;
+                Show(_strips[i], false);
             }
 
             for (var i = 0; i < MaxFrameGlints; i++)
@@ -975,7 +1072,6 @@ namespace UnitySlotTower.Battle
             }
 
             FrameGlintCount = 0;
-            FrameOrnamentCount = 0;
         }
 
         private static void Show(Image image, bool show)
@@ -1128,11 +1224,13 @@ namespace UnitySlotTower.Battle
             _activePuffs--;
         }
 
-        private Image NewImage(string name, Sprite sprite)
+        private Image NewImage(string name, Sprite sprite) => NewImage(name, sprite, _layer);
+
+        private Image NewImage(string name, Sprite sprite, RectTransform parent)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rect.gameObject.layer = gameObject.layer;
-            rect.SetParent(_layer, false);
+            rect.gameObject.layer = parent.gameObject.layer;
+            rect.SetParent(parent, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             var image = rect.gameObject.AddComponent<Image>();
             image.sprite = sprite;
