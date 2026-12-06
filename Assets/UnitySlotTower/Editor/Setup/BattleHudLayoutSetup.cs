@@ -168,6 +168,12 @@ namespace UnitySlotTower.Editor.Setup
             var height = tray.rect.height;
             for (var i = 0; i < items.Length; i++)
             {
+                // 変更10 D-23: お金の倍率は時間がないので欄に並べず、所持金の隣（BuildDrawer）へ。
+                if (i == SlotSkillTray.Money)
+                {
+                    continue;
+                }
+
                 var rect = (RectTransform)items[i].transform;
                 oldParents[i] = rect.parent;
                 // 倍率 128 px、停止・毒 66 px。左端に揃える。
@@ -215,7 +221,7 @@ namespace UnitySlotTower.Editor.Setup
             array.arraySize = items.Length;
             for (var i = 0; i < items.Length; i++)
             {
-                array.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+                array.GetArrayElementAtIndex(i).objectReferenceValue = i == SlotSkillTray.Money ? null : items[i];
             }
 
             traySerialized.FindProperty("spacing").floatValue = 8f;
@@ -268,22 +274,23 @@ namespace UnitySlotTower.Editor.Setup
                 triangle.raycastTarget = false;
             }
 
-            Anchor(tab, new Vector2(0.28f, BarHeight / drawerHeight), new Vector2(0.72f, 1f));
+            // 変更10 D-23: つまみは横を詰める（0.44 → 0.32 幅）。中は 所持金のアイコン・所持金・お金の倍率・矢印。
+            Anchor(tab, new Vector2(0.34f, BarHeight / drawerHeight), new Vector2(0.66f, 1f));
             Undo.RecordObject(tab, "HUD");
             tab.anchoredPosition = Vector2.zero;
-            Anchor(tab.Find("Open Mark") as RectTransform, new Vector2(0.9f, 0.25f), new Vector2(0.97f, 0.75f));
+            Anchor(tab.Find("Open Mark") as RectTransform, new Vector2(0.88f, 0.25f), new Vector2(0.96f, 0.75f));
 
             var coins = (RectTransform)((TMP_Text)serialized.FindProperty("moneyText").objectReferenceValue).transform;
             var coinIcon = coins.parent.Find("Coin Icon") as RectTransform;
             Undo.SetTransformParent(coinIcon, tab, "HUD");
             Undo.SetTransformParent(coins, tab, "HUD");
             Undo.RecordObject(coinIcon, "HUD");
-            coinIcon.anchorMin = coinIcon.anchorMax = new Vector2(0.27f, 0.5f);
+            coinIcon.anchorMin = coinIcon.anchorMax = new Vector2(0.11f, 0.5f);
             coinIcon.pivot = new Vector2(0.5f, 0.5f);
             coinIcon.anchoredPosition = Vector2.zero;
             coinIcon.sizeDelta = new Vector2(46f, 46f);
             Relayout(coinIcon.gameObject, null, s => s);
-            Anchor(coins, new Vector2(0.33f, 0.04f), new Vector2(0.88f, 0.96f));
+            Anchor(coins, new Vector2(0.19f, 0.04f), new Vector2(0.6f, 0.96f));
             var text = coins.GetComponent<TMP_Text>();
             Undo.RecordObject(text, "HUD");
             text.alignment = TextAlignmentOptions.MidlineLeft;
@@ -298,6 +305,8 @@ namespace UnitySlotTower.Editor.Setup
                     Label((RectTransform)child, Vector2.zero, new Vector2(0f, 1f), new Vector2(-150f, 0f), new Vector2(-8f, 0f));
                 }
             }
+
+            BuildMoneyRate(tab, serialized);
 
             // 変更2（D-08）: つまみのクリックで開閉する。
             var button = tab.GetComponent<Button>();
@@ -314,6 +323,48 @@ namespace UnitySlotTower.Editor.Setup
             drawerSerialized.FindProperty("arrow").objectReferenceValue = tab.Find("Open Mark").GetComponent<TriangleGraphic>();
             drawerSerialized.FindProperty("battle").objectReferenceValue = battle;
             drawerSerialized.ApplyModifiedProperties();
+        }
+
+        // 変更10 D-23: お金の倍率は所持金の隣に「×1.2」と出す（倍率が上がっている間だけ、OperationBarStatus が濃さを決める）。
+        // つまみの中に金色の字だけを置き、欄で使っていた金貨のアイコンは隠す（所持金のアイコンと並ぶので）。
+        private static void BuildMoneyRate(RectTransform tab, SerializedObject serialized)
+        {
+            var rate = (RectTransform)((CanvasGroup)serialized.FindProperty("moneyRateGroup").objectReferenceValue).transform;
+            var oldParent = rate.parent;
+            Undo.SetTransformParent(rate, tab, "HUD");
+            Undo.RecordObject(rate, "HUD");
+            rate.pivot = new Vector2(0.5f, 0.5f);
+            rate.localScale = Vector3.one;
+            Anchor(rate, new Vector2(0.6f, 0.04f), new Vector2(0.87f, 0.96f));
+            var icon = rate.Find("Icon");
+            if (icon != null)
+            {
+                Undo.RecordObject(icon.gameObject, "HUD");
+                icon.gameObject.SetActive(false);
+            }
+
+            var value = (TMP_Text)serialized.FindProperty("moneyRateText").objectReferenceValue;
+            Anchor(value.rectTransform, Vector2.zero, Vector2.one);
+            Undo.RecordObject(value, "HUD");
+            value.alignment = TextAlignmentOptions.MidlineLeft;
+            value.enableAutoSizing = false;
+            value.fontSize = 40f;
+            value.color = new Color(1f, 0.84f, 0.3f, 1f);
+            Relayout(value.gameObject, null, s => s);
+            Relayout(rate.gameObject, null, s => s);
+            foreach (Transform child in rate)
+            {
+                if (child.GetComponent<TextModeLabel>() != null)
+                {
+                    // 文字ありの「お金の倍率」は倍率の上（戦闘の側）。
+                    Label((RectTransform)child, new Vector2(0f, 1f), Vector2.one, new Vector2(-40f, 4f), new Vector2(60f, 40f));
+                }
+            }
+
+            if (oldParent != null && oldParent != tab && oldParent.childCount == 0 && oldParent.GetComponent<SlotSkillTray>() == null)
+            {
+                Undo.DestroyObjectImmediate(oldParent.gameObject);
+            }
         }
 
         // --- FR-008 噴水の金貨は数枚だけ。 ---

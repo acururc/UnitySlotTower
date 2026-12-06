@@ -69,14 +69,14 @@ namespace UnitySlotTower.Battle
         [SerializeField] private RectTransform frameLayer;
         [Tooltip("縁の上のきらめきの絵（空なら sparkleSprite）、1段あたりの数、大きさ（縁の太さ = 1）、1回の長さ（秒、最小〜最大）。")]
         [SerializeField] private Sprite frameGlintSprite;
-        [SerializeField, Min(0)] private int frameGlintsPerStage = 4;
-        [SerializeField, Min(0f)] private float frameGlintSize = 2.2f;
+        [SerializeField, Min(0)] private int frameGlintsPerStage = 3;
+        [SerializeField, Min(0f)] private float frameGlintSize = 1.7f;
         [SerializeField] private Vector2 frameGlintSeconds = new Vector2(0.35f, 0.75f);
         [Tooltip("縁に沿って下の中央から先へ流れる光の筋: 1往復の秒数と色。")]
         [SerializeField, Min(0.2f)] private float frameSweepSeconds = 1.8f;
-        [SerializeField] private Color frameSweepColor = new Color(1f, 0.97f, 0.8f, 0.75f);
+        [SerializeField] private Color frameSweepColor = new Color(1f, 0.97f, 0.8f, 0.45f);
         [Tooltip("縁の太さ（戦闘モニターの幅に対する割合）と、1段目の下の中央の片側の幅（同じく割合）。")]
-        [SerializeField, Range(0.01f, 0.1f)] private float frameThickness = 0.06f;
+        [SerializeField, Range(0.01f, 0.1f)] private float frameThickness = 0.045f;
         [SerializeField, Range(0.05f, 0.5f)] private float frameFirstHalfWidth = 0.2f;
         [Tooltip("縁が1段分伸びる秒数。")]
         [SerializeField, Min(0.05f)] private float frameGrowSeconds = 0.6f;

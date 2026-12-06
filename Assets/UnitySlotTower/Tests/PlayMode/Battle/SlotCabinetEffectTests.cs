@@ -672,13 +672,19 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return WaitForBarBurst(power, bursts);
             yield return new WaitForSecondsRealtime(0.4f);
             var attack = status.AttackRateRect;
-            var money = status.MoneyRateRect;
+            var stop = status.StopEffectRect;
             Assert.That((tray.ActiveCount, tray.IsActive(SlotSkillTray.Attack), tray.SlotOf(SlotSkillTray.Attack),
-                    attack.GetComponent<CanvasGroup>().alpha, tray.SlotOf(SlotSkillTray.Money), money.GetComponent<CanvasGroup>().alpha),
-                Is.EqualTo((1, true, 0, 1f, 1, 0f)), "攻撃力が上端に出ない・お金の倍率が出る・次の場所にない");
-            Assert.That((money.anchoredPosition.y <= attack.anchoredPosition.y - attack.rect.height,
-                    Mathf.Approximately(money.anchoredPosition.x, attack.anchoredPosition.x)), Is.EqualTo((true, true)),
+                    attack.GetComponent<CanvasGroup>().alpha, tray.SlotOf(SlotSkillTray.Stop), stop.GetComponent<CanvasGroup>().alpha),
+                Is.EqualTo((1, true, 0, 1f, 1, 0f)), "攻撃力が上端に出ない・停止が出る・次の場所にない");
+            Assert.That((stop.anchoredPosition.y <= attack.anchoredPosition.y - attack.rect.height,
+                    Mathf.Approximately(stop.anchoredPosition.x, attack.anchoredPosition.x)), Is.EqualTo((true, true)),
                 "発動していない部品が、発動中の部品の下（次に入る場所）に左を揃えてない");
+
+            // 変更10 D-23: お金の倍率は欄に並ばず、つまみ（所持金）の中にあって倍率が 1 の間は隠れている。
+            var money = status.MoneyRateRect;
+            var drawer = Object.FindAnyObjectByType<CardDrawer>();
+            Assert.That((tray.Holds(SlotSkillTray.Money), money.IsChildOf(drawer.TabRect), money.GetComponent<CanvasGroup>().alpha),
+                Is.EqualTo((false, true, 0f)), "お金の倍率が欄にある・所持金の隣にない・倍率 1 で出ている");
 
             var until = Time.realtimeSinceStartup + _cabinet.Rules.BarSeconds + 3f;
             while (tray.IsActive(SlotSkillTray.Attack) && Time.realtimeSinceStartup < until)

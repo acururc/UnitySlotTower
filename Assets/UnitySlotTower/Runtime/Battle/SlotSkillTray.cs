@@ -41,6 +41,9 @@ namespace UnitySlotTower.Battle
         /// <summary>部品が発動中か。</summary>
         public bool IsActive(int index) => _active[index];
 
+        /// <summary>部品がこの欄に並ぶか（お金の倍率は所持金の隣に出すので欄に持たない、spec 021 変更10）。</summary>
+        public bool Holds(int index) => items[index] != null;
+
         /// <summary>部品の見えている割合（0 で隠れている、1 で出きった）。</summary>
         public float Shown(int index) => _shown[index];
 
@@ -61,7 +64,7 @@ namespace UnitySlotTower.Battle
         /// <summary>部品の発動中・終了を伝える。発動した順に下へ並ぶ。</summary>
         public void SetActive(int index, bool active)
         {
-            if (_active[index] == active)
+            if (_active[index] == active || !Holds(index))
             {
                 return;
             }

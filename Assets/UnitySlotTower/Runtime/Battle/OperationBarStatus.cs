@@ -195,13 +195,14 @@ namespace UnitySlotTower.Battle
             }
 
             shownTenths = tenths;
-            if (skillTray != null)
+            if (skillTray != null && skillTray.Holds(trayIndex))
             {
                 skillTray.SetActive(trayIndex, tenths > 10);
             }
             else
             {
-                group.alpha = tenths > 10 ? 1f : inactiveRateAlpha;
+                // 欄の外（所持金の隣のお金の倍率、spec 021 変更10）は、倍率が上がっている間だけ出す。
+                group.alpha = tenths > 10 ? 1f : skillTray != null ? 0f : inactiveRateAlpha;
             }
 
             text.SetText("×{0:1}", tenths / 10f);
