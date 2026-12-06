@@ -78,6 +78,22 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Color stampBackColor = new Color(0.16f, 0.12f, 0.04f, 0.94f);
         [FormerlySerializedAs("cardColor")]
         [SerializeField] private Color stampColor = new Color(1f, 0.84f, 0.3f, 1f);
+
+        [Header("ステージの金色（spec 021 変更5 FR-012）")]
+        [Tooltip("倍率が 1 より上の間、戦場に重ねる金色の濃さ（a、倍率が上限で最大、1段目はこの 0.55 倍から）と、揃った瞬間の濃さ・落ち着くまでの秒数。")]
+        [SerializeField, Range(0f, 1f)] private float stageGoldStay = 0.2f;
+        [SerializeField, Range(0f, 1f)] private float stageGoldSpike = 0.6f;
+        [SerializeField, Min(0.05f)] private float stageGoldSpikeSeconds = 1.4f;
+        [Tooltip("倍率が上がっている間、光の帯が戦場を上から下へ通る間隔（秒）と濃さ（降りる光の帯の色に対する割合）。")]
+        [SerializeField, Min(0.5f)] private float stageSweepInterval = 2.5f;
+        [SerializeField, Range(0f, 1f)] private float stageSweepStrength = 0.55f;
+        [Tooltip("倍率が上がっている間に戦場の上を漂う光の粒の数（上限で最大）と、下から上へ昇る秒数。")]
+        [SerializeField, Range(0, 24)] private int moteMax = 14;
+        [SerializeField, Min(0.5f)] private float moteSeconds = 4f;
+        [Tooltip("倍率が上がっている間、敵が金色にきらめく間隔（秒）・強さ（0〜1）・長さ（秒）。")]
+        [SerializeField, Min(0.2f)] private float shimmerInterval = 2f;
+        [SerializeField, Range(0f, 1f)] private float shimmerStrength = 0.7f;
+        [SerializeField, Min(0.05f)] private float shimmerSeconds = 0.5f;
         [Tooltip("金貨を出し終えるまでの時間（秒）。噴水のように少しずつ出す。")]
         [SerializeField, Min(0f)] private float gushSeconds = 0.3f;
         [Tooltip("金貨の大きさ（中段のマスの高さに対する割合）。")]
@@ -196,6 +212,25 @@ namespace UnitySlotTower.Battle
         private float _stampAfter;
         private float _stampRate = -1f;
 
+        // --- ステージの金色（spec 021 変更5 FR-012）: 倍率が 1 より上の間、戦場の金色の明かり・漂う光の粒・敵のきらめき。揃った瞬間は明かりが強く光る。
+        private const int MaxMotes = 24;
+        private float _alignWash;
+        private float _alignSweep = -1f;
+        private float _stageWash;
+        private float _spikeAge = -1f;
+        private float _shimmerAt;
+        private readonly Image[] _motes = new Image[MaxMotes];
+        private int _moteCount;
+
+        /// <summary>戦場の金色の明かりの今の明るさ（テスト用、消えていれば 0）。</summary>
+        public float StageGoldAlpha => _stageWash;
+
+        /// <summary>漂っている光の粒の数（テスト用）。</summary>
+        public int MoteCount => _moteCount;
+
+        /// <summary>倍率が上がっている間のきらめきを起こした回数（テスト用）。</summary>
+        public int ShimmerCount { get; private set; }
+
         private readonly Coin[] _coins = new Coin[MaxCoins];
         private readonly Puff[] _puffs = new Puff[MaxPuffs];
         private readonly Punch[] _punches = new Punch[3];
@@ -308,6 +343,11 @@ namespace UnitySlotTower.Battle
 
             SetSparkles(0);
             HideGold();
+            _spikeAge = -1f;
+            SetMotes(0);
+            _alignWash = 0f;
+            _alignSweep = -1f;
+            _stageWash = 0f;
             status.MoneyHeldBack = 0;
             cabinet.CreditHeldBack = 0;
         }
@@ -629,6 +669,7 @@ namespace UnitySlotTower.Battle
         {
             var effects = battle.Field?.Effects;
             var tenths = effects == null ? 0 : Mathf.RoundToInt((float)((effects.MoneyRate - 1d) * 10d));
+            UpdateStageGold(effects);
             SetSparkles(Mathf.Clamp(tenths, 0, MaxSparkles));
             if (_sparkleCount == 0)
             {
@@ -652,6 +693,150 @@ namespace UnitySlotTower.Battle
                 color.a *= twinkle;
                 image.color = color;
             }
+        }
+
+        // 倍率が 1 より上の間（そのステージの間）戦場を金色に保つ。揃った瞬間（金貨が弾けたとき）は金色が強く輝いてから落ち着く。
+        // 倍率は Core の値から毎フレーム決めるので、ステージが変わって倍率が 1 に戻れば消える。
+        private void UpdateStageGold(SlotEffects effects)
+        {
+            var rate = effects == null ? 1d : effects.MoneyRate;
+            // 1段目（×1.15）で 0.2、×1.75 で最大。
+            var level = rate > 1.0001d ? Mathf.Clamp01((float)(rate - 1d) / 0.75f) : 0f;
+            var spike = 0f;
+            if (_spikeAge >= 0f)
+            {
+                _spikeAge += Time.deltaTime;
+                var p = _spikeAge / stageGoldSpikeSeconds;
+                if (p >= 1f)
+                {
+                    _spikeAge = -1f;
+                }
+                else
+                {
+                    // 一気に明るくなり、ゆっくり落ち着く。
+                    spike = p < 0.12f ? p / 0.12f : (1f - p) * (1f - p) / (0.88f * 0.88f);
+                }
+            }
+
+            // 続く金色はゆっくり脈打つ。
+            var stay = level > 0f ? stageGoldStay * Mathf.Lerp(0.55f, 1f, level) * (0.85f + 0.15f * Mathf.Sin(Time.time * 2.2f)) : 0f;
+            _stageWash = Mathf.Max(stay, stageGoldSpike * spike);
+            var monitor = BattleRect();
+            DrawWash(monitor, Mathf.Max(_stageWash, _alignWash));
+
+            // 光の帯: 揃ったときは降りる光、倍率が上がっている間は間隔ごとに薄い光が通る。
+            var sweepP = _alignSweep;
+            var sweepAlpha = sweepP >= 0f ? Mathf.Sqrt(Mathf.Sin(Mathf.PI * sweepP)) : 0f;
+            if (sweepP < 0f && level > 0f)
+            {
+                sweepP = Time.time / stageSweepInterval % 1f;
+                sweepAlpha = Mathf.Sqrt(Mathf.Sin(Mathf.PI * sweepP)) * stageSweepStrength * Mathf.Lerp(0.6f, 1f, level);
+            }
+
+            DrawSweep(monitor, sweepP, sweepAlpha);
+
+            SetMotes(level > 0f ? Mathf.Clamp(Mathf.CeilToInt(moteMax * Mathf.Lerp(0.5f, 1f, level)), 1, MaxMotes) : 0);
+            if (_moteCount > 0)
+            {
+                UpdateMotes(monitor);
+            }
+
+            // 敵がときどき金色にきらめく（倒すとお金が多い）。
+            if (level > 0f && actorsView != null && !_goldActive && Time.time >= _shimmerAt)
+            {
+                _shimmerAt = Time.time + shimmerInterval;
+                ShimmerCount++;
+                actorsView.FlashEnemiesGold(shimmerSeconds, shimmerStrength, shimmerSeconds);
+            }
+            else if (level <= 0f)
+            {
+                _shimmerAt = Time.time + shimmerInterval * 0.5f;
+            }
+        }
+
+        // 戦場に重ねる金色（a = alpha、0 で消す）。
+        private void DrawWash(Rect monitor, float alpha)
+        {
+            var on = alpha > 0.001f;
+            if (on)
+            {
+                Build(ref _wash, "Coin Gold Wash", null);
+                var rect = _wash.rectTransform;
+                rect.anchoredPosition = monitor.center;
+                rect.sizeDelta = monitor.size;
+                var color = washColor;
+                color.a = alpha;
+                _wash.color = color;
+            }
+
+            Show(_wash, on);
+        }
+
+        // 戦場を上から下へ通る光の帯（p は 0→1 の進み、負なら消す）。
+        private void DrawSweep(Rect monitor, float p, float alpha)
+        {
+            var on = p >= 0f && p < 1f && alpha > 0.001f;
+            if (on)
+            {
+                Build(ref _sweep, "Coin Gold Sweep", glowSprite);
+                var band = monitor.height * sweepHeight;
+                var sweep = _sweep.rectTransform;
+                sweep.anchoredPosition = new Vector2(monitor.center.x, Mathf.Lerp(monitor.yMax + band * 0.5f, monitor.yMin - band * 0.5f, p));
+                sweep.sizeDelta = new Vector2(monitor.width * 1.3f, band);
+                var color = sweepColor;
+                color.a *= alpha;
+                _sweep.color = color;
+            }
+
+            Show(_sweep, on);
+        }
+
+        // 光の粒: 戦場の下から上へゆっくり昇りながら瞬く（数は倍率に合わせる）。
+        private void UpdateMotes(Rect monitor)
+        {
+            var size = monitor.height * 0.055f;
+            for (var i = 0; i < _moteCount; i++)
+            {
+                var seed = i * 0.6180339f % 1f;
+                var q = (Time.time / moteSeconds + seed * 7.3f) % 1f;
+                var image = _motes[i];
+                var r = image.rectTransform;
+                var sway = Mathf.Sin(Time.time * 1.3f + i * 2.1f) * monitor.width * 0.02f;
+                r.anchoredPosition = new Vector2(
+                    monitor.xMin + monitor.width * (0.04f + 0.92f * ((i + 0.5f) / _moteCount)) + sway,
+                    Mathf.Lerp(monitor.yMin + monitor.height * 0.1f, monitor.yMax - monitor.height * 0.1f, q));
+                var twinkle = Mathf.Sin(Mathf.PI * q) * (0.6f + 0.4f * Mathf.Sin(Time.time * 5f + i));
+                r.sizeDelta = Vector2.one * size * (0.6f + 0.6f * twinkle);
+                r.localRotation = Quaternion.Euler(0f, 0f, Time.time * 50f + i * 25f);
+                var color = sparkleColor;
+                color.a *= Mathf.Clamp01(twinkle);
+                image.color = color;
+            }
+        }
+
+        private void SetMotes(int count)
+        {
+            if (count == _moteCount)
+            {
+                return;
+            }
+
+            for (var i = 0; i < MaxMotes; i++)
+            {
+                var show = i < count;
+                if (show && _motes[i] == null)
+                {
+                    _motes[i] = NewImage("Coin Gold Mote", sparkleSprite);
+                    _motes[i].rectTransform.SetAsFirstSibling();
+                }
+
+                if (_motes[i] != null && _motes[i].gameObject.activeSelf != show)
+                {
+                    _motes[i].gameObject.SetActive(show);
+                }
+            }
+
+            _moteCount = count;
         }
 
         private void SetSparkles(int count)
@@ -838,6 +1023,7 @@ namespace UnitySlotTower.Battle
             {
                 // 金貨が弾けて光が降り始める。敵は光が通るときに金色に光る。
                 _burst = true;
+                _spikeAge = 0f;
                 AddPuff(_skyPoint, Vector2.one * monitor.height * 0.1f, Vector2.one * monitor.height * 0.6f, 0.4f, flashColor);
                 if (actorsView != null)
                 {
@@ -860,29 +1046,10 @@ namespace UnitySlotTower.Battle
         // 戦場に重ねる金色の明滅・上から下へ降りる光の帯・降る光の粒。p は光が降りる進み（0→1、粒は 1.3 まで）。
         private void UpdateWash(Rect monitor, float p)
         {
+            // 金色の幕と光の帯は、倍率が上がっている間の金色（UpdateStageGold）と合わせて LateUpdate で描く。
             var washOn = p >= 0f && p < 1f;
-            if (washOn)
-            {
-                Build(ref _wash, "Coin Gold Wash", null);
-                var rect = _wash.rectTransform;
-                rect.anchoredPosition = monitor.center;
-                rect.sizeDelta = monitor.size;
-                var color = washColor;
-                color.a *= Mathf.Sin(Mathf.PI * p) * (0.65f + 0.35f * Mathf.Cos(Mathf.PI * 4f * p));
-                _wash.color = color;
-
-                Build(ref _sweep, "Coin Gold Sweep", glowSprite);
-                var band = monitor.height * sweepHeight;
-                var sweep = _sweep.rectTransform;
-                sweep.anchoredPosition = new Vector2(monitor.center.x, Mathf.Lerp(monitor.yMax + band * 0.5f, monitor.yMin - band * 0.5f, p));
-                sweep.sizeDelta = new Vector2(monitor.width * 1.3f, band);
-                color = sweepColor;
-                color.a *= Mathf.Sqrt(Mathf.Sin(Mathf.PI * p));
-                _sweep.color = color;
-            }
-
-            Show(_wash, washOn);
-            Show(_sweep, washOn);
+            _alignWash = washOn ? washColor.a * Mathf.Sin(Mathf.PI * p) * (0.65f + 0.35f * Mathf.Cos(Mathf.PI * 4f * p)) : 0f;
+            _alignSweep = washOn ? p : -1f;
 
             var count = Mathf.Min(rainCount, MaxRain);
             for (var i = 0; i < MaxRain; i++)
@@ -1044,6 +1211,8 @@ namespace UnitySlotTower.Battle
         private void HideGold()
         {
             _goldActive = false;
+            _alignWash = 0f;
+            _alignSweep = -1f;
             _stampLanded = false;
             HideStamp();
             Show(_wash, false);

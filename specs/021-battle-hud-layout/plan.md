@@ -59,3 +59,8 @@
 - FR-008 金色の光とスタンプ: `CoinFountainEffect` の中央の札をなくす。金貨は待ち時間の `burstRatio`（0.4）で戦場の上の一点に集まって弾け、そこから `sweepEndRatio`（0.75）まで光の帯が上から下へ降り、戦場に金色が明滅し、光の粒が降る。弾けた瞬間に `BattleActorsView.FlashEnemiesGold(降りる秒数)` で、画面の上にいる敵から順に1秒ずつ金色（HDR）に光る。`stampStartRatio`（0.8）から「¥×後 ▲」のスタンプが中央から縮みながら左上の倍率の表示の位置へ降り、`CoinGained` の瞬間に押されて揺れ、0.6秒残って消える。スタンプはモニターの左上の内側に収める。
 - テスト: PlayMode `UnitBodyTurnTests`（横の軸で約30°・縦の軸で回らない・足元がマスの上・Nose）、`SlotCabinetEffectTests` のコイン（金色の幕・倍率が上がる前にスタンプが現れる・敵が光る・押された文字と左上・後始末と色の戻り）。
 - 注意: 新しい Inspector の値はシーンに保存していない（既定値が使われる）。Editor のメモリ上のシーンには古い既定値が残ることがあるので、確かめる前に保存済みのシーンを開き直す。
+
+## 変更5（D-15・D-16）
+- FR-011 立てる: 変更4 の「カメラ側へ 30°」は逆（頭がカメラを向いた）。`BattleActorsView.UprightTilt(足元)` = `FromToRotation(上, カメラの上向きを視線に直角な面へ写した向き)`。足元を支点に奥へ倒れ、画面の端では遠近の傾きも打ち消す。味方の体と地上の敵の体・盾を `Stand` で覚え、毎フレーム（ゲージを置く所で）今のカメラに合わせて立て直す。Nose は床のまま。`bodyTiltDegrees` は消した。
+- FR-012 ステージの金色: 点光源は戦場の材質に効かなかった（画像で確認）ので、画面に重ねる金色にした。`CoinFountainEffect.UpdateStageGold`（LateUpdate）が倍率から毎フレーム決める: 戦場に重ねる金色（`stageGoldStay` 0.2 まで、ゆっくり脈打つ）、揃った瞬間の強い金色（`stageGoldSpike` 0.6 → 1.4 秒で落ち着く）、`stageSweepInterval` 2.5 秒ごとに光の帯、漂う光の粒（`moteMax`）、敵のきらめき（`shimmerInterval` 2 秒、`FlashEnemiesGold` の強さ・長さ）。揃いの演出の幕と帯も同じ描き方にまとめた。倍率が 1 に戻れば（ステージ開始）消える。
+- テスト: `UnitBodyTurnTests`（視線に直角・奥へ倒れる・画面で 1°未満・足元・Nose）、`StageGoldTests`（倍率 1 で無し → 上がると金色・粒・きらめき → `BeginStage` で消える）、`SlotCabinetEffectTests`（演出の後も金色が残る）。

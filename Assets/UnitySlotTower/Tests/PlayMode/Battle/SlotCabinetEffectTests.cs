@@ -248,8 +248,9 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return WaitForFountainOnly(fountain);
             Assert.That((fountain.ActiveFountainCoinCount, status.MoneyRateTextRect.localScale), Is.EqualTo((0, rateTextScale)),
                 "噴水の金貨が残る・倍率の文字の大きさが戻らない");
-            Assert.That((fountain.IsGoldPlaying, fountain.IsGoldWashShown, fountain.IsStampShown, actors.GoldEnemyCount),
-                Is.EqualTo((false, false, false, 0)), "金色の光・スタンプが残る・敵の色が戻らない");
+            // 揃いの演出は終わる。倍率が上がっている間の金色（spec 021 変更5 FR-012）は残る（StageGoldTests が見る）。
+            Assert.That((fountain.IsGoldPlaying, fountain.IsStampShown, fountain.StageGoldAlpha > 0f),
+                Is.EqualTo((false, false, true)), "揃いの金色の演出・スタンプが残る、または倍率が上がっている間の金色が出ない");
             yield return WaitForEffect(effect);
 
             // 青7 → 停止のアイコン、黄7 → 毒のアイコン（T611、上端の帯）。発動中はアイコンが濃く、残り時間の円が出る。

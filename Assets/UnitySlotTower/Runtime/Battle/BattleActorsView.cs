@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Ui;
 
@@ -43,10 +42,6 @@ namespace UnitySlotTower.Battle
         };
         [SerializeField] private Color unknownUnitColor = new Color(0.8f, 0.8f, 0.8f);
         [SerializeField] private Color noseColor = new Color(0.15f, 0.15f, 0.18f);
-
-        [Tooltip("味方の体を画面の横の軸で足元を支点にカメラ側へ倒す角度（spec 021 変更4 FR-011、90°−俯角が目安）。向きの印（Nose）は倒さない。")]
-        [FormerlySerializedAs("bodyTurnDegrees")]
-        [SerializeField, Range(0f, 60f)] private float bodyTiltDegrees = 30f;
 
         [Header("Gold flash (spec 021 変更4 FR-008)")]
         [Tooltip("コインが揃ったときに敵が光る色と、1体が光っている秒数（戦闘の時間）。")]
@@ -151,11 +146,15 @@ namespace UnitySlotTower.Battle
             public Color BodyColor;
             public float HitUntil;
             public bool IsHit;
-            // 体の倒し（味方だけ、spec 021 変更4 FR-011）。ゲージと狙う点も倒した体に合わせる。
+            // 体を立てる回転（味方と地上の敵、spec 021 変更5 FR-011）。ゲージと狙う点も立てた体に合わせる。
             public Quaternion Tilt = Quaternion.identity;
+            public Transform[] Parts;
+            public Vector3[] PartOffsets;
+            public Quaternion[] PartRotations;
             // 金色に光る時間（Time.time、spec 021 変更4 FR-008）。
             public float GoldStart;
             public float GoldUntil = -1f;
+            public float GoldStrength = 1f;
             public bool WasGold;
         }
 
@@ -184,14 +183,15 @@ namespace UnitySlotTower.Battle
         /// 場にいる敵を一瞬金色に光らせる（spec 021 変更4 FR-008）。光は画面の上から下へ <paramref name="sweepSeconds"/> かけて降りるので、
         /// 画面の上にいる敵ほど先に光る。
         /// </summary>
-        public void FlashEnemiesGold(float sweepSeconds)
+        public void FlashEnemiesGold(float sweepSeconds, float strength = 1f, float seconds = -1f)
         {
             foreach (var pair in _enemies)
             {
                 var actor = pair.Value;
                 var height = battleCamera != null ? battleCamera.WorldToViewportPoint(actor.Root.position).y : 0.5f;
                 actor.GoldStart = Time.time + Mathf.Clamp01(1f - height) * Mathf.Max(0f, sweepSeconds);
-                actor.GoldUntil = actor.GoldStart + goldSeconds;
+                actor.GoldUntil = actor.GoldStart + (seconds > 0f ? seconds : goldSeconds);
+                actor.GoldStrength = Mathf.Clamp01(strength);
                 GoldFlashCount++;
             }
         }
@@ -204,7 +204,7 @@ namespace UnitySlotTower.Battle
             }
 
             var p = (Time.time - actor.GoldStart) / (actor.GoldUntil - actor.GoldStart);
-            return p < 0f || p >= 1f ? 0f : Mathf.Sin(Mathf.PI * p);
+            return p < 0f || p >= 1f ? 0f : Mathf.Sin(Mathf.PI * p) * actor.GoldStrength;
         }
 
         private readonly Dictionary<BattleUnit, Actor> _units = new Dictionary<BattleUnit, Actor>();
@@ -528,18 +528,16 @@ namespace UnitySlotTower.Battle
             var height = BodyHeight(look.shape, look.size.y);
             var body = CreatePrimitive(look.shape, "Body", root, look.color);
             body.localScale = look.size;
-            // 上から見下ろすと体が斜めに見えるので、画面の横の軸で足元を支点にカメラ側へ倒して視線に立たせる（spec 021 変更4 FR-011）。
-            var tilt = BodyTilt();
-            body.SetPositionAndRotation(root.position + tilt * (Vector3.up * (height * 0.5f)), tilt * root.rotation);
+            body.localPosition = Vector3.up * (height * 0.5f);
 
-            // 向きの印: 体の前の床に置いた小さな箱。根の子で倒さないので、本当の向きを指す。
+            // 向きの印: 体の前の床に置いた小さな箱。立てる部品に入れないので、床の上で本当の向きを指す。
             var nose = CreatePrimitive(PrimitiveType.Cube, "Nose", root, noseColor);
             nose.localScale = new Vector3(0.15f, 0.15f, 0.3f);
             nose.localPosition = new Vector3(0f, 0.08f, look.size.z * 0.5f + 0.1f);
 
             var actor = CreateActor(root, height, unitGaugeColor, body, look.color);
             actor.Center = height * 0.5f;
-            actor.Tilt = tilt;
+            Stand(actor, body);
             return actor;
         }
 
@@ -584,16 +582,18 @@ namespace UnitySlotTower.Battle
 
             var height = BodyHeight(shape, scale.y);
             body.localPosition = Vector3.up * (height * 0.5f);
+            Transform shield = null;
             if (definition.RangedDamageRate < 1)
             {
                 // 遠距離に強い敵（重装、FR-075）は体の横に盾を持たせて見分けられるようにする。
                 // 体より低く細い板にし、HP ゲージや体を覆う大きな四角に見えないようにする（spec 015 FR-043）。
-                var shield = CreatePrimitive(PrimitiveType.Cube, "Shield", root, shieldColor);
+                shield = CreatePrimitive(PrimitiveType.Cube, "Shield", root, shieldColor);
                 shield.localScale = new Vector3(size * 0.16f, height * 0.7f, size * 0.85f);
                 shield.localPosition = new Vector3(-size * 0.62f, height * 0.4f, 0f);
             }
             var groundActor = CreateActor(root, height, enemyGaugeColor, body, color);
             groundActor.Center = height * 0.5f;
+            Stand(groundActor, body, shield);
             return groundActor;
         }
 
@@ -630,9 +630,10 @@ namespace UnitySlotTower.Battle
                 SetColor(actor.Body, hit ? Color.white : Color.Lerp(actor.BodyColor, goldColor, gold));
             }
 
-            // カメラと同じ向きにして、常に正面から見えるようにする。
+            // カメラと同じ向きにして、常に正面から見えるようにする。体は今のカメラに合わせて立て直す（敵は動き、カメラは寄せ直すため）。
             if (battleCamera != null)
             {
+                UpdateStand(actor);
                 var cameraTransform = battleCamera.transform;
                 actor.Gauge.rotation = cameraTransform.rotation;
                 // 頭の上から画面の上へ少し離し、カメラ寄りに置く（材質は深度を見ないので隠れない）。
@@ -671,10 +672,63 @@ namespace UnitySlotTower.Battle
             shape == PrimitiveType.Cylinder || shape == PrimitiveType.Capsule ? scaleY * 2f : scaleY;
 
         /// <summary>
-        /// 体を倒す回転（ワールド、spec 021 変更4 D-13・FR-011）。フィールドの横（画面の横）の軸で、上をカメラ側（フィールドの −z）へ倒す。
-        /// 向き（上下左右）にかかわらず同じ。
+        /// 足元 <paramref name="foot"/> に立つ体を、画面の上でまっすぐ立って見せる回転（ワールド、spec 021 変更5 D-15・FR-011）。
+        /// 体の上向きを、カメラから足元を見る線に直角で画面の縦に沿う向き（カメラの上向きを視線に直角な面へ写したもの）にする。
+        /// 見下ろすカメラでは足元を支点に奥へ倒れ、画面の端では遠近の傾きを打ち消すように少し横にも傾く。カメラがなければ傾けない。
         /// </summary>
-        public Quaternion BodyTilt() => Quaternion.AngleAxis(-bodyTiltDegrees, fieldView.transform.right);
+        public Quaternion UprightTilt(Vector3 foot)
+        {
+            if (battleCamera == null)
+            {
+                return Quaternion.identity;
+            }
+
+            var cameraTransform = battleCamera.transform;
+            var sight = foot - cameraTransform.position;
+            var up = Vector3.ProjectOnPlane(cameraTransform.up, sight);
+            return up.sqrMagnitude < 1e-6f ? Quaternion.identity : Quaternion.FromToRotation(Vector3.up, up.normalized);
+        }
+
+        // 立てる部品（体・盾）を覚えて、今のカメラに合わせて立てる。根からの位置と向きは作ったときのまま、足元を支点に回す。
+        private void Stand(Actor actor, Transform body, Transform shield = null)
+        {
+            var count = shield == null ? 1 : 2;
+            actor.Parts = new Transform[count];
+            actor.PartOffsets = new Vector3[count];
+            actor.PartRotations = new Quaternion[count];
+            actor.Parts[0] = body;
+            if (shield != null)
+            {
+                actor.Parts[1] = shield;
+            }
+
+            for (var i = 0; i < count; i++)
+            {
+                actor.PartOffsets[i] = actor.Parts[i].localPosition;
+                actor.PartRotations[i] = actor.Parts[i].localRotation;
+            }
+
+            UpdateStand(actor);
+        }
+
+        private void UpdateStand(Actor actor)
+        {
+            if (actor.Parts == null)
+            {
+                return;
+            }
+
+            var root = actor.Root;
+            var tilt = UprightTilt(root.position);
+            actor.Tilt = tilt;
+            var rotation = root.rotation;
+            for (var i = 0; i < actor.Parts.Length; i++)
+            {
+                actor.Parts[i].SetPositionAndRotation(
+                    root.position + tilt * (rotation * actor.PartOffsets[i]),
+                    tilt * rotation * actor.PartRotations[i]);
+            }
+        }
 
         /// <summary>向きのワールド方向（フィールドの +z が画面の奥＝マップの上）。</summary>
         private Vector3 Direction(Facing facing)
