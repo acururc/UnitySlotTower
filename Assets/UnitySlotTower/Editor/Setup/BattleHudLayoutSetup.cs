@@ -295,10 +295,19 @@ namespace UnitySlotTower.Editor.Setup
                 }
             }
 
+            // 変更2（D-08）: つまみのクリックで開閉する。
+            var button = tab.GetComponent<Button>();
+            if (button == null)
+            {
+                button = Undo.AddComponent<Button>(tab.gameObject);
+            }
+
+            button.targetGraphic = tab.GetComponent<Image>();
             var drawerSerialized = new SerializedObject(drawer.GetComponent<CardDrawer>());
-            drawerSerialized.FindProperty("battle").objectReferenceValue = battle;
             drawerSerialized.FindProperty("cards").objectReferenceValue = bar;
             drawerSerialized.FindProperty("tab").objectReferenceValue = tab;
+            drawerSerialized.FindProperty("tabButton").objectReferenceValue = button;
+            drawerSerialized.FindProperty("arrow").objectReferenceValue = tab.Find("Open Mark").GetComponent<TriangleGraphic>();
             drawerSerialized.ApplyModifiedProperties();
         }
 

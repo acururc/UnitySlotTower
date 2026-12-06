@@ -510,7 +510,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         private static string Text(Transform parent, string child) =>
             parent.Find(child).GetComponent<TMPro.TMP_Text>().text;
 
-        // spec 021: 札は開閉式。札の中を押す前に、つまみへマウスを動かして開く。
+        // spec 021: 札は開閉式。札の中を押す前に、つまみをクリックして開く（変更2 D-08）。
         private IEnumerator OpenCards()
         {
             var drawer = Object.FindAnyObjectByType<CardDrawer>();
@@ -519,15 +519,17 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 yield break;
             }
 
-            var tab = drawer.transform.Find("Tab");
-            yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, tab.position), false);
+            var tab = RectTransformUtility.WorldToScreenPoint(null, drawer.transform.Find("Tab").position);
+            yield return MouseAt(tab, false);
+            yield return MouseAt(tab, true);
+            yield return MouseAt(tab, false);
             var until = Time.realtimeSinceStartup + 2f;
             while (!drawer.IsOpen && Time.realtimeSinceStartup < until)
             {
                 yield return null;
             }
 
-            Assert.That(drawer.IsOpen, Is.True, "つまみにマウスを置いても札が開かない");
+            Assert.That(drawer.IsOpen, Is.True, "つまみをクリックしても札が開かない");
         }
 
         private IEnumerator Click(Transform target)

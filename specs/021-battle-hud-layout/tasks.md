@@ -6,4 +6,5 @@
 - [x] T004 (FR-001〜FR-004・FR-010) Setup `Tools/UnitySlotTower/Setup/Battle HUD Layout (spec 021)` を作って実行、古い Setup（Restyle Battle HUD・Operation Bar Rebuild・Slot Effect Band・Apply Half Layout・Add Text Mode Labels）は止まる、シーン保存 — 検証: 画像 `Artifacts/Automation/Editor/s021/`（`s021-a.png` 閉じた札、`s021-b-open-card-1.png` 開いた札、`s021-k-tray.png` 4つのスキル、`s021-l-text.png` 文字あり、`s021-map-battle_a/elite_a/boss_a.png`）、Console エラー0
 - [x] T005 (FR-008) コインの倍率の札（中央→左上、前後の倍率は Core の待ちから毎フレーム確かめる）、金貨5枚、`coin_delay_seconds` 2.0 — 検証: PlayMode `Aligning_Plays_The_Effect_Toward_Its_Target_While_The_Battle_Waits` に札の文字・飛ぶ・消えるを追加して成功、EditMode `Rate_Card_Shows_The_Last_Pending_Step`、画像 `s021-f-card.png`・`s021-g-card-fly.png`
 - [x] T006 (AC-005) 全件 — 検証: EditMode 686/686、PlayMode 成功86・スキップ1（撮影用）・失敗0、ハーネス 8/8
-- [ ] T007 (AC-003・AC-004) ユーザーが Play で札の開閉とコインの演出を確認
+- [x] T008 (変更2 D-08、FR-005・FR-006) 札の開閉をつまみのクリックに（`CardDrawer` は Button の onClick で開閉、矢印は閉じて上・開いて下、配置中も自動では閉じない）。Setup を再実行 — 検証: PlayMode `Card_Drawer_Toggles_With_The_Tab` 成功、札を押すテストはつまみをクリックして開く（`UnitPlacementInputTests.OpenCards`・`InputOnlyRunTests`）。全件 EditMode 686/686、PlayMode 成功86・スキップ1・失敗0、ハーネス 8/8。画像 `s021-m-click-closed.png`・`s021-n-click-open.png`
+- [ ] T007 (AC-003・AC-004) ユーザーが Play で札の開閉（クリック）とコインの演出を確認

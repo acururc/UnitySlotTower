@@ -124,6 +124,16 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             var cell = CellScreen(target);
             // T617: 開始時の所持金100ではタンク（130）を置けないので、タンクの費用を足す（操作の確認が目的）。
             _battle.Wallet.Add(_battle.Units.Get("tank").Cost);
+            // spec 021（変更2 D-08）: 札は閉じて始まるので、つまみをクリックして開く。
+            var drawer = Object.FindAnyObjectByType<CardDrawer>();
+            yield return Click(drawer.transform.Find("Tab"));
+            var openUntil = Time.realtimeSinceStartup + 2f;
+            while (!drawer.IsOpen && Time.realtimeSinceStartup < openUntil)
+            {
+                yield return null;
+            }
+
+            Assert.That(drawer.IsOpen, Is.True, "つまみのクリックで札が開かない");
             var icon = ScreenOf(GameObject.Find("Unit Icon 1").transform);
             yield return MouseAt(icon, false);
             yield return MouseAt(icon, true);

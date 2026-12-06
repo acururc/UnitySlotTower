@@ -681,56 +681,46 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("spec 021 AC-003: 札は閉じて始まり、下のつまみにポインターが来ると開いて札を押せる。外へ出ると閉じ、配置中に盤面へ出るとすぐ閉じる")]
-        public IEnumerator Card_Drawer_Opens_Near_The_Bottom_And_Closes_While_Placing()
+        [Description("spec 021 AC-003（変更2 D-08）: 札は閉じて始まり、つまみのクリックで開いて札を押せる。配置中も開いたまま、もう一度クリックすると閉じる。矢印は動く向きを指す")]
+        public IEnumerator Card_Drawer_Toggles_With_The_Tab()
         {
             yield return LoadGame();
             var drawer = Object.FindAnyObjectByType<CardDrawer>();
             Assert.That(drawer, Is.Not.Null, "Game シーンに開閉式の札がない（Battle HUD Layout (spec 021)）");
             var icon = Object.FindObjectsByType<UnitBarIcon>(FindObjectsSortMode.None)[0];
-            var tab = ScreenCenter((RectTransform)drawer.transform.Find("Tab"));
-            var camera = GameObject.Find("Battle Camera").GetComponent<Camera>();
-            var fieldPoint = camera.pixelRect.center;
-            try
-            {
-                drawer.SetPointerForTest(fieldPoint);
-                yield return new WaitForSecondsRealtime(0.4f);
-                Assert.That((drawer.OpenAmount, HitsCard(icon, ScreenCenter((RectTransform)icon.transform))), Is.EqualTo((0f, false)),
-                    "始めから開いている・閉じているのに札を押せる");
+            var tabRect = (RectTransform)drawer.transform.Find("Tab");
+            var arrow = tabRect.GetComponentInChildren<TriangleGraphic>();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That((drawer.OpenAmount, HitsCard(icon, ScreenCenter((RectTransform)icon.transform)), arrow.Pointing),
+                Is.EqualTo((0f, false, TriangleGraphic.Direction.Up)), "始めから開いている・閉じているのに札を押せる・矢印が上でない");
+            // つまみのクリックは UI に当たる（盤面の押下にならない）。
+            Assert.That(HitsTarget(drawer.TabButton.transform, ScreenCenter(tabRect)), Is.True, "つまみの上のクリックがつまみに当たらない");
 
-                drawer.SetPointerForTest(tab);
-                yield return new WaitForSecondsRealtime(0.4f);
-                Assert.That((drawer.IsOpen, HitsCard(icon, ScreenCenter((RectTransform)icon.transform))), Is.EqualTo((true, true)),
-                    "つまみにポインターが来ても開かない・開いても札を押せない");
-                var iconCenter = ScreenCenter((RectTransform)icon.transform);
-                var bar = (RectTransform)icon.transform.parent;
-                Assert.That((bar.anchoredPosition.y, bar.anchorMin.y), Is.EqualTo((0f, 0f)), "開いた札の列が枠の下端にない");
+            drawer.TabButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That((drawer.IsOpen, HitsCard(icon, ScreenCenter((RectTransform)icon.transform)), arrow.Pointing),
+                Is.EqualTo((true, true, TriangleGraphic.Direction.Down)), "クリックで開かない・開いても札を押せない・矢印が下でない");
+            var bar = (RectTransform)icon.transform.parent;
+            Assert.That((bar.anchoredPosition.y, bar.anchorMin.y), Is.EqualTo((0f, 0f)), "開いた札の列が枠の下端にない");
 
-                // 札の上ではそのまま、外へ出ると少し待ってから閉じる。
-                drawer.SetPointerForTest(iconCenter);
-                yield return new WaitForSecondsRealtime(0.4f);
-                Assert.That(drawer.IsOpen, Is.True, "札の上で閉じる");
-                drawer.SetPointerForTest(fieldPoint);
-                yield return null;
-                Assert.That(drawer.IsOpening, Is.True, "外へ出た瞬間に閉じ始める（少し待つはず）");
-                yield return new WaitForSecondsRealtime(0.6f);
-                Assert.That(drawer.OpenAmount, Is.EqualTo(0f), "外へ出ても閉じない");
+            // 配置中も自動では閉じない（FR-006）。
+            _battle.Run.Wallet.Add(1000);
+            Object.FindAnyObjectByType<UnitPlacementInput>().SelectSlot(0);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That((_battle.Deployment.Phase != DeployPhase.Idle, drawer.IsOpen), Is.EqualTo((true, true)), "配置にならない・配置中に閉じる");
 
-                // 配置中（札を選んだ後）に盤面へ出ると、待たずに閉じる（FR-006）。
-                drawer.SetPointerForTest(iconCenter);
-                yield return new WaitForSecondsRealtime(0.4f);
-                _battle.Run.Wallet.Add(1000);
-                Object.FindAnyObjectByType<UnitPlacementInput>().SelectSlot(0);
-                yield return null;
-                Assert.That(_battle.Deployment.Phase, Is.Not.EqualTo(DeployPhase.Idle), "札を選んでも配置にならない");
-                drawer.SetPointerForTest(fieldPoint);
-                yield return null;
-                Assert.That(drawer.IsOpening, Is.False, "配置中に盤面へ出ても閉じ始めない");
-            }
-            finally
-            {
-                drawer.SetPointerForTest(null);
-            }
+            drawer.TabButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That((drawer.OpenAmount, arrow.Pointing), Is.EqualTo((0f, TriangleGraphic.Direction.Up)), "もう一度クリックしても閉じない");
+        }
+
+        // その位置の UI のレイキャストの一番上が target（の子）か。
+        private static bool HitsTarget(Transform target, Vector2 screen)
+        {
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+            events.RaycastAll(new UnityEngine.EventSystems.PointerEventData(events) { position = screen }, hits);
+            return hits.Count > 0 && hits[0].gameObject.transform.IsChildOf(target);
         }
 
         // 倍率の表示（小数1桁、四捨五入）と同じ丸め。
