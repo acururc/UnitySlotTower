@@ -45,8 +45,7 @@ namespace UnitySlotTower.Core.Data
             ColumnRule.Float("yellow_poison_seconds", 0, 600),
             ColumnRule.Float("bar_attack_step", 0, 10),
             ColumnRule.Float("bar_seconds", 0, 600),
-            ColumnRule.Float("coin_step", 0, 10),
-            ColumnRule.Float("coin_cap", 1, 10),
+            ColumnRule.Text(SlotRules.CoinRatesKey),
             ColumnRule.Float("boss_damage_rate", 0, 10),
             ColumnRule.Float("line_hit_rate", 0, 1),
             ColumnRule.Float("line_gap_seconds", 0, 10),
@@ -169,7 +168,7 @@ namespace UnitySlotTower.Core.Data
             var tables = new Dictionary<string, CsvTable>();
 
             ValidateKeyValueFile(files, GameConfig.FileName, GameConfigKeys, report);
-            ValidateKeyValueFile(files, SlotRules.FileName, SlotRuleKeys, report);
+            ValidateCoinRates(ValidateKeyValueFile(files, SlotRules.FileName, SlotRuleKeys, report), report);
 
             foreach (var schema in Schemas)
             {
@@ -258,6 +257,21 @@ namespace UnitySlotTower.Core.Data
             var before = report.Errors.Count;
             TableValidator.ValidateKeyValues(table, keys, report);
             return report.Errors.Count == before ? table : null;
+        }
+
+        /// <summary>coin_rates が 1 より大きい数の小さい順の並びであること（spec 021 D-25）。table が null（他の誤り）なら見ない。</summary>
+        private static void ValidateCoinRates(CsvTable table, ValidationReport report)
+        {
+            if (table == null)
+            {
+                return;
+            }
+
+            var row = new KeyValueTable(table).Row(SlotRules.CoinRatesKey);
+            if (!SlotRules.TryParseCoinRates(row.Get(KeyValueTable.ValueColumn), out _))
+            {
+                report.Add(row.Error(KeyValueTable.ValueColumn, SlotRules.CoinRatesRule).Error);
+            }
         }
 
         /// <summary>出目の個数の合計が20であることを <see cref="SlotPatterns"/> で確かめる（D-60）。</summary>

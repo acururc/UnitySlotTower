@@ -21,14 +21,14 @@ namespace UnitySlotTower.Tests.EditMode.Slot
             double greenDelaySeconds = 0, double yellowDelaySeconds = 0, double barDelaySeconds = 0, double coinDelaySeconds = 0,
             double bossDamageRate = 0.5, double lineHitRate = 0.6, double lineGapSeconds = 0.4, int showcaseCoins = 3,
             double reelLineSeconds = 0.5, double alignTurnTailSeconds = 0.6, double multiHitRate2 = 1.2, double multiHitRate3 = 1.5,
-            double multiHitPauseSeconds = 0) =>
+            double multiHitPauseSeconds = 0, string coinRates = null) =>
             SlotRules.Load(CsvParser.Parse(SlotRules.FileName,
                 "key,value\nfirst_stop_seconds,1\nstop_interval_seconds,0.4\n" +
                 $"red_hp_rate,{N(redHpRate)}\nred_delay_seconds,{N(redDelaySeconds)}\nblue_stop_seconds,{N(blueStopSeconds)}\nblue_delay_seconds,{N(blueDelaySeconds)}\ngreen_heal_rate,{N(greenHealRate)}\n" +
                 $"green_delay_seconds,{N(greenDelaySeconds)}\nyellow_delay_seconds,{N(yellowDelaySeconds)}\n" +
                 $"yellow_hp_rate,{N(yellowHpRate)}\nyellow_poison_tick_seconds,{N(yellowPoisonTickSeconds)}\n" +
                 $"yellow_poison_seconds,{N(yellowPoisonSeconds)}\nbar_attack_step,{N(barAttackStep)}\nbar_seconds,{N(barSeconds)}\nbar_delay_seconds,{N(barDelaySeconds)}\n" +
-                $"coin_step,{N(coinStep)}\ncoin_cap,{N(coinCap)}\ncoin_delay_seconds,{N(coinDelaySeconds)}\n" +
+                $"coin_rates,{coinRates ?? CoinRates(coinStep, coinCap)}\ncoin_delay_seconds,{N(coinDelaySeconds)}\n" +
                 $"boss_damage_rate,{N(bossDamageRate)}\nline_hit_rate,{N(lineHitRate)}\nline_gap_seconds,{N(lineGapSeconds)}\nshowcase_coins,{showcaseCoins}\n" +
                 $"reel_line_seconds,{N(reelLineSeconds)}\nalign_turn_tail_seconds,{N(alignTurnTailSeconds)}\n" +
                 $"multi_hit_rate_2,{N(multiHitRate2)}\nmulti_hit_rate_3,{N(multiHitRate3)}\nmulti_hit_pause_seconds,{N(multiHitPauseSeconds)}\n"));
@@ -54,6 +54,19 @@ namespace UnitySlotTower.Tests.EditMode.Slot
 
         public static CsvTable ProjectTable(string fileName) =>
             CsvParser.Parse(fileName, File.ReadAllText(Path.Combine(TablePaths.Root, fileName)));
+
+        // 昔の coin_step・coin_cap の形（1 + 幅×段、上限で止まる）を coin_rates の並びにする。
+        private static string CoinRates(double step, double cap)
+        {
+            var rates = new System.Collections.Generic.List<string>();
+            for (var i = 1; 1 + step * i < cap - 1e-9; i++)
+            {
+                rates.Add(N(System.Math.Round(1 + step * i, 6)));
+            }
+
+            rates.Add(N(cap));
+            return string.Join(" ", rates);
+        }
 
         private static string N(double value) => value.ToString(CultureInfo.InvariantCulture);
     }

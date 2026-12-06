@@ -588,6 +588,43 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             Assert.That(field.Effects.CanRoll(SlotSymbol.Coin), Is.False);
         }
 
+        [Test]
+        [Description("spec 021 D-25: 正本の coin_rates はコイン1回ごとに 1.1→1.3→1.5→2.0、2.0 で止まって抽選から外れる")]
+        public void Project_Coin_Rates_Follow_The_Table()
+        {
+            var field = new Battlefield(BattleFixtures.LoadWave("0,quaker,S1,g,0\n"), BattleFixtures.LoadRanges(), 10, new SeededRandom(1),
+                new SlotEffects(SlotRules.Load(SlotTestRules.ProjectTable(SlotRules.FileName))));
+            field.Advance(1);
+            var rates = new double[5];
+            var active = new bool[5];
+            for (var i = 0; i < 5; i++)
+            {
+                field.ApplySlot(SlotSymbol.Coin);
+                field.Advance(field.Effects.CoinDelaySteps + 1);
+                rates[i] = field.Effects.MoneyRate;
+                active[i] = field.Effects.IsActive(SlotSymbol.Coin);
+            }
+
+            Assert.That(rates, Is.EqualTo(new[] { 1.1, 1.3, 1.5, 2.0, 2.0 }));
+            Assert.That(active, Is.EqualTo(new[] { false, false, false, true, true }));
+        }
+
+        [Test]
+        [Description("spec 021 D-25: 倍率つきのコイン（1.5段など）は表の隣どうしの間を直線で埋める")]
+        public void Fractional_Coins_Interpolate_Between_Table_Rates()
+        {
+            var effects = new SlotEffects(SlotTestRules.Create(coinRates: "1.1 1.3 1.5 2.0"));
+            var rates = new double[3];
+            effects.AddCoin(0.5);
+            rates[0] = effects.MoneyRate;
+            effects.AddCoin(1.0);
+            rates[1] = effects.MoneyRate;
+            effects.AddCoin(2.0);
+            rates[2] = effects.MoneyRate;
+
+            Assert.That(rates, Is.EqualTo(new[] { 1.05, 1.2, 1.75 }));
+        }
+
         private static Battlefield CreateCoinDelayed(string waveRows) =>
             new Battlefield(BattleFixtures.LoadWave(waveRows), BattleFixtures.LoadRanges(), 10, new SeededRandom(1),
                 new SlotEffects(SlotTestRules.Create(coinDelaySeconds: 1.5)));

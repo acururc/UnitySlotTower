@@ -16625,7 +16625,7 @@ MonoBehaviour:
   punchScale: 1.5
   gainRingSize: {x: 1, y: 5}
   gainRingSeconds: 0.45
-  maxKillCoins: 48
+  maxKillCoins: 400
   killCoinScale: 0.6
   killHopSeconds: 0.22
   killFlightSeconds: 0.45

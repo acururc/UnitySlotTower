@@ -209,6 +209,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var fountainPlays = fountain.PlayCount;
             var gains = fountain.GainCount;
             var rate = _battle.Field.Effects.MoneyRate;
+            var rateSteps = _battle.Field.Effects.MoneySteps;
             var rateTextScale = status.MoneyRateTextRect.localScale;
             Select(SlotSymbol.Coin);
             yield return SpinAndStopAll();
@@ -236,7 +237,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             // 吸い込みの瞬間: 倍率が1段上がって表示が弾み、ヒットストップはしない（spec 009 FR-002・FR-003）。
             Assert.That((_battle.IsHitStopping, fountain.IsPunching, _battle.Field.Effects.MoneyRate),
-                Is.EqualTo((false, true, System.Math.Round(rate + _cabinet.Rules.CoinStep, 6))), "吸い込みで弾まない・ヒットストップする・倍率が上がらない");
+                Is.EqualTo((false, true, System.Math.Round(_cabinet.Rules.CoinRateAt(rateSteps + 1), 6))), "吸い込みで弾まない・ヒットストップする・倍率が上がらない");
             yield return null;
             Assert.That(fountain.SparkleCount, Is.GreaterThan(0), "倍率が上がっても倍率の表示がきらめかない");
             yield return WaitForFountainOnly(fountain);
@@ -507,15 +508,15 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 Is.EqualTo((0, 0, money, credit)), "着いても表示が実際の値にそろわない");
 
             // 倍率 1.2: お札は3枚に分かれる。倍率の表示のきらめきは2つ。
-            // 倍率をちょうど 1.2 にする（coin_step は slot_rules.csv の値）。
-            _battle.Field.Effects.AddCoin(0.2 / _cabinet.Rules.CoinStep);
+            // 倍率をちょうど 1.2 にする（slot_rules.csv の coin_rates 1.1→1.3 のちょうど間）。
+            _battle.Field.Effects.AddCoin(1.5);
             fountain.ShowDefeated(enemy, 30, 0);
             Assert.That((fountain.BillCount, status.MoneyHeldBack), Is.EqualTo((4, 30)), "倍率 1.2 でお札が3枚にならない");
             yield return null;
             Assert.That(fountain.SparkleCount, Is.EqualTo(2), "倍率 1.2 で倍率の表示のきらめきが2つでない");
             yield return WaitForFountainEnd(fountain);
 
-            // 上限（1.5倍、お札6枚）で何体も倒しても、同時に飛ぶのは上限まで。飛ばない分はすぐ表示に入る。
+            // 上限（2.0倍、お札11枚）で20体を一度に倒すと、お札220枚とコイン20枚が全部同時に飛ぶ（大量に飛んでよい、spec 021 D-25）。
             for (var i = 0; i < 3; i++)
             {
                 _battle.Field.Effects.AddCoin();
@@ -526,8 +527,16 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 fountain.ShowDefeated(enemy, 60, 1);
             }
 
-            Assert.That(fountain.ActiveKillCoinCount, Is.EqualTo(fountain.MaxKillCoins), "倒したときのお札・コインが同時の上限を超える");
-            Assert.That((status.MoneyHeldBack < 20 * 60, _cabinet.CreditHeldBack < 20), Is.EqualTo((true, true)), "上限で飛ばない分まで表示から外している");
+            Assert.That((fountain.ActiveKillCoinCount, status.MoneyHeldBack, _cabinet.CreditHeldBack), Is.EqualTo((20 * 12, 20 * 60, 20)),
+                "20体ぶんのお札・コインが全部は飛ばない");
+            // 安全の上限を超える分だけは飛ばさずすぐ表示に入る。
+            for (var i = 0; i < 20; i++)
+            {
+                fountain.ShowDefeated(enemy, 60, 1);
+            }
+
+            Assert.That((fountain.ActiveKillCoinCount, status.MoneyHeldBack < 40 * 60), Is.EqualTo((fountain.MaxKillCoins, true)),
+                "安全の上限を超えて飛ぶ・飛ばない分まで表示から外している");
             yield return WaitForFountainEnd(fountain);
             yield return null;
             Assert.That((fountain.ActiveKillCoinCount, status.MoneyHeldBack, _cabinet.CreditHeldBack, status.ShownMoney, _cabinet.ShownCredit),

@@ -43,11 +43,61 @@ namespace UnitySlotTower.Core.Slot
         /// <summary>バーが揃ってから攻撃力アップが始まる（闘気が爆発する）までの戦闘の秒数（spec 007 FR-003）。0 ならすぐ。</summary>
         public double BarDelaySeconds { get; private set; }
 
-        /// <summary>コイン1回ぶんの所持金の倍率の上がり幅。</summary>
-        public double CoinStep { get; private set; }
+        public const string CoinRatesKey = "coin_rates";
+        public const string CoinRatesRule = "coin_rates は 1 より大きい数を小さい順に空白区切りで書く";
 
-        /// <summary>所持金の倍率の上限（倍率そのもの。1.5 なら最大 1.5 倍）。</summary>
-        public double CoinCap { get; private set; }
+        private double[] _coinRates = { 1d };
+
+        /// <summary>コイン1回・2回…ぶんの所持金の倍率（小さい順、spec 021 D-25）。最後が上限。</summary>
+        public System.Collections.Generic.IReadOnlyList<double> CoinRates => _coinRates;
+
+        /// <summary>所持金の倍率の上限（倍率そのもの。<see cref="CoinRates"/> の最後）。</summary>
+        public double CoinCap => _coinRates[_coinRates.Length - 1];
+
+        /// <summary>コイン steps 回ぶんの倍率。0 で 1、端数は表の隣どうしを直線で埋め、表の数を越えたら上限。</summary>
+        public double CoinRateAt(double steps)
+        {
+            if (steps <= 0d)
+            {
+                return 1d;
+            }
+
+            if (steps >= _coinRates.Length)
+            {
+                return CoinCap;
+            }
+
+            var whole = (int)System.Math.Floor(steps);
+            var from = whole == 0 ? 1d : _coinRates[whole - 1];
+            return from + (_coinRates[whole] - from) * (steps - whole);
+        }
+
+        /// <summary>coin_rates の値（空白区切り）を読む。1 より大きい数が小さい順に1つ以上でなければ false。</summary>
+        public static bool TryParseCoinRates(string text, out double[] rates)
+        {
+            rates = null;
+            var parts = (text ?? string.Empty).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0)
+            {
+                return false;
+            }
+
+            var parsed = new double[parts.Length];
+            var previous = 1d;
+            for (var i = 0; i < parts.Length; i++)
+            {
+                if (!double.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out parsed[i])
+                    || parsed[i] <= previous)
+                {
+                    return false;
+                }
+
+                previous = parsed[i];
+            }
+
+            rates = parsed;
+            return true;
+        }
 
         /// <summary>コインが揃ってから所持金の倍率が上がる（金貨が所持金の表示に吸い込まれる）までの戦闘の秒数（spec 009 FR-003）。0 ならすぐ。</summary>
         public double CoinDelaySeconds { get; private set; }
@@ -115,8 +165,9 @@ namespace UnitySlotTower.Core.Slot
                 BarAttackStep = values.GetDouble("bar_attack_step"),
                 BarSeconds = values.GetDouble("bar_seconds"),
                 BarDelaySeconds = values.GetDouble("bar_delay_seconds"),
-                CoinStep = values.GetDouble("coin_step"),
-                CoinCap = values.GetDouble("coin_cap"),
+                _coinRates = TryParseCoinRates(values.Row(CoinRatesKey).Get(KeyValueTable.ValueColumn), out var coinRates)
+                    ? coinRates
+                    : throw values.Row(CoinRatesKey).Error(KeyValueTable.ValueColumn, CoinRatesRule),
                 CoinDelaySeconds = values.GetDouble("coin_delay_seconds"),
                 BossDamageRate = values.GetDouble("boss_damage_rate"),
                 LineHitRate = values.GetDouble("line_hit_rate"),

@@ -148,8 +148,11 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>報酬による図柄の主な数字の倍率（spec 019）。</summary>
         public double SymbolRate(SlotSymbol symbol) => _symbolRates[(int)symbol];
 
-        // コイン図柄1段あたりの所持金の倍率の上乗せ（報酬込み）。
-        private double CoinStep => _rules.CoinStep * SymbolRate(SlotSymbol.Coin);
+        /// <summary>今の倍率の段（コインの数×報酬の倍率、coin_rates の何番目まで来たか、端数あり）。</summary>
+        public double MoneySteps => Tidy(Coins * SymbolRate(SlotSymbol.Coin));
+
+        // コイン coins 個ぶんの所持金の倍率（報酬込み、coin_rates の表、spec 021 D-25）。
+        private double CoinRateOf(double coins) => Tidy(_rules.CoinRateAt(Tidy(coins * SymbolRate(SlotSymbol.Coin))));
 
         /// <summary>
         /// 最大 HP の割合のダメージ（spec 011 FR-021）: max(1, round(最大HP × 率 × (ボスなら boss_damage_rate)))。防御は無視する。
@@ -160,8 +163,8 @@ namespace UnitySlotTower.Core.Battle
             return Math.Max(1, (int)Math.Round(scaled, MidpointRounding.AwayFromZero));
         }
 
-        /// <summary>所持金のドロップの倍率: min(1 + coin_step × 段数, coin_cap)。</summary>
-        public double MoneyRate => Tidy(Math.Min(1 + CoinStep * Coins, _rules.CoinCap));
+        /// <summary>所持金のドロップの倍率: coin_rates の表の段数番目（端数は直線で埋め、表を越えたら最後の値）。</summary>
+        public double MoneyRate => CoinRateOf(Coins);
 
         /// <summary>待っているコインが全部入ったときの所持金の倍率（spec 021 FR-008: 倍率の札の「後」）。</summary>
         public double MoneyRateAfterPending => MoneyRateWith(PendingCoins);
@@ -170,7 +173,7 @@ namespace UnitySlotTower.Core.Battle
         public double MoneyRateBeforeLastPending =>
             MoneyRateWith(_coinRates.Count > 0 ? PendingCoins - _coinRates[_coinRates.Count - 1] : 0);
 
-        private double MoneyRateWith(double pending) => Tidy(Math.Min(1 + CoinStep * (Coins + pending), _rules.CoinCap));
+        private double MoneyRateWith(double pending) => CoinRateOf(Coins + pending);
 
         public void AddCoin(double rate = 1) => Coins = Tidy(Coins + rate);
 
@@ -344,7 +347,7 @@ namespace UnitySlotTower.Core.Battle
                     return IsAttackUp || IsAttackPending;
                 case SlotSymbol.Coin:
                     // 待っている分も数える（spec 009 FR-004）。
-                    return Math.Min(1 + CoinStep * (Coins + PendingCoins), _rules.CoinCap) >= _rules.CoinCap - CapEpsilon;
+                    return CoinRateOf(Coins + PendingCoins) >= _rules.CoinCap - CapEpsilon;
                 default:
                     return false;
             }

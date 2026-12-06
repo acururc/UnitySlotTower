@@ -19,7 +19,7 @@ namespace UnitySlotTower.Battle
     /// </summary>
     public sealed class CoinFountainEffect : MonoBehaviour
     {
-        private const int MaxCoins = 160;
+        private const int MaxCoins = 480;
         private const int MaxPuffs = 48;
         private const int MaxSparkles = 5;
 
@@ -113,8 +113,8 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0.05f)] private float gainRingSeconds = 0.45f;
 
         [Header("倒したとき（お札・コイン）")]
-        [Tooltip("同時に出ている、倒したときのお札とコインの合計の上限（重くしない、FR-005）。超えた分は飛ばさずすぐ表示に入れる。")]
-        [SerializeField, Min(0)] private int maxKillCoins = 48;
+        [Tooltip("同時に出ている、倒したときのお札とコインの合計の上限（大量に飛んでよい、spec 021 D-25。壊れない程度の安全の上限）。超えた分は飛ばさずすぐ表示に入れる。")]
+        [SerializeField, Min(0)] private int maxKillCoins = 400;
         [Tooltip("倒したときのお札・コインの大きさ（噴水の金貨に対する割合）。")]
         [SerializeField, Min(0f)] private float killCoinScale = 0.6f;
         [Tooltip("飛び出してから表示へ向かうまで（秒）と、飛ぶ時間（秒）。")]
@@ -873,11 +873,11 @@ namespace UnitySlotTower.Battle
             skillTray.anchoredPosition += new Vector2(local, 0f);
         }
 
-        /// <summary>倍率の段（倍率 1 で 0、coin_step ごとに 1 ずつ、上限 coin_cap で 4）。</summary>
+        /// <summary>倍率の段（倍率 1 で 0、coin_rates の表を4つに割って1ずつ、上限で 4。表が4つなら表の段そのまま）。</summary>
         private int FrameStageOf(SlotEffects effects)
         {
             var rules = cabinet.Rules;
-            if (effects == null || rules == null || rules.CoinStep <= 0d)
+            if (effects == null || rules == null)
             {
                 return 0;
             }
@@ -893,7 +893,7 @@ namespace UnitySlotTower.Battle
                 return 4;
             }
 
-            return Mathf.Clamp(Mathf.CeilToInt((float)((rate - 1d) / rules.CoinStep) - 1e-3f), 1, 4);
+            return Mathf.Clamp(Mathf.CeilToInt((float)(effects.MoneySteps * 4d / rules.CoinRates.Count) - 1e-3f), 1, 4);
         }
 
         // 縁の道を今の HUD に合わせて作る（札の開閉・画面の大きさに毎フレーム合わせる、変更8）。

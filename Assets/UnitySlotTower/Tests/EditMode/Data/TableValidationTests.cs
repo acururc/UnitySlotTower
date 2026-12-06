@@ -198,6 +198,24 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
+        [Description("spec 021 D-25: coin_rates は 1 より大きい数を小さい順に空白区切りで1つ以上。数でない・1 以下・小さい順でない・空は失敗")]
+        public void Coin_Rates_Must_Be_Rising_Numbers_Above_One()
+        {
+            var errors = new List<string>();
+            foreach (var value in new[] { "1.1 1.3 1.5 2.0", "1.1 x", "1.0 1.3", "1.3 1.1", "1.1 1.1", "" })
+            {
+                var files = TablePaths.ReadAll();
+                files["slot_rules.csv"] = files["slot_rules.csv"].Replace("coin_rates,1.1 1.3 1.5 2.0", "coin_rates," + value);
+                if (GameDataValidator.ValidateAll(files).Errors.Any(e => e.File == "slot_rules.csv"))
+                {
+                    errors.Add(value);
+                }
+            }
+
+            Assert.That(errors, Is.EqualTo(new[] { "1.1 x", "1.0 1.3", "1.3 1.1", "1.1 1.1", "" }));
+        }
+
+        [Test]
         [Description("FR-074: 配置中の時間の倍率は 0 より大きく 1 以下（0 だと止まり、1 より大きいと速くなる）")]
         public void Placement_Time_Scale_Outside_Zero_To_One_Fails()
         {
