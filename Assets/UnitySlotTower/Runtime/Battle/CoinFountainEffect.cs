@@ -76,7 +76,7 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0.2f)] private float frameSweepSeconds = 1.8f;
         [SerializeField] private Color frameSweepColor = new Color(1f, 0.97f, 0.8f, 0.45f);
         [Tooltip("縁の太さ（戦闘モニターの幅に対する割合）と、1段目の下の中央の片側の幅（同じく割合）。")]
-        [SerializeField, Range(0.01f, 0.1f)] private float frameThickness = 0.045f;
+        [SerializeField, Range(0.01f, 0.1f)] private float frameThickness = 0.06f;
         [SerializeField, Range(0.05f, 0.5f)] private float frameFirstHalfWidth = 0.2f;
         [Tooltip("縁が1段分伸びる秒数。")]
         [SerializeField, Min(0.05f)] private float frameGrowSeconds = 0.6f;
@@ -224,6 +224,9 @@ namespace UnitySlotTower.Battle
         public float FrameSideLength => _segShown[FrameSegments + 3];
 
         /// <summary>出ている角の数（テスト用、変更9）。</summary>
+        /// <summary>つまみの横に下りる線があるか（つまみが縁の太さ以上に高いとき。低いと段違いで角なし、変更11）。</summary>
+        public bool IsFrameTabStepped => _segLength[1] > 1f;
+
         public int FrameJointCount
         {
             get
@@ -904,8 +907,10 @@ namespace UnitySlotTower.Battle
                 tab = LocalRect(drawer.TabRect);
             }
 
-            // つまみが縁の太さより低いときも、横を下りる線を太さ分は取る（上の外角と下の内角が重ならない、変更9）。
-            var tabTop = Mathf.Clamp(tab.width > 0f ? Mathf.Max(tab.yMax, baseY + thickness) : tab.yMax, baseY, monitor.yMax);
+            // 上の線はつまみの上端に付ける（変更11: 縁は細くせず、すき間も出さない）。つまみが縁の太さより低いときは横を下りる線と角を出さず、
+            // 上の線と札の上の線を段違いで並べる（下りる線を出すと上下の角の絵が重なる）。
+            var tabTop = Mathf.Clamp(tab.yMax, baseY, monitor.yMax);
+            var drop = tabTop - baseY >= thickness ? tabTop - baseY : 0f;
             for (var side = 0; side < 2; side++)
             {
                 var sign = side == 0 ? -1f : 1f;
@@ -914,7 +919,7 @@ namespace UnitySlotTower.Battle
                 var o = side * FrameSegments;
                 SetSegment(o, new Vector2(tab.center.x, tabTop), new Vector2(sign, 0f), Vector2.up, Mathf.Abs(tabEdge - tab.center.x));
                 // 線どうしは角の点でつながる（帯の重なる正方形は角の絵が受け持つ、変更9）。
-                SetSegment(o + 1, new Vector2(tabEdge, tabTop), Vector2.down, new Vector2(sign, 0f), tabTop - baseY);
+                SetSegment(o + 1, new Vector2(tabEdge, tabTop), Vector2.down, new Vector2(sign, 0f), drop);
                 SetSegment(o + 2, new Vector2(tabEdge, baseY), new Vector2(sign, 0f), Vector2.up, Mathf.Abs(edgeX - tabEdge));
                 SetSegment(o + 3, new Vector2(edgeX, baseY), Vector2.up, new Vector2(-sign, 0f), monitor.yMax - baseY);
             }

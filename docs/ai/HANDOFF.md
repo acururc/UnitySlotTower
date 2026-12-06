@@ -2,11 +2,13 @@
 
 ## 現在の作業
 
-更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 変更10 まで実装・検証済み。残りは T007（ユーザーの Play 確認）。**
-- 正本: [`specs/021-battle-hud-layout/spec.md`](../../specs/021-battle-hud-layout/spec.md)（承認済み: 初版〜変更10、変更9 D-22・変更10 D-23 はユーザーの直接の依頼）、`plan.md`（変更4〜6 節）、`tasks.md`（T001〜T006・T008〜T027 完了）。
+更新: 2026-12-06 Asia/Tokyo / 状態: **spec 021 変更11 まで実装・検証済み。残りは T007（ユーザーの Play 確認）。**
+- 正本: [`specs/021-battle-hud-layout/spec.md`](../../specs/021-battle-hud-layout/spec.md)（承認済み: 初版〜変更11、変更9 D-22・変更10 D-23・変更11 D-24 はユーザーの直接の依頼）、`plan.md`（変更4〜6 節）、`tasks.md`（T001〜T006・T008〜T028 完了）。
 - 変更7〜9: 縁は自作の金色の結晶の帯（`Art/VFX/GoldFrame/`）、HUD を避ける道（`CoinFountainEffect.BuildFramePath`）、角の絵、左上の `Skill Tray` は左の縁の内側（`KeepTrayInsideFrame`）。
 - 変更10（D-23）: つまみの幅 0.44→0.32（`BattleHudLayoutSetup.BuildDrawer`）。お金の倍率は左上の欄から外し、つまみの中の所持金の隣に金色の「×1.5」（`BuildMoneyRate`、倍率 1 の間は濃さ0、`SlotSkillTray.Holds`・`OperationBarStatus.SetRate`）。縁を控えめに（`frameThickness` 0.06→0.045、きらめき 4→3・2.2→1.7、光の筋の濃さ 0.75→0.45）。縁が細くなってつまみの高さより低くなり、つまみの上の隙間（変更9 の「横の線は最低でも縁の太さ」で線が浮いていた）が消えた。
-- 検証（変更10 後）: PlayMode 成功88・スキップ1（撮影用）・失敗0、ハーネス 8/8。EditMode は未実行（Core 変更なし）。画像 `Artifacts/Automation/Editor/s021/s021-v10-stage1.png`・`s021-v10-stage4-open.png`・`s021-v10-stage4-closed.png`（658 幅）。Setup（Battle HUD Layout・Build Coin Fountain Effect）実行済み、`Game.unity` 保存済み。
+- 変更11（D-24）: 縁の太さは 0.06 に戻す（`Game.unity` も code execute で書き換えて保存）。つまみが縁の太さより低いので、つまみの横を下りる線と角は出さず、つまみの上の線と札の上の線を段違いに並べる（`BuildFramePath` の `drop`）。4段目の角は 2つ（`IsFrameTabStepped` が false）。
+- 検証（変更11 後）: PlayMode 成功88・スキップ1（撮影用）・失敗0、ハーネス 8/8。EditMode は未実行（Core 変更なし）。画像 `Artifacts/Automation/Editor/s021/s021-v11-stage1.png`・`s021-v11-stage4-open.png`・`s021-v11-stage4-closed.png`。
+- 倍率の段: `coin_step` 0.15・`coin_cap` 1.5 で実際は 1.15→1.30→1.45→1.50。表示は小数1桁なので ×1.2・×1.3・×1.5・×1.5 に見える（ユーザーに説明済み、値の変更は未決）。
 - 未撮影: battle_a/elite_a/boss_a の画像（変更3 から）。縦長のステージは別 spec（ユーザー回答）。
 - `slot_patterns.csv` の変更はユーザーの作業（このコミットに含めていない）。
 - Unity 自動操作は停止済み（8080 閉、Editor は開いたまま、Play も停止）。

@@ -16606,7 +16606,7 @@ MonoBehaviour:
   frameGlintSeconds: {x: 0.35, y: 0.75}
   frameSweepSeconds: 1.8
   frameSweepColor: {r: 1, g: 0.97, b: 0.8, a: 0.45}
-  frameThickness: 0.045
+  frameThickness: 0.06
   frameFirstHalfWidth: 0.2
   frameGrowSeconds: 0.6
   frameAbsorbRatio: 0.85
