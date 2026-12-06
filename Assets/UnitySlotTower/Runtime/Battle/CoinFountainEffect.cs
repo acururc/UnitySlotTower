@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Core.Simulation;
@@ -10,8 +11,9 @@ namespace UnitySlotTower.Battle
     /// <summary>
     /// コインの噴水の演出と、倒した敵のドロップが表示へ飛ぶ演出（spec 009 FR-001・FR-002・FR-005・FR-006・FR-009、plan 2章・7章）。
     /// 金貨は筐体（下）→戦闘モニター（上）→上端の帯をまたぐので、<see cref="SlotAlignEffect"/> と同じ UI Canvas いっぱいの透明な層に UI の Image で描く。
-    /// 揃うと中段の真ん中のマスから金貨が噴き上がって戦闘カメラが弱く揺れ（ヒットストップなし）、金貨は回りながら降ってからコインの倍率の表示へ吸い込まれる。
-    /// 最後の金貨は Core が倍率を上げる瞬間（<see cref="BattleController.CoinGained"/>、揃ってから coin_delay_seconds）に着き、そこで倍率の文字が弾む。
+    /// 揃うと中段の真ん中のマスから金貨が噴き上がって戦闘カメラが弱く揺れ（ヒットストップなし）、金貨は戦場の上の一点に集まって弾ける。
+    /// そこから金色の光が戦場を上から下へ降りて敵が金色に光り、Core が倍率を上げる瞬間（<see cref="BattleController.CoinGained"/>、揃ってから coin_delay_seconds）に
+    /// 左上の倍率の表示へ「¥×後」のスタンプが押されて倍率の文字が弾む（spec 021 変更4 FR-008）。
     /// 倍率が 1 より上の間は倍率の表示の周りがきらめく。敵を倒すと（<see cref="BattleController.EnemyDefeated"/>）、落とした所持金は緑のお札が所持金の数字へ、
     /// スロットコインは金色のコインが台のコインの数へ飛び、着いた瞬間にその分だけ数字が増えて弾む（飛んでいる間は表示に入れない）。
     /// 時間は戦闘の時間（Time.deltaTime）。部品はこの層の子に作って使い回す。絵は Setup（Build Coin Fountain Effect）が作る自作の PNG。
@@ -50,17 +52,32 @@ namespace UnitySlotTower.Battle
         [Header("噴き出し")]
         [SerializeField, Min(0)] private int fountainCoins = 5;
 
-        [Header("倍率の札（spec 021 FR-008）")]
-        [Tooltip("札が出きるまでの秒数。")]
-        [SerializeField, Min(0.01f)] private float cardPopSeconds = 0.2f;
-        [Tooltip("札が中央にとどまる割合（待ち時間に対する割合）。金貨はこの間に札へ吸い込まれる。残りで左上へ飛ぶ。")]
-        [SerializeField, Range(0.2f, 0.9f)] private float cardHoldRatio = 0.6f;
-        [Tooltip("札の大きさ（戦闘モニターの幅・高さに対する割合）。")]
-        [SerializeField] private Vector2 cardSize = new Vector2(0.62f, 0.13f);
-        [Tooltip("札の中心の高さ（戦闘モニターの中心からの割合）。")]
-        [SerializeField] private float cardRaise = 0.06f;
-        [SerializeField] private Color cardBackColor = new Color(0.16f, 0.12f, 0.04f, 0.94f);
-        [SerializeField] private Color cardColor = new Color(1f, 0.84f, 0.3f, 1f);
+        [Header("金色の光とスタンプ（spec 021 変更4 FR-008）")]
+        [Tooltip("味方・敵の表示。コインが揃うと場の敵を金色に光らせる。空なら Awake で探す。")]
+        [SerializeField] private BattleActorsView actorsView;
+        [Tooltip("金貨が戦場の上に集まって弾ける時点（待ち時間に対する割合）。ここから金色の光が降りる。")]
+        [SerializeField, Range(0.2f, 0.7f)] private float burstRatio = 0.4f;
+        [Tooltip("光が戦場の上から下まで降りきる時点（待ち時間に対する割合）。")]
+        [SerializeField, Range(0.3f, 0.9f)] private float sweepEndRatio = 0.75f;
+        [Tooltip("スタンプが現れる時点（待ち時間に対する割合）。待ち時間ちょうど（倍率が上がる瞬間）に押される。")]
+        [SerializeField, Range(0.5f, 0.95f)] private float stampStartRatio = 0.8f;
+        [Tooltip("戦場に重ねて明滅させる金色（a が一番濃いとき）。")]
+        [SerializeField] private Color washColor = new Color(1f, 0.8f, 0.25f, 0.24f);
+        [Tooltip("上から下へ降りる光の帯の色と高さ（戦闘モニターの高さに対する割合）。")]
+        [SerializeField] private Color sweepColor = new Color(1f, 0.9f, 0.5f, 0.8f);
+        [SerializeField, Range(0.05f, 0.8f)] private float sweepHeight = 0.3f;
+        [Tooltip("降る光の粒の数。")]
+        [SerializeField, Range(0, 24)] private int rainCount = 16;
+        [Tooltip("スタンプの高さ（倍率の表示の高さ = 1）と、現れるときの大きさ（押されたとき = 1）。")]
+        [SerializeField, Min(0.5f)] private float stampHeight = 1.4f;
+        [SerializeField, Min(1f)] private float stampFromScale = 3f;
+        [Tooltip("押した後に残る秒数と、消える秒数。")]
+        [SerializeField, Min(0f)] private float stampHoldSeconds = 0.6f;
+        [SerializeField, Min(0.05f)] private float stampFadeSeconds = 0.25f;
+        [FormerlySerializedAs("cardBackColor")]
+        [SerializeField] private Color stampBackColor = new Color(0.16f, 0.12f, 0.04f, 0.94f);
+        [FormerlySerializedAs("cardColor")]
+        [SerializeField] private Color stampColor = new Color(1f, 0.84f, 0.3f, 1f);
         [Tooltip("金貨を出し終えるまでの時間（秒）。噴水のように少しずつ出す。")]
         [SerializeField, Min(0f)] private float gushSeconds = 0.3f;
         [Tooltip("金貨の大きさ（中段のマスの高さに対する割合）。")]
@@ -156,17 +173,28 @@ namespace UnitySlotTower.Battle
             public float Scale;
         }
 
-        // --- 倍率の札（spec 021 FR-008）: 揃うと中央に「¥×前 ▶ ×後 ▲」の札が出て、金貨を吸い込んでから左上の倍率の表示へ飛ぶ。
-        private RectTransform _card;
-        private TMPro.TMP_Text _cardBefore;
-        private TMPro.TMP_Text _cardAfter;
-        private bool _cardActive;
-        private float _cardShownBefore;
-        private float _cardShownAfter;
-        private float _cardAge;
-        private float _cardSeconds;
-        private Vector2 _cardCenter;
-        private Vector2 _cardSize;
+        // --- 金色の光とスタンプ（spec 021 変更4 FR-008）: 金貨が戦場の上に集まって弾け、金色の光が上から降りて敵が金色に光り、
+        // 最後に左上の倍率の表示に「¥×後 ▲」のスタンプが押される。
+        private const int MaxRain = 24;
+        private bool _goldActive;
+        private float _goldAge;
+        private float _goldSeconds;
+        private Rect _goldMonitor;
+        private Vector2 _skyPoint;
+        private bool _burst;
+        private Image _wash;
+        private Image _sweep;
+        private readonly Image[] _rain = new Image[MaxRain];
+        private readonly Vector2[] _rainSeeds = new Vector2[MaxRain];
+        private RectTransform _stamp;
+        private Image _stampBack;
+        private Outline _stampOutline;
+        private TMPro.TMP_Text _stampText;
+        private Graphic _stampArrow;
+        private bool _stampShown;
+        private bool _stampLanded;
+        private float _stampAfter;
+        private float _stampRate = -1f;
 
         private readonly Coin[] _coins = new Coin[MaxCoins];
         private readonly Puff[] _puffs = new Puff[MaxPuffs];
@@ -216,15 +244,19 @@ namespace UnitySlotTower.Battle
         public bool IsShaking => _shake != null && _shake.IsShaking;
 
         /// <summary>噴水の演出中か（噴水の金貨・倍率の弾み・揺れ）。倒したときのお札とコインは含めない。</summary>
-        public bool IsFountainPlaying => _activeFountainCoins > 0 || IsPunching || IsShaking;
+        public bool IsFountainPlaying => _activeFountainCoins > 0 || IsPunching || IsShaking || _goldActive || _stampShown;
 
-        /// <summary>演出中か（金貨・お札・閃光・弾み・揺れのどれか。続くきらめきは含めない）。</summary>
-        public bool IsPlaying => _activeCoins > 0 || _activePuffs > 0 || AnyPunch() || IsShaking;
+        /// <summary>演出中か（金貨・お札・閃光・弾み・揺れ・金色の光・スタンプのどれか。続くきらめきは含めない）。</summary>
+        public bool IsPlaying => _activeCoins > 0 || _activePuffs > 0 || AnyPunch() || IsShaking || _goldActive || _stampShown;
 
         private void Awake()
         {
             _layer = (RectTransform)transform;
             _shake = BattleCameraShake.Of(battleCamera);
+            if (actorsView == null)
+            {
+                actorsView = FindAnyObjectByType<BattleActorsView>();
+            }
             for (var i = 0; i < _punches.Length; i++)
             {
                 _punches[i].Age = -1f;
@@ -251,7 +283,7 @@ namespace UnitySlotTower.Battle
                 EndPunch(i);
             }
 
-            HideCard();
+            HideGold();
             status.MoneyHeldBack = 0;
             cabinet.CreditHeldBack = 0;
         }
@@ -275,7 +307,7 @@ namespace UnitySlotTower.Battle
             }
 
             SetSparkles(0);
-            HideCard();
+            HideGold();
             status.MoneyHeldBack = 0;
             cabinet.CreditHeldBack = 0;
         }
@@ -297,11 +329,11 @@ namespace UnitySlotTower.Battle
 
             var reel = LocalRect(cabinet.ReelCenterCell(1));
             var monitor = BattleRect();
-            ShowCard(monitor, delay);
+            StartGold(monitor, delay);
             var size = reel.height * coinSize;
             var count = Mathf.Max(1, fountainCoins);
-            // 金貨は札が中央にいる間に吸い込まれきる（最後の1枚が札の飛び立つ瞬間に着く）。
-            var hold = delay * cardHoldRatio;
+            // 金貨は戦場の上の一点に集まりきる（最後の1枚が弾ける瞬間に着く）。
+            var hold = delay * burstRatio;
             var homeStart = hold * absorbStart;
             var flight = hold * absorbFlight;
             var lastStart = Mathf.Max(homeStart, hold - flight);
@@ -327,11 +359,11 @@ namespace UnitySlotTower.Battle
             _shake.Shake(shakeSeconds, shakeAmplitude);
         }
 
-        // Core が倍率を上げた: 倍率の文字を弾ませ、光の輪を広げる。
+        // Core が倍率を上げた: スタンプを押し、倍率の文字を弾ませ、光の輪を広げる。
         private void OnGained()
         {
             GainCount++;
-            HideCard();
+            LandStamp();
             var rect = LocalRect(status.MoneyRateRect);
             AddPuff(rect.center, Vector2.one * rect.height * gainRingSize.x, Vector2.one * rect.height * gainRingSize.y, gainRingSeconds, flashColor);
             StartPunch(PunchRate, status.MoneyRateTextRect, punchSeconds, punchScale);
@@ -399,14 +431,18 @@ namespace UnitySlotTower.Battle
         {
             // 勝利の帯の間は時間が止まる（timeScale 0）が、最後の敵のお札・コインは表示まで飛ばしきる（実時間で進める）。
             var dt = battle.IsShowingVictory ? Time.unscaledDeltaTime : Time.deltaTime;
-            if (_cardActive)
+            if (_goldActive)
             {
-                UpdateCard(dt);
+                UpdateGold(dt);
+            }
+            else if (_stampShown)
+            {
+                UpdateStamp(dt);
             }
 
             if (_activeCoins > 0)
             {
-                _targets[KindFountain] = _cardActive ? _cardCenter : LocalRect(status.MoneyRateRect).center;
+                _targets[KindFountain] = _goldActive ? _skyPoint : LocalRect(status.MoneyRateRect).center;
                 _targets[KindBill] = LocalRect(status.MoneyRect).center;
                 _targets[KindDropCoin] = LocalRect(cabinet.CreditRect).center;
             }
@@ -760,153 +796,321 @@ namespace UnitySlotTower.Battle
             _activePuffs--;
         }
 
-        /// <summary>倍率の札が出ているか（テスト用）。</summary>
-        public bool IsRateCardShown => _cardActive;
+        /// <summary>金色の光とスタンプの演出中か（テスト用）。</summary>
+        public bool IsGoldPlaying => _goldActive;
 
-        /// <summary>倍率の札の文字（前・後、テスト用）。</summary>
-        public string RateCardText => _card == null ? string.Empty : _cardBefore.text + " " + _cardAfter.text;
+        /// <summary>戦場に金色が重なっているか（テスト用）。</summary>
+        public bool IsGoldWashShown => _wash != null && _wash.gameObject.activeSelf;
 
-        /// <summary>倍率の札の中心（この層のローカル座標、テスト用）。</summary>
-        public Vector2 RateCardCenter => _card == null ? Vector2.zero : _card.anchoredPosition;
+        /// <summary>スタンプが出ているか・押されたか（テスト用）。</summary>
+        public bool IsStampShown => _stampShown;
+        public bool IsStampLanded => _stampShown && _stampLanded;
 
-        // 札を中央に出す。前後の倍率は Core の待ちの値から（spec 021 FR-008）。
-        private void ShowCard(Rect monitor, float seconds)
+        /// <summary>スタンプの文字（テスト用）。</summary>
+        public string StampText => _stampText == null ? string.Empty : _stampText.text;
+
+        /// <summary>スタンプの中心（この層のローカル座標、テスト用）。</summary>
+        public Vector2 StampCenter => _stamp == null ? Vector2.zero : _stamp.anchoredPosition;
+
+        // 揃った: 金色の光とスタンプの時間を始める（spec 021 変更4 FR-008）。
+        private void StartGold(Rect monitor, float seconds)
         {
-            BuildCard();
-            _cardSize = new Vector2(monitor.width * cardSize.x, monitor.height * cardSize.y);
-            _cardCenter = monitor.center + new Vector2(0f, monitor.height * cardRaise);
-            _card.sizeDelta = _cardSize;
-            _card.anchoredPosition = _cardCenter;
-            _card.localScale = Vector3.zero;
-            _cardShownBefore = _cardShownAfter = -1f;
-            SetCardText();
-            _cardAge = 0f;
-            _cardSeconds = seconds;
-            _cardActive = true;
-            _card.gameObject.SetActive(true);
-            _card.SetAsLastSibling();
+            HideGold();
+            _goldMonitor = monitor;
+            _skyPoint = new Vector2(monitor.center.x, monitor.yMax - monitor.height * 0.12f);
+            _goldSeconds = seconds;
+            _goldAge = 0f;
+            _burst = false;
+            _goldActive = true;
+            for (var i = 0; i < MaxRain; i++)
+            {
+                _rainSeeds[i] = new Vector2(Random.value, Random.value);
+            }
         }
 
-        // 前後の倍率の文字。揃った通知（Aligned）は戦闘がコインを待ちに入れる前に来るので、中央にいる間は毎フレーム確かめて、変わったときだけ書き直す。
-        // 左上の欄（OperationBarStatus）と同じく小数1桁に四捨五入して出す。
-        private void SetCardText()
+        private void UpdateGold(float dt)
         {
+            _goldAge += dt;
+            var monitor = _goldMonitor;
+            var burst = _goldSeconds * burstRatio;
+            var sweepEnd = Mathf.Max(burst + 0.1f, _goldSeconds * sweepEndRatio);
+            if (!_burst && _goldAge >= burst)
+            {
+                // 金貨が弾けて光が降り始める。敵は光が通るときに金色に光る。
+                _burst = true;
+                AddPuff(_skyPoint, Vector2.one * monitor.height * 0.1f, Vector2.one * monitor.height * 0.6f, 0.4f, flashColor);
+                if (actorsView != null)
+                {
+                    actorsView.FlashEnemiesGold(sweepEnd - burst);
+                }
+            }
+
+            var p = (_goldAge - burst) / (sweepEnd - burst);
+            UpdateWash(monitor, p);
+            UpdateStamp(dt);
+
+            // 光が降りきり、スタンプが消えたら終わり。倍率が上がらなかった（ステージが終わった・上限）ときも待ち時間の少し後に終える。
+            var lightDone = p >= 1.3f;
+            if (lightDone && !_stampShown && (_stampLanded || _goldAge > _goldSeconds + 0.5f))
+            {
+                HideGold();
+            }
+        }
+
+        // 戦場に重ねる金色の明滅・上から下へ降りる光の帯・降る光の粒。p は光が降りる進み（0→1、粒は 1.3 まで）。
+        private void UpdateWash(Rect monitor, float p)
+        {
+            var washOn = p >= 0f && p < 1f;
+            if (washOn)
+            {
+                Build(ref _wash, "Coin Gold Wash", null);
+                var rect = _wash.rectTransform;
+                rect.anchoredPosition = monitor.center;
+                rect.sizeDelta = monitor.size;
+                var color = washColor;
+                color.a *= Mathf.Sin(Mathf.PI * p) * (0.65f + 0.35f * Mathf.Cos(Mathf.PI * 4f * p));
+                _wash.color = color;
+
+                Build(ref _sweep, "Coin Gold Sweep", glowSprite);
+                var band = monitor.height * sweepHeight;
+                var sweep = _sweep.rectTransform;
+                sweep.anchoredPosition = new Vector2(monitor.center.x, Mathf.Lerp(monitor.yMax + band * 0.5f, monitor.yMin - band * 0.5f, p));
+                sweep.sizeDelta = new Vector2(monitor.width * 1.3f, band);
+                color = sweepColor;
+                color.a *= Mathf.Sqrt(Mathf.Sin(Mathf.PI * p));
+                _sweep.color = color;
+            }
+
+            Show(_wash, washOn);
+            Show(_sweep, washOn);
+
+            var count = Mathf.Min(rainCount, MaxRain);
+            for (var i = 0; i < MaxRain; i++)
+            {
+                // 粒は帯より少し遅れて、ばらばらに降る。
+                var q = i < count && p >= 0f ? (p - _rainSeeds[i].y * 0.3f) / 1f : -1f;
+                var on = q > 0f && q < 1f;
+                if (on)
+                {
+                    Build(ref _rain[i], "Coin Gold Rain", sparkleSprite);
+                    var rect = _rain[i].rectTransform;
+                    var x = monitor.xMin + monitor.width * (0.05f + 0.9f * ((i + _rainSeeds[i].x) / count));
+                    rect.anchoredPosition = new Vector2(x, Mathf.Lerp(monitor.yMax, monitor.yMin, q));
+                    rect.sizeDelta = Vector2.one * monitor.height * (0.03f + 0.03f * _rainSeeds[i].x);
+                    rect.localRotation = Quaternion.Euler(0f, 0f, q * 360f + i * 40f);
+                    var color = sparkleColor;
+                    color.a *= Mathf.Sin(Mathf.PI * q);
+                    _rain[i].color = color;
+                }
+
+                Show(_rain[i], on);
+            }
+        }
+
+        // スタンプ: 待ち時間の stampStartRatio から大きく現れ、縮みながら左上の倍率の表示へ押される。押された後は揺れて、残ってから消える。
+        private void UpdateStamp(float dt)
+        {
+            var start = _goldSeconds * stampStartRatio;
+            if (!_stampLanded)
+            {
+                if (_goldAge < start)
+                {
+                    return;
+                }
+
+                ShowStamp();
+                var f = Mathf.Clamp01((_goldAge - start) / Mathf.Max(0.05f, _goldSeconds - start));
+                // 画面の中央の手前から、縮みながら左上へ降りてくる。
+                PlaceStamp(Vector2.zero);
+                var landing = _stamp.anchoredPosition;
+                var from = _goldMonitor.width > 0f ? _goldMonitor.center : landing;
+                _stamp.anchoredPosition = Vector2.Lerp(from, landing, 1f - (1f - f) * (1f - f));
+                _stamp.localScale = Vector3.one * Mathf.Lerp(stampFromScale, 1f, f * f);
+                _stamp.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-20f, -8f, f));
+                SetStampAlpha(Mathf.Clamp01(f * 4f));
+                return;
+            }
+
+            if (!_stampShown)
+            {
+                return;
+            }
+
+            _stampAfter += dt;
+            var wobble = Mathf.Clamp01(1f - _stampAfter / 0.25f);
+            PlaceStamp(new Vector2(Mathf.Sin(_stampAfter * 60f), Mathf.Cos(_stampAfter * 47f)) * (_stamp.sizeDelta.y * 0.08f * wobble));
+            _stamp.localScale = Vector3.one * (1f + 0.12f * wobble * Mathf.Sin(_stampAfter * 30f));
+            var fade = (_stampAfter - stampHoldSeconds) / stampFadeSeconds;
+            if (fade >= 1f)
+            {
+                HideStamp();
+                return;
+            }
+
+            SetStampAlpha(1f - Mathf.Clamp01(fade));
+        }
+
+        // Core が倍率を上げた瞬間: スタンプを押す（出ていなければその場に押した形で出す）。
+        private void LandStamp()
+        {
+            ShowStamp();
+            SetStampText();
+            _stampLanded = true;
+            _stampAfter = 0f;
+            _stamp.localScale = Vector3.one;
+            _stamp.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            PlaceStamp(Vector2.zero);
+            SetStampAlpha(1f);
+            var center = _stamp.anchoredPosition;
+            var height = _stamp.sizeDelta.y;
+            AddPuff(center, Vector2.one * height, Vector2.one * height * 3.5f, 0.35f, flashColor);
+            _shake.Shake(0.18f, shakeAmplitude * 0.5f);
+        }
+
+        // スタンプは左上の倍率の表示の左端にそろえ、表示より大きく置く。
+        private void PlaceStamp(Vector2 offset)
+        {
+            var target = LocalRect(status.MoneyRateRect);
+            var height = target.height * stampHeight;
+            var width = height * 2.8f;
+            _stamp.sizeDelta = new Vector2(width, height);
+            var monitor = _goldMonitor.width > 0f ? _goldMonitor : BattleRect();
+            // 戦闘モニターの枠にかからないよう、左上の内側に収める（傾けた分の余白を残す）。
+            var x = Mathf.Max(target.xMin, monitor.xMin + height * 0.25f) + width * 0.5f;
+            var y = Mathf.Min(target.center.y, monitor.yMax - height * 0.85f);
+            _stamp.anchoredPosition = new Vector2(x, y) + offset;
+        }
+
+        private void ShowStamp()
+        {
+            BuildStamp();
+            if (!_stampShown)
+            {
+                _stampShown = true;
+                _stampRate = -1f;
+                SetStampText();
+                _stamp.gameObject.SetActive(true);
+                _stamp.SetAsLastSibling();
+            }
+        }
+
+        // 押されるまでは Core の待ちの値から（揃った通知は戦闘がコインを待ちに入れる前に来るので毎フレーム確かめる）。左上の欄と同じく小数1桁に四捨五入。
+        private void SetStampText()
+        {
+            if (_stampLanded)
+            {
+                return;
+            }
+
             var effects = battle.Field?.Effects;
             if (effects == null)
             {
                 return;
             }
 
-            var before = Tenths(effects.MoneyRateBeforeLastPending);
             var after = Tenths(effects.MoneyRateAfterPending);
-            if (!Mathf.Approximately(before, _cardShownBefore))
+            if (!Mathf.Approximately(after, _stampRate))
             {
-                _cardShownBefore = before;
-                _cardBefore.SetText("¥×{0:1}", before);
+                _stampRate = after;
+                _stampText.SetText("¥×{0:1}", after);
             }
+        }
 
-            if (!Mathf.Approximately(after, _cardShownAfter))
-            {
-                _cardShownAfter = after;
-                _cardAfter.SetText("×{0:1}", after);
-            }
+        private void SetStampAlpha(float alpha)
+        {
+            var back = stampBackColor;
+            back.a *= alpha;
+            _stampBack.color = back;
+            var front = stampColor;
+            front.a *= alpha;
+            _stampOutline.effectColor = front;
+            _stampText.color = front;
+            _stampArrow.color = front;
         }
 
         private static float Tenths(double rate) =>
             (float)(System.Math.Round(rate * 10, System.MidpointRounding.AwayFromZero) / 10);
 
-        private void HideCard()
+        private void HideStamp()
         {
-            _cardActive = false;
-            if (_card != null)
+            _stampShown = false;
+            if (_stamp != null)
             {
-                _card.gameObject.SetActive(false);
+                _stamp.gameObject.SetActive(false);
             }
         }
 
-        // 出る（弾んで大きくなる）→ 中央にとどまる → 左上の倍率の表示へ縮みながら飛ぶ。着く瞬間に Core が倍率を上げる（OnGained で消す）。
-        private void UpdateCard(float dt)
+        // 金色の光とスタンプを片付ける（敵の金色は BattleActorsView が時間で戻す）。
+        private void HideGold()
         {
-            _cardAge += dt;
-            var hold = _cardSeconds * cardHoldRatio;
-            if (_cardAge < hold)
+            _goldActive = false;
+            _stampLanded = false;
+            HideStamp();
+            Show(_wash, false);
+            Show(_sweep, false);
+            for (var i = 0; i < MaxRain; i++)
             {
-                SetCardText();
-                var p = Mathf.Clamp01(_cardAge / cardPopSeconds);
-                var pop = p < 1f ? Mathf.Sin(p * Mathf.PI * 0.5f) + 0.2f * Mathf.Sin(p * Mathf.PI) : 1f;
-                _card.localScale = Vector3.one * pop;
-                _card.anchoredPosition = _cardCenter;
-                return;
+                Show(_rain[i], false);
             }
-
-            var target = LocalRect(status.MoneyRateRect);
-            var f = Mathf.Clamp01((_cardAge - hold) / Mathf.Max(0.05f, _cardSeconds - hold));
-            if (f >= 1f && _cardAge > _cardSeconds + 0.5f)
-            {
-                // 倍率が上がらなかった（ステージが終わった・上限）ときの後始末。
-                HideCard();
-                return;
-            }
-
-            var e = f * f * (3f - 2f * f);
-            _card.anchoredPosition = Vector2.Lerp(_cardCenter, target.center, e);
-            var end = Mathf.Clamp(target.height / Mathf.Max(1f, _cardSize.y), 0.15f, 1f);
-            _card.localScale = Vector3.one * Mathf.Lerp(1f, end, e);
         }
 
-        private void BuildCard()
+        private void Build(ref Image image, string name, Sprite sprite)
         {
-            if (_card != null)
+            if (image == null)
+            {
+                image = NewImage(name, sprite);
+                // 金貨より奥（先に描く）。
+                image.rectTransform.SetAsFirstSibling();
+            }
+        }
+
+        private static void Show(Image image, bool show)
+        {
+            if (image != null && image.gameObject.activeSelf != show)
+            {
+                image.gameObject.SetActive(show);
+            }
+        }
+
+        private void BuildStamp()
+        {
+            if (_stamp != null)
             {
                 return;
             }
 
-            var back = NewImage("Coin Rate Card", null);
-            back.color = cardBackColor;
-            var outline = back.gameObject.AddComponent<Outline>();
-            outline.effectColor = cardColor;
-            outline.effectDistance = new Vector2(5f, -5f);
-            _card = back.rectTransform;
+            _stampBack = NewImage("Coin Rate Stamp", null);
+            _stampOutline = _stampBack.gameObject.AddComponent<Outline>();
+            _stampOutline.effectDistance = new Vector2(5f, -5f);
+            _stamp = _stampBack.rectTransform;
             var font = status.MoneyRateTextRect.GetComponent<TMPro.TMP_Text>().font;
-            // 左から: 「¥×1.1」・右向きの三角・「×1.2」・上向きの三角（割合で置く）。
-            _cardBefore = CardText("Before", font, 0.03f, 0.43f);
-            CardArrow("Arrow", TriangleGraphic.Direction.Right, 0.45f, 0.52f, 0.3f, 0.7f);
-            _cardAfter = CardText("After", font, 0.54f, 0.86f);
-            CardArrow("Up", TriangleGraphic.Direction.Up, 0.87f, 0.97f, 0.2f, 0.8f);
-        }
-
-        private TMPro.TMP_Text CardText(string name, TMPro.TMP_FontAsset font, float left, float right)
-        {
-            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rect.gameObject.layer = gameObject.layer;
-            rect.SetParent(_card, false);
-            rect.anchorMin = new Vector2(left, 0.06f);
-            rect.anchorMax = new Vector2(right, 0.94f);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            // 左から: 「¥×1.2」・上向きの三角（割合で置く）。
+            var rect = Child("Rate", 0.04f, 0.76f, 0.08f, 0.92f);
             var text = rect.gameObject.AddComponent<TMPro.TextMeshProUGUI>();
             text.font = font;
-            text.color = cardColor;
             text.enableAutoSizing = true;
             text.fontSizeMin = 20f;
-            text.fontSizeMax = 120f;
+            text.fontSizeMax = 160f;
             text.fontStyle = TMPro.FontStyles.Bold;
             text.alignment = TMPro.TextAlignmentOptions.Center;
             text.raycastTarget = false;
-            return text;
+            _stampText = text;
+            var arrow = Child("Up", 0.78f, 0.95f, 0.2f, 0.8f).gameObject.AddComponent<TriangleGraphic>();
+            arrow.Pointing = TriangleGraphic.Direction.Up;
+            arrow.raycastTarget = false;
+            _stampArrow = arrow;
+            SetStampAlpha(1f);
         }
 
-        private void CardArrow(string name, TriangleGraphic.Direction direction, float left, float right, float bottom, float top)
+        private RectTransform Child(string name, float left, float right, float bottom, float top)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             rect.gameObject.layer = gameObject.layer;
-            rect.SetParent(_card, false);
+            rect.SetParent(_stamp, false);
             rect.anchorMin = new Vector2(left, bottom);
             rect.anchorMax = new Vector2(right, top);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var arrow = rect.gameObject.AddComponent<TriangleGraphic>();
-            arrow.Pointing = direction;
-            arrow.color = cardColor;
-            arrow.raycastTarget = false;
+            return rect;
         }
 
         private Image NewImage(string name, Sprite sprite)

@@ -9,11 +9,11 @@ using UnitySlotTower.Core.Battle;
 
 namespace UnitySlotTower.Tests.PlayMode.Battle
 {
-    [Description("spec 021 変更3 FR-011・AC-006: 味方の体は本当の向きのままカメラ側へ斜めに振って置き、向きの印は本当の向きを指す")]
+    [Description("spec 021 変更4 FR-011・AC-007: 味方の体は本当の向きのまま横の軸でカメラ側へ倒し、向きの印は本当の向きを指す")]
     public sealed class UnitBodyTurnTests
     {
         [UnityTest]
-        public IEnumerator Bodies_Turn_Toward_The_Camera_And_Nose_Keeps_The_Facing()
+        public IEnumerator Bodies_Tilt_Toward_The_Camera_And_Nose_Keeps_The_Facing()
         {
             yield return SceneManager.LoadSceneAsync("Game");
             var battle = Object.FindAnyObjectByType<BattleController>();
@@ -53,17 +53,18 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             {
                 var root = GameObject.Find($"Unit {unit.Definition.Id} {unit.Cell.X},{unit.Cell.Y}");
                 Assert.That(root, Is.Not.Null, $"{facing} の味方の表示がない");
-                var body = root.transform.Find("Body").forward;
+                var body = root.transform.Find("Body");
                 var nose = root.transform.Find("Nose").position - root.transform.position;
                 nose.y = 0f;
                 var facingDir = root.transform.forward;
-                var sideways = facing == Facing.Left || facing == Facing.Right;
-                // 左右向きは手前へ、上下向きは右へ、約30°振る。
-                var turnedToward = sideways ? toCamera : right;
-                Assert.That((Mathf.Round(Vector3.Angle(body, facingDir)), Vector3.Dot(body, turnedToward) > 0.4f,
-                        Vector3.Angle(nose, facingDir) < 1f),
-                    Is.EqualTo((30f, true, true)),
-                    $"{facing}: 体が約30°カメラ側・右へ振れていない、または向きの印が本当の向きを指さない");
+                // 縦の軸では回さない: 体の前を床へ写すと本当の向き。上は横の軸でカメラ側へ約30°倒れる。足元はマスの上（剣士は箱なので高さ＝大きさ）。
+                var flatForward = Vector3.ProjectOnPlane(body.forward, Vector3.up);
+                var feet = body.position - body.up * (body.localScale.y * 0.5f);
+                Assert.That((Mathf.Round(Vector3.Angle(body.up, Vector3.up)), Vector3.Dot(body.up, toCamera) > 0.4f,
+                        Mathf.Abs(Vector3.Dot(body.up, right)) < 0.01f, Vector3.Angle(flatForward, facingDir) < 1f,
+                        Vector3.Distance(feet, root.transform.position) < 0.01f, Vector3.Angle(nose, facingDir) < 1f),
+                    Is.EqualTo((30f, true, true, true, true, true)),
+                    $"{facing}: 体が横の軸でカメラ側へ約30°倒れていない・縦の軸で回っている・足元がずれる、または向きの印が本当の向きを指さない");
             }
         }
 

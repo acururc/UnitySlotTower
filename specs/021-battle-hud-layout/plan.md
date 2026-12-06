@@ -53,3 +53,9 @@
 - FR-011 斜めの体: `BattleActorsView` の味方は根（`root`）を本当の向きのまま、体（Body）だけ y 軸に振る。右向き −30°・左向き +30°（手前へ）、上・下向きは右へ 30°（仮、Inspector の `bodyTurnDegrees`）。Nose は根の子のまま本当の向きを指す。
 - テスト: EditMode `BattleCameraFitTests`（60°・`CellDepth` で角が内側、上下の空きが 70°・奥行き1 より少ない、マス幅が前以上）。PlayMode トレイの縦の並び、札の初期状態が開、体の振り。既存全件、ハーネス。画像は4マップ・札の開閉・スキル4つ・味方の4方向。
 - リスク: 60°で高台・本拠地の塔が奥のマスを隠す量が増える → 画像で確認。マスを前後に伸ばすとタイルのモデル（石の箱など）が少し縦長に見える → 画像で確認して、気になれば別に直す。開いた札で手前の段のマスが隠れて始まる（変更2 で合意済みの見え方、クリックで閉じる）。
+
+## 変更4（D-13・D-14）
+- FR-011 倒した体: `BattleActorsView.BodyTilt()` = フィールドの横（`fieldView.transform.right`）の軸で −`bodyTiltDegrees`（30、`FormerlySerializedAs("bodyTurnDegrees")`）。体は足元を支点に `root.position + tilt × (上 × 高さ/2)`、回転 `tilt × root.rotation`。縦の軸の振りはやめる。ゲージと狙う点も `Actor.Tilt` で倒した頭に合わせる。Nose は床の高さ（0.08）で倒さない。
+- FR-008 金色の光とスタンプ: `CoinFountainEffect` の中央の札をなくす。金貨は待ち時間の `burstRatio`（0.4）で戦場の上の一点に集まって弾け、そこから `sweepEndRatio`（0.75）まで光の帯が上から下へ降り、戦場に金色が明滅し、光の粒が降る。弾けた瞬間に `BattleActorsView.FlashEnemiesGold(降りる秒数)` で、画面の上にいる敵から順に1秒ずつ金色（HDR）に光る。`stampStartRatio`（0.8）から「¥×後 ▲」のスタンプが中央から縮みながら左上の倍率の表示の位置へ降り、`CoinGained` の瞬間に押されて揺れ、0.6秒残って消える。スタンプはモニターの左上の内側に収める。
+- テスト: PlayMode `UnitBodyTurnTests`（横の軸で約30°・縦の軸で回らない・足元がマスの上・Nose）、`SlotCabinetEffectTests` のコイン（金色の幕・倍率が上がる前にスタンプが現れる・敵が光る・押された文字と左上・後始末と色の戻り）。
+- 注意: 新しい Inspector の値はシーンに保存していない（既定値が使われる）。Editor のメモリ上のシーンには古い既定値が残ることがあるので、確かめる前に保存済みのシーンを開き直す。

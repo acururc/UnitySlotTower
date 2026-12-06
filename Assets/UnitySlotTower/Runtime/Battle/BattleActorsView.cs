@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Ui;
 
@@ -43,8 +44,15 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Color unknownUnitColor = new Color(0.8f, 0.8f, 0.8f);
         [SerializeField] private Color noseColor = new Color(0.15f, 0.15f, 0.18f);
 
-        [Tooltip("味方の体をカメラ側へ振る角度（spec 021 変更3 FR-011）。向きの印（Nose）は本当の向きのまま。")]
-        [SerializeField, Range(0f, 60f)] private float bodyTurnDegrees = 30f;
+        [Tooltip("味方の体を画面の横の軸で足元を支点にカメラ側へ倒す角度（spec 021 変更4 FR-011、90°−俯角が目安）。向きの印（Nose）は倒さない。")]
+        [FormerlySerializedAs("bodyTurnDegrees")]
+        [SerializeField, Range(0f, 60f)] private float bodyTiltDegrees = 30f;
+
+        [Header("Gold flash (spec 021 変更4 FR-008)")]
+        [Tooltip("コインが揃ったときに敵が光る色と、1体が光っている秒数（戦闘の時間）。")]
+        [ColorUsage(false, true)]
+        [SerializeField] private Color goldColor = new Color(1.6f, 1.25f, 0.35f);
+        [SerializeField, Min(0.05f)] private float goldSeconds = 1f;
 
         [Header("Enemies")]
         [SerializeField] private Color meleeEnemyColor = new Color(0.55f, 0.12f, 0.15f);
@@ -143,6 +151,60 @@ namespace UnitySlotTower.Battle
             public Color BodyColor;
             public float HitUntil;
             public bool IsHit;
+            // 体の倒し（味方だけ、spec 021 変更4 FR-011）。ゲージと狙う点も倒した体に合わせる。
+            public Quaternion Tilt = Quaternion.identity;
+            // 金色に光る時間（Time.time、spec 021 変更4 FR-008）。
+            public float GoldStart;
+            public float GoldUntil = -1f;
+            public bool WasGold;
+        }
+
+        /// <summary>コインが揃って敵を金色に光らせた数（テスト用）。</summary>
+        public int GoldFlashCount { get; private set; }
+
+        /// <summary>これから光る・光っている敵の数（テスト用）。</summary>
+        public int GoldEnemyCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var pair in _enemies)
+                {
+                    if (pair.Value.GoldUntil > Time.time || pair.Value.WasGold)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>
+        /// 場にいる敵を一瞬金色に光らせる（spec 021 変更4 FR-008）。光は画面の上から下へ <paramref name="sweepSeconds"/> かけて降りるので、
+        /// 画面の上にいる敵ほど先に光る。
+        /// </summary>
+        public void FlashEnemiesGold(float sweepSeconds)
+        {
+            foreach (var pair in _enemies)
+            {
+                var actor = pair.Value;
+                var height = battleCamera != null ? battleCamera.WorldToViewportPoint(actor.Root.position).y : 0.5f;
+                actor.GoldStart = Time.time + Mathf.Clamp01(1f - height) * Mathf.Max(0f, sweepSeconds);
+                actor.GoldUntil = actor.GoldStart + goldSeconds;
+                GoldFlashCount++;
+            }
+        }
+
+        private float GoldAmount(Actor actor)
+        {
+            if (actor.GoldUntil <= actor.GoldStart)
+            {
+                return 0f;
+            }
+
+            var p = (Time.time - actor.GoldStart) / (actor.GoldUntil - actor.GoldStart);
+            return p < 0f || p >= 1f ? 0f : Mathf.Sin(Mathf.PI * p);
         }
 
         private readonly Dictionary<BattleUnit, Actor> _units = new Dictionary<BattleUnit, Actor>();
@@ -372,7 +434,7 @@ namespace UnitySlotTower.Battle
             (shot.IsArrow ? _freeArrows : _freeEnemyShots).Push(shot);
         }
 
-        private static Vector3 AimPoint(Actor actor) => actor.Root.position + Vector3.up * actor.Center;
+        private static Vector3 AimPoint(Actor actor) => actor.Root.position + actor.Tilt * (Vector3.up * actor.Center);
 
         private Vector3 AimPoint(BattleUnit unit) =>
             _units.TryGetValue(unit, out var actor) ? AimPoint(actor)
@@ -466,16 +528,18 @@ namespace UnitySlotTower.Battle
             var height = BodyHeight(look.shape, look.size.y);
             var body = CreatePrimitive(look.shape, "Body", root, look.color);
             body.localScale = look.size;
-            body.localPosition = Vector3.up * (height * 0.5f);
-            body.localRotation = Quaternion.Euler(0f, BodyTurn(unit.Facing), 0f);
+            // 上から見下ろすと体が斜めに見えるので、画面の横の軸で足元を支点にカメラ側へ倒して視線に立たせる（spec 021 変更4 FR-011）。
+            var tilt = BodyTilt();
+            body.SetPositionAndRotation(root.position + tilt * (Vector3.up * (height * 0.5f)), tilt * root.rotation);
 
-            // 向きの印: 体の前面から突き出した小さな箱。根の子なので、体を振っても本当の向きを指す。
+            // 向きの印: 体の前の床に置いた小さな箱。根の子で倒さないので、本当の向きを指す。
             var nose = CreatePrimitive(PrimitiveType.Cube, "Nose", root, noseColor);
             nose.localScale = new Vector3(0.15f, 0.15f, 0.3f);
-            nose.localPosition = new Vector3(0f, height * 0.5f, look.size.z * 0.5f + 0.1f);
+            nose.localPosition = new Vector3(0f, 0.08f, look.size.z * 0.5f + 0.1f);
 
             var actor = CreateActor(root, height, unitGaugeColor, body, look.color);
             actor.Center = height * 0.5f;
+            actor.Tilt = tilt;
             return actor;
         }
 
@@ -558,10 +622,12 @@ namespace UnitySlotTower.Battle
             if (actor.Hp >= 0 && hp < actor.Hp)
                 actor.HitUntil = Time.unscaledTime + BattlePresentationTiming.HitFlash;
             var hit = Time.unscaledTime < actor.HitUntil;
-            if (hit != actor.IsHit)
+            var gold = hit ? 0f : GoldAmount(actor);
+            if (hit != actor.IsHit || gold > 0f || actor.WasGold)
             {
                 actor.IsHit = hit;
-                SetColor(actor.Body, hit ? Color.white : actor.BodyColor);
+                actor.WasGold = gold > 0f;
+                SetColor(actor.Body, hit ? Color.white : Color.Lerp(actor.BodyColor, goldColor, gold));
             }
 
             // カメラと同じ向きにして、常に正面から見えるようにする。
@@ -570,7 +636,7 @@ namespace UnitySlotTower.Battle
                 var cameraTransform = battleCamera.transform;
                 actor.Gauge.rotation = cameraTransform.rotation;
                 // 頭の上から画面の上へ少し離し、カメラ寄りに置く（材質は深度を見ないので隠れない）。
-                actor.Gauge.position = actor.Root.TransformPoint(Vector3.up * actor.BodyTop)
+                actor.Gauge.position = actor.Root.position + actor.Tilt * (Vector3.up * actor.BodyTop)
                     + cameraTransform.up * (gaugeSize.y * 0.5f + GaugeLift)
                     - cameraTransform.forward * 0.12f;
             }
@@ -605,20 +671,10 @@ namespace UnitySlotTower.Battle
             shape == PrimitiveType.Cylinder || shape == PrimitiveType.Capsule ? scaleY * 2f : scaleY;
 
         /// <summary>
-        /// 体を根（本当の向き）から y 軸に振る角度（spec 021 変更3 D-12・FR-011）。左右向きは手前（カメラ側、フィールドの −z）へ、
-        /// 上下向きは画面の右（+x）へ振って、どの向きでも横顔か斜め前が見えるようにする。
+        /// 体を倒す回転（ワールド、spec 021 変更4 D-13・FR-011）。フィールドの横（画面の横）の軸で、上をカメラ側（フィールドの −z）へ倒す。
+        /// 向き（上下左右）にかかわらず同じ。
         /// </summary>
-        public float BodyTurn(Facing facing)
-        {
-            switch (facing)
-            {
-                case Facing.Right:
-                case Facing.Up:
-                    return bodyTurnDegrees;
-                default:
-                    return -bodyTurnDegrees;
-            }
-        }
+        public Quaternion BodyTilt() => Quaternion.AngleAxis(-bodyTiltDegrees, fieldView.transform.right);
 
         /// <summary>向きのワールド方向（フィールドの +z が画面の奥＝マップの上）。</summary>
         private Vector3 Direction(Facing facing)
