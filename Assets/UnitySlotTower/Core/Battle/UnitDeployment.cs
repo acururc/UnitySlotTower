@@ -219,18 +219,20 @@ namespace UnitySlotTower.Core.Battle
 
         /// <summary>
         /// 配置中の味方を撤退させ、返還する（FR-025）。フィールドに居なければ何もしない。
+        /// 敵がすべて出た後は返還しない（終わり際に全員撤退して稼げないように、2026-12-09 ユーザー決定）。
         /// </summary>
         public void Retreat(BattleUnit unit)
         {
             if (_field.RemoveUnit(unit))
             {
-                _summoner.Retreat(unit.Definition.Id, _freeUnits.Remove(unit));
+                var wasFree = _freeUnits.Remove(unit);
+                _summoner.Retreat(unit.Definition.Id, wasFree || _field.Waves.IsFinished);
             }
         }
 
         /// <summary>その味方を撤退させたときに戻る額（T384、詳細の板）。</summary>
         public int RetreatRefund(BattleUnit unit) =>
-            _summoner.RefundFor(unit.Definition.Id, _freeUnits.Contains(unit));
+            _summoner.RefundFor(unit.Definition.Id, _freeUnits.Contains(unit) || _field.Waves.IsFinished);
 
         /// <summary>
         /// その種類を1段階強化する（FR-026。戦闘中いつでも、配置操作の途中でもよい）。配置中の同種の全個体にすぐ反映し、

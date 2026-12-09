@@ -62,7 +62,24 @@ namespace UnitySlotTower.Core.Battle
                 CooldownRate = state.Rewards.CooldownRate,
             };
             Deployment = new UnitDeployment(Map, units, ranges, Summoner, Field, Upgrades);
+            _startLife = state.Life;
+            _startCoinsSpent = state.Coins.TotalSpent;
+            _startCoinsAdded = state.Coins.TotalAdded;
+            _startMoneySpent = state.Money.TotalSpent;
+            _startMoneyAdded = state.Money.TotalAdded;
         }
+
+        private readonly int _startLife;
+        private readonly int _startCoinsSpent;
+        private readonly int _startCoinsAdded;
+        private readonly int _startMoneySpent;
+        private readonly int _startMoneyAdded;
+
+        /// <summary>このステージの出入り（勝利の帯の簡易リザルト、2026-12-09）。</summary>
+        public StageSummary Summary => new StageSummary(
+            State.Coins.TotalSpent - _startCoinsSpent, State.Coins.TotalAdded - _startCoinsAdded,
+            State.Money.TotalSpent - _startMoneySpent, State.Money.TotalAdded - _startMoneyAdded,
+            Math.Max(0, _startLife - State.Life), State.Life);
 
         /// <summary>このステージ。</summary>
         public StageDefinition Stage { get; }
@@ -188,5 +205,26 @@ namespace UnitySlotTower.Core.Battle
             Phase = WavePhase.Completed;
             Ended?.Invoke();
         }
+    }
+
+    /// <summary>1ステージの出入り: 使った・得たコイン（スロット）と所持金（召喚・強化・撤退の返還）、減ったライフと残りライフ。</summary>
+    public readonly struct StageSummary
+    {
+        public StageSummary(int coinsSpent, int coinsGained, int moneySpent, int moneyGained, int lifeLost, int life)
+        {
+            CoinsSpent = coinsSpent;
+            CoinsGained = coinsGained;
+            MoneySpent = moneySpent;
+            MoneyGained = moneyGained;
+            LifeLost = lifeLost;
+            Life = life;
+        }
+
+        public int CoinsSpent { get; }
+        public int CoinsGained { get; }
+        public int MoneySpent { get; }
+        public int MoneyGained { get; }
+        public int LifeLost { get; }
+        public int Life { get; }
     }
 }

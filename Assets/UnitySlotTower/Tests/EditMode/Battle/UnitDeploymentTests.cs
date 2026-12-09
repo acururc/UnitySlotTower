@@ -301,7 +301,11 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         [Description("FR-025")]
         public void Retreat_Removes_The_Unit_And_Refunds_Half_The_Cost()
         {
-            var deployment = CreateChoosingFacing(coins: 30);
+            // 出ていない敵がいる間（敵がすべて出た後は返らない）。
+            var deployment = Create(coins: 30, waveRows: "5,brute,S1,g,0\n");
+            deployment.Select("tank");
+            deployment.SetCursor(new GridPoint(2, 0));
+            deployment.ChooseCell();
             deployment.Confirm();
 
             deployment.Retreat(_field.Units[0]);

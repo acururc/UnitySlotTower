@@ -25,6 +25,8 @@ namespace UnitySlotTower.Tests.PlayMode
         public void SetUp()
         {
             BattleController.SkipShowcase = true;
+            // 勝利の帯はタップを待たずに閉じる（タップを見るテストだけ false）。
+            BattleController.AutoContinueVictory = true;
             // 出現はパターン1に固定する（spec 019）。
             RunController.RandomOverride = new FirstChoiceRandom();
             _editorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -38,6 +40,7 @@ namespace UnitySlotTower.Tests.PlayMode
         public void TearDown()
         {
             BattleController.SkipShowcase = false;
+            BattleController.AutoContinueVictory = false;
             RunController.RandomOverride = null;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorBehavior;
             InputSystem.settings.backgroundBehavior = _backgroundBehavior;

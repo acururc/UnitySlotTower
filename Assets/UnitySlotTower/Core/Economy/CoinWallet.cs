@@ -17,6 +17,12 @@ namespace UnitySlotTower.Core.Economy
 
         public int Coins { get; private set; }
 
+        /// <summary>これまでに支払った合計（<see cref="Reset"/> では変わらない）。ステージの簡易リザルトは差分で数える。</summary>
+        public int TotalSpent { get; private set; }
+
+        /// <summary>これまでに加えた合計（<see cref="Reset"/> では変わらない）。</summary>
+        public int TotalAdded { get; private set; }
+
         /// <summary>足りれば支払って true、足りなければ何もせず false。</summary>
         public bool TrySpend(int amount)
         {
@@ -31,6 +37,7 @@ namespace UnitySlotTower.Core.Economy
             }
 
             Coins -= amount;
+            TotalSpent += amount;
             return true;
         }
 
@@ -53,6 +60,7 @@ namespace UnitySlotTower.Core.Economy
             }
 
             Coins += amount;
+            TotalAdded += amount;
         }
     }
 }

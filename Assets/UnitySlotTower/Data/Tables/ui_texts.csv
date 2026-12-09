@@ -68,6 +68,7 @@ help2_enemy_heavy,重装：硬い。弓兵のダメージは半分
 help2_enemy_mid_boss,中ボス：ステージ4の最後。2体分の枠で止める
 help2_enemy_final_boss,最終ボス：ステージ8の最後。周りをまとめて攻撃
 battle_end,戦闘終了
+battle_tap_next,タップで次へ
 pause_home,タイトル
 pause_question,タイトルに戻りますか？
 pause_yes,戻る

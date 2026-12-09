@@ -50,9 +50,44 @@ namespace UnitySlotTower.Battle
         private bool _slotLocked;
         private float _appliedTimeScale = 1f;
         private bool _destroying;
-        private float _victoryLeft;
+        private bool _showingVictory;
+        private float _victoryElapsed;
 
-        public bool IsShowingVictory => _victoryLeft > 0f;
+        /// <summary>勝利の帯（簡易リザルトつき）を出している。タップ（<see cref="ContinueFromVictory"/>）で次へ進む（2026-12-09）。</summary>
+        public bool IsShowingVictory => _showingVictory;
+
+        /// <summary>勝利の帯を閉じられる（出てから <see cref="BattlePresentationTiming.VictoryBand"/> 秒たった）。</summary>
+        public bool CanContinueFromVictory => _showingVictory && _victoryElapsed >= BattlePresentationTiming.VictoryBand;
+
+        /// <summary>
+        /// テスト用: 勝利の帯をタップを待たずに <see cref="BattlePresentationTiming.VictoryBand"/> 秒で閉じる。PlayMode テストは既定で true。
+        /// Play のたびに false へ戻す（ドメインの再読み込みを切っているため）。
+        /// </summary>
+        public static bool AutoContinueVictory { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetAutoContinueVictory() => AutoContinueVictory = false;
+
+        /// <summary>勝利の帯を閉じて次へ進む（タップ）。閉じられる前は何もせず false。</summary>
+        public bool ContinueFromVictory()
+        {
+            if (!CanContinueFromVictory)
+            {
+                return false;
+            }
+
+            _showingVictory = false;
+            _completionReported = true;
+            ApplyTimeScale();
+            if (!Run.IsRunCleared) NodeCompleted?.Invoke();
+            return true;
+        }
+
+        private void ShowVictory()
+        {
+            _showingVictory = true;
+            _victoryElapsed = 0f;
+        }
 
         /// <summary>ヒットストップ中（戦闘の時間が進まない、spec 003 D-05）。</summary>
         public bool IsHitStopping => _hitStopLeft > 0f;
@@ -361,7 +396,7 @@ namespace UnitySlotTower.Battle
             Field.EnemyDefeated += OnEnemyDefeated;
             BaseFlashUntil = 0f;
             EdgeFlash.Hide();
-            _victoryLeft = 0f;
+            _showingVictory = false;
             BattleSpeed = 1;
             _completionReported = false;
             ResetShowcase();
@@ -403,7 +438,7 @@ namespace UnitySlotTower.Battle
             Run.AdvanceEffectDelays(_clock.Advance(Time.deltaTime));
             if (Run.Phase == WavePhase.Completed && !_completionReported)
             {
-                _victoryLeft = BattlePresentationTiming.VictoryBand;
+                ShowVictory();
             }
 
             if (Run.Phase != WavePhase.Fighting)
@@ -519,13 +554,8 @@ namespace UnitySlotTower.Battle
             ResetBetAfterShowcase();
             if (IsShowingVictory)
             {
-                _victoryLeft = Mathf.Max(0f, _victoryLeft - Time.unscaledDeltaTime);
-                if (!IsShowingVictory)
-                {
-                    _completionReported = true;
-                    ApplyTimeScale();
-                    if (!Run.IsRunCleared) NodeCompleted?.Invoke();
-                }
+                _victoryElapsed += Time.unscaledDeltaTime;
+                if (AutoContinueVictory) ContinueFromVictory();
             }
             else if (IsAlignTurn)
             {
@@ -543,7 +573,7 @@ namespace UnitySlotTower.Battle
             {
                 Run.Advance(_clock.Advance(Time.deltaTime));
                 if (Run.Phase == WavePhase.Completed && !_completionReported)
-                    _victoryLeft = BattlePresentationTiming.VictoryBand;
+                    ShowVictory();
             }
 
             // 勝利の帯・リザルトの間は時間が止まるので、縁の光を残さない。

@@ -64,6 +64,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         public void TearDown()
         {
             Time.timeScale = 1f;
+            BattleController.AutoContinueVictory = true;
             Application.runInBackground = _runInBackground;
             GameSession.SetTextMode(_textMode);
         }
@@ -159,6 +160,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             limit = Time.realtimeSinceStartup + 5f;
             while (edge.IsFlashing && Time.realtimeSinceStartup < limit) yield return null;
             Assert.That((edge.IsFlashing, edge.Graphic.enabled), Is.EqualTo((false, false)), "縁の光が消えない");
+            // 2026-12-09: 勝利の帯は簡易リザルトを出し、タップまで次へ進まない。
+            BattleController.AutoContinueVictory = false;
             Time.timeScale = 4f;
             limit = Time.realtimeSinceStartup + 15f;
             while (!_battle.IsShowingVictory && Time.realtimeSinceStartup < limit) yield return null;
@@ -181,7 +184,15 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.That((_battle.IsShowingVictory, _battle.Field.Tick, _battle.IsPaused, _battle.BattleSpeed),
                 Is.EqualTo((true, tick, false, speed)), "勝利の帯の間に戦闘か操作が進んだ");
-            yield return StageTestUtil.WaitForVictory(_battle);
+            var summary = _battle.Run.Summary;
+            Assert.That(intro.SummaryText, Is.EqualTo(
+                $"-{summary.CoinsSpent} +{summary.CoinsGained} -¥{summary.MoneySpent} +¥{summary.MoneyGained} -{summary.LifeLost} {summary.Life}"),
+                "簡易リザルトの数字がステージの出入りと違う");
+            Assert.That(intro.VictoryTap.isActiveAndEnabled, Is.True, "盤面のタップ先が出ない");
+            yield return new WaitForSecondsRealtime(BattlePresentationTiming.VictoryBand);
+            Assert.That((_battle.IsShowingVictory, _battle.CanContinueFromVictory, _battle.StageNumber), Is.EqualTo((true, true, 1)),
+                "タップの前に勝利の帯が閉じた");
+            intro.VictoryTap.onClick.Invoke();
             yield return null;
             // 勝利の帯の後はすぐ次のステージの開始の演出（spec 002 E-21）。演出中はレバーを受け付けない。
             Assert.That((intro.IsVictoryBandVisible, _battle.StageNumber, _battle.IsInIntro, Time.timeScale, cabinet.InputLocked),

@@ -518,5 +518,54 @@ namespace UnitySlotTower.Tests.EditMode.Battle
 
             Assert.That((run.Phase, run.RemainingEnemies), Is.EqualTo((WavePhase.Completed, 0)));
         }
+
+        [Test]
+        [Description("2026-12-09 ユーザー決定: 敵がすべて出た後の撤退はお金が戻らない（撤退はできる）")]
+        public void Retreat_After_All_Enemies_Spawned_Refunds_Nothing()
+        {
+            // 2体目は 5 秒に出る。剣士は (1,0) で1体目を倒し、2体目が出た後に撤退させる。
+            var run = Create(money: 100, waveRows: "e,0,fodder,S1,g,0\ne,5,fodder,S1,g,0\n");
+            Place(run, "sword", 1, 0);
+            var unit = run.Field.Units[0];
+            run.Advance(IntroSteps + 60);
+            Assert.That((run.Field.Waves.IsFinished, run.Deployment.RetreatRefund(unit)), Is.EqualTo((false, 6)),
+                "出きる前は半分戻る");
+
+            // 2体目が出た直後（剣士に倒される前）。
+            for (var i = 0; i < 10 * SimulationClock.StepsPerSecond && !run.Field.Waves.IsFinished; i++) run.Advance(1);
+            Assert.That((run.Field.Waves.IsFinished, run.Phase), Is.EqualTo((true, WavePhase.Fighting)));
+            var money = _state.Money.Coins;
+            Assert.That(run.Deployment.RetreatRefund(unit), Is.EqualTo(0));
+            run.Deployment.Retreat(unit);
+
+            Assert.That((_state.Money.Coins, run.Field.Units.Count, run.Summoner.DeployedCount), Is.EqualTo((money, 0, 0)));
+        }
+
+        [Test]
+        [Description("2026-12-09: 勝利の帯の簡易リザルト。このステージで使った・得たコインと所持金、減ったライフと残りライフ")]
+        public void Summary_Counts_This_Stage_Only()
+        {
+            // 前のステージの出入りは数えない。
+            var first = Create(money: 100, coins: 50, life: 10);
+            Place(first, "sword", 1, 0);
+            PlayNode(first);
+
+            // rich（コイン 2〜3）を倒し、fodder はゴールに着かせる（剣士は撤退済み）。
+            _waveRows = "e,0,rich,S1,g,0\ne,5,fodder,S1,g,0\n";
+            var run = Next();
+            var coins = _state.Coins.Coins;
+            Place(run, "sword", 1, 0);
+            run.Deployment.Retreat(run.Field.Units[0]);
+            Place(run, "archer", 1, 1);
+            _state.Coins.TrySpend(3);
+            var life = _state.Life;
+            PlayNode(run);
+
+            var summary = run.Summary;
+            Assert.That((summary.CoinsSpent, summary.CoinsGained, summary.CoinsGained >= 2),
+                Is.EqualTo((3, _state.Coins.Coins - coins + 3, true)), "コイン");
+            Assert.That((summary.MoneySpent, summary.MoneyGained), Is.EqualTo((12 + 14, 6)), "所持金");
+            Assert.That((summary.LifeLost, summary.Life), Is.EqualTo((life - _state.Life, _state.Life)), "ライフ");
+        }
     }
 }

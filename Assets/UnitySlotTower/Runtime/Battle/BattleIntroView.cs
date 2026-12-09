@@ -54,6 +54,20 @@ namespace UnitySlotTower.Battle
         private TMP_Text _nodeName;
         private RectTransform _victory;
         private TMP_Text _victoryName;
+        private Image _victoryTap;
+        private RectTransform _summary;
+        private RectTransform _coinColumn;
+        private RectTransform _moneyColumn;
+        private RectTransform _lifeColumn;
+        private TMP_Text _coinsSpent;
+        private TMP_Text _coinsGained;
+        private TMP_Text _moneySpent;
+        private TMP_Text _moneyGained;
+        private TMP_Text _lifeLost;
+        private TMP_Text _lifeLeft;
+        private CanvasGroup _tapHint;
+        private TMP_Text _tapName;
+        private bool _summaryIcons;
         private Sprite _knob;
 
         public float BackgroundAlpha => _dark.gameObject.activeSelf ? _dark.color.a : 0f;
@@ -61,6 +75,12 @@ namespace UnitySlotTower.Battle
         public bool IsVictoryBandVisible => _victory.gameObject.activeSelf;
         public bool IsNodeNameVisible => _nodeName.isActiveAndEnabled;
         public bool IsVictoryNameVisible => _victoryName.isActiveAndEnabled;
+
+        /// <summary>簡易リザルトの数字（コイン −使った・+得た、所持金 −・+、ライフ −減った・残り）。テストと確認用。</summary>
+        public string SummaryText => $"{_coinsSpent.text} {_coinsGained.text} {_moneySpent.text} {_moneyGained.text} {_lifeLost.text} {_lifeLeft.text}";
+
+        /// <summary>簡易リザルトのタップ先（盤面を覆う見えないボタン）。</summary>
+        public Button VictoryTap => _victoryTap.GetComponent<Button>();
 
         /// <summary>いま開始の演出を見せているか。</summary>
         public bool IsShowing => _shown;
@@ -79,8 +99,12 @@ namespace UnitySlotTower.Battle
             if (_victory.gameObject.activeSelf != battle.IsShowingVictory)
             {
                 FitOverlay();
+                if (battle.IsShowingVictory) ShowSummary();
                 _victory.gameObject.SetActive(battle.IsShowingVictory);
+                _victoryTap.gameObject.SetActive(battle.IsShowingVictory);
             }
+
+            if (battle.IsShowingVictory) UpdateTapHint();
             _victoryName.gameObject.SetActive(GameSession.TextMode);
             _nodeName.gameObject.SetActive(GameSession.TextMode);
             var run = battle.Run;
@@ -226,19 +250,157 @@ namespace UnitySlotTower.Battle
                 if (startLabel.Id == "battle_start") startLabel.SetIds();
             }
 
-            _victory = RouteNodeIcons.CreateRect("Victory Band", _boardOverlay, new Vector2(0f, 0.36f), new Vector2(1f, 0.64f));
+            // 盤面のどこをタップしても次へ進む（2026-12-09）。見えない板を帯の下に敷く。
+            _victoryTap = RouteNodeIcons.CreateImage("Victory Tap", _boardOverlay, Vector2.zero, Vector2.one, Color.clear, null);
+            _victoryTap.raycastTarget = true;
+            _victoryTap.gameObject.AddComponent<Button>().onClick.AddListener(() => battle.ContinueFromVictory());
+            _victoryTap.gameObject.SetActive(false);
+
+            _victory = RouteNodeIcons.CreateRect("Victory Band", _boardOverlay, new Vector2(0f, 0.24f), new Vector2(1f, 0.76f));
             var panel = _victory.gameObject.AddComponent<UiPanel>();
             panel.color = UiStyle.BandFill;
             panel.SetBorder(UiStyle.Ready);
             panel.raycastTarget = false;
-            var iconArea = RouteNodeIcons.CreateRect("Victory Art", _victory, new Vector2(0.4f, 0.32f), new Vector2(0.6f, 0.98f));
+            var iconArea = RouteNodeIcons.CreateRect("Victory Art", _victory, new Vector2(0.4f, 0.7f), new Vector2(0.6f, 0.97f));
             var icon = RouteNodeIcons.CreateRect("Victory Icon", iconArea, Vector2.zero, Vector2.one);
             var fit = icon.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 1f;
             RouteNodeIcons.Create(icon, RouteNodeKinds.Boss, null, null).color = UiStyle.Ready;
-            _victoryName = Label("Victory Name", _victory, font, new Vector2(0.2f, 0.02f), new Vector2(0.8f, 0.32f), captionSource, "battle_end");
+            _victoryName = Label("Victory Name", _victory, font, new Vector2(0.2f, 0.6f), new Vector2(0.8f, 0.71f), captionSource, "battle_end");
+
+            // 簡易リザルト（コイン・所持金・ライフの3列）。アイコンは最初に出すときに HUD から写す（ShowSummary）。
+            _summary = RouteNodeIcons.CreateRect("Victory Summary", _victory, new Vector2(0.02f, 0.15f), new Vector2(0.98f, 0.6f));
+            // 数字は HUD の数字と同じフォント（ライフの数字から写す。文字の版のフォントは使わない）。
+            var numberFont = font;
+            foreach (var text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (text.name == "Life" && text.transform.parent != null && text.transform.parent.Find("Life Icon") != null)
+                {
+                    numberFont = text.font;
+                    break;
+                }
+            }
+
+            _coinColumn = SummaryColumn("Coins", 0, font, numberFont, captionSource, "coins", out _coinsSpent, out _coinsGained);
+            _moneyColumn = SummaryColumn("Money", 1, font, numberFont, captionSource, "money", out _moneySpent, out _moneyGained);
+            _lifeColumn = SummaryColumn("Life", 2, font, numberFont, captionSource, "life", out _lifeLost, out _lifeLeft);
+
+            // 次へ: 閉じられるようになったら点滅する下向きの矢印（文字あり版は「タップで次へ」も）。
+            var hint = RouteNodeIcons.CreateRect("Victory Next", _victory, new Vector2(0.3f, 0.01f), new Vector2(0.7f, 0.14f));
+            _tapHint = hint.gameObject.AddComponent<CanvasGroup>();
+            _tapHint.blocksRaycasts = false;
+            var arrow = RouteNodeIcons.CreateRect("Arrow", hint, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            arrow.sizeDelta = new Vector2(64f, 32f);
+            for (var side = -1; side <= 1; side += 2)
+            {
+                var bar = RouteNodeIcons.CreateImage(side < 0 ? "Left" : "Right", arrow, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), UiStyle.Ready, null);
+                bar.raycastTarget = false;
+                bar.rectTransform.sizeDelta = new Vector2(40f, 9f);
+                bar.rectTransform.anchoredPosition = new Vector2(side * 13f, 0f);
+                bar.rectTransform.localRotation = Quaternion.Euler(0f, 0f, side * 35f);
+            }
+
+            _tapName = Label("Next Name", hint, font, Vector2.zero, Vector2.one, captionSource, "battle_tap_next");
+            _tapName.fontSize = 30f;
             _victory.gameObject.SetActive(false);
+        }
+
+        private RectTransform SummaryColumn(string name, int index, TMP_FontAsset font, TMP_FontAsset numberFont, TextModeLabel captionSource, string captionId,
+            out TMP_Text top, out TMP_Text bottom)
+        {
+            var left = index / 3f;
+            var column = RouteNodeIcons.CreateRect(name, _summary, new Vector2(left + 0.01f, 0f), new Vector2(left + 1f / 3f - 0.01f, 1f));
+            top = Number(name + " Top", column, numberFont, new Vector2(0.36f, 0.5f), new Vector2(1f, 1f));
+            bottom = Number(name + " Bottom", column, numberFont, new Vector2(0.36f, 0f), new Vector2(1f, 0.5f));
+            var caption = Label(name + " Name", column, font, new Vector2(-0.05f, -0.05f), new Vector2(0.36f, 0.25f), captionSource, captionId);
+            caption.fontSize = 24f;
+            return column;
+        }
+
+        private static TMP_Text Number(string name, RectTransform parent, TMP_FontAsset font, Vector2 min, Vector2 max)
+        {
+            var label = RouteNodeIcons.CreateRect(name, parent, min, max).gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = font;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 24f;
+            label.fontSizeMax = 64f;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        // 勝利の帯を出すとき: このステージの出入りを入れる。アイコンは HUD のもの（ライフ・所持金・コイン）を写す。
+        private void ShowSummary()
+        {
+            if (!_summaryIcons)
+            {
+                _summaryIcons = true;
+                CopyIcon(FindHudIcon("Coin Icon", "Fixed Spins Icon", null), _coinColumn);
+                CopyIcon(FindHudIcon("Coin Icon", null, MoneyIconArt.BillName), _moneyColumn);
+                CopyIcon(FindHudIcon("Life Icon", null, null), _lifeColumn);
+            }
+
+            var summary = battle.Run.Summary;
+            SetSummaryNumber(_coinsSpent, "-{0}", summary.CoinsSpent, UiStyle.Danger);
+            SetSummaryNumber(_coinsGained, "+{0}", summary.CoinsGained, UiStyle.Coin);
+            SetSummaryNumber(_moneySpent, "-¥{0}", summary.MoneySpent, UiStyle.Danger);
+            SetSummaryNumber(_moneyGained, "+¥{0}", summary.MoneyGained, UiStyle.Yen);
+            SetSummaryNumber(_lifeLost, "-{0}", summary.LifeLost, UiStyle.Danger);
+            SetSummaryNumber(_lifeLeft, "{0}", summary.Life, UiStyle.TextColor);
+            _tapHint.alpha = 0f;
+        }
+
+        private static void SetSummaryNumber(TMP_Text text, string format, int value, Color color)
+        {
+            text.SetText(format, value);
+            text.color = value == 0 && format[0] != '{' ? UiStyle.DisabledTint : color;
+        }
+
+        private void UpdateTapHint()
+        {
+            _tapHint.alpha = battle.CanContinueFromVictory ? 0.55f + 0.45f * Mathf.Cos(Time.unscaledTime * 6f) : 0f;
+            _tapName.gameObject.SetActive(GameSession.TextMode);
+        }
+
+        // 画面に出ている HUD のアイコン（sibling: 隣にあるはずの物、child: 子にあるはずの物）。スロットのコインは固定回転の隣、所持金はお札の子を持つ。
+        private RectTransform FindHudIcon(string iconName, string sibling, string child)
+        {
+            // 最初の勝利で1回だけ探す（スロット側は別のキャンバスのこともある）。
+            foreach (var rect in FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (rect.name != iconName || rect.IsChildOf(_boardOverlay)) continue;
+                var parent = rect.parent;
+                if (!rect.gameObject.activeInHierarchy) continue;
+                if (sibling != null && (parent == null || parent.Find(sibling) == null)) continue;
+                if (child == null || rect.Find(child) != null) return rect;
+            }
+
+            return null;
+        }
+
+        private static void CopyIcon(RectTransform source, RectTransform column)
+        {
+            if (source == null) return;
+            var copy = (RectTransform)Instantiate(source.gameObject, column, false).transform;
+            copy.name = "Icon";
+            copy.gameObject.SetActive(true);
+            copy.anchorMin = new Vector2(0f, 0.25f);
+            copy.anchorMax = new Vector2(0.33f, 1f);
+            copy.offsetMin = copy.offsetMax = Vector2.zero;
+            copy.localScale = Vector3.one;
+            copy.SetAsFirstSibling();
+            // 文字あり版の名前（HUD の欄の名前）は写さない。名前は列の下に別に出す。
+            foreach (var text in copy.GetComponentsInChildren<TMP_Text>(true))
+            {
+                text.gameObject.SetActive(false);
+                Destroy(text.gameObject);
+            }
+
+            foreach (var graphic in copy.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
+            foreach (var image in copy.GetComponentsInChildren<Image>(true)) image.preserveAspect = true;
+            foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true))
+                if (behaviour is not Graphic && behaviour is not LayoutElement && behaviour is not AspectRatioFitter) Destroy(behaviour);
         }
 
         private static TMP_Text Label(string name, RectTransform parent, TMP_FontAsset font, Vector2 min, Vector2 max, TextModeLabel source, string id)
