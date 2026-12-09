@@ -228795,6 +228795,7 @@ MonoBehaviour:
   gridLineWidth: 0.03
   looks:
   - {fileID: 11400000, guid: d3008754b013b9a42b8670fdba9106b0, type: 2}
+  - {fileID: 11400000, guid: 5c347b4b6ba7bd64dbb6ed81ad5ede52, type: 2}
   outerReach: 8
 --- !u!4 &1813959774
 Transform:

@@ -33,18 +33,20 @@ namespace UnitySlotTower.Editor.Setup
 
             EnsureFolder(Folder);
             var city = BuildCity();
+            var facility = BuildFacility();
 
             var serialized = new SerializedObject(view);
             var array = serialized.FindProperty("looks");
-            array.arraySize = 1;
+            array.arraySize = 2;
             array.GetArrayElementAtIndex(0).objectReferenceValue = city;
+            array.GetArrayElementAtIndex(1).objectReferenceValue = facility;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             AssetDatabase.SaveAssets();
             var scene = view.gameObject.scene;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[SlotTower Setup] 舞台の見た目（city）を作って BattleFieldView につないだ（spec 022）。");
+            Debug.Log("[SlotTower Setup] 舞台の見た目（city・facility）を作って BattleFieldView につないだ（spec 022）。");
         }
 
         // 崩れた都市（D-04 ステージ1〜3）。D-07: 障害物はエリアごとに大きめの物でまとめ、外周は暗く静かにする。
@@ -276,6 +278,321 @@ namespace UnitySlotTower.Editor.Setup
             return look;
         }
 
+        // 機械の施設（D-04 ステージ4〜7）。AI の工場の床: 通路は暗い縞鋼板、高台は明るい鋼の台。通れないエリアは機械・コンテナ・配管、
+        // マップの外は通路で区切った機械の区画（塔・タンク・壁）。都市と同じ配置の仕組み（D-06・D-07）を使う。
+        private static StageLook BuildFacility()
+        {
+            var dir = Folder + "/Facility";
+            EnsureFolder(dir);
+            Built.Clear();
+            var floor = TexturedMaterial(dir + "/Facility Floor.mat", "DiamondPlate008C", 0.35f, 0.5f);
+            var deck = TexturedMaterial(dir + "/Facility Deck.mat", "MetalPlates013", 0.35f, 0.5f);
+            var outerGround = TexturedMaterial(dir + "/Facility Outer Ground.mat", "MetalPlates013", 0.2f, 0.4f);
+            outerGround.SetColor("_BaseColor", new Color(0.13f, 0.14f, 0.17f));
+            var lot = TexturedMaterial(dir + "/Facility Lot.mat", "DiamondPlate008C", 0.2f, 0.4f);
+            lot.SetColor("_BaseColor", new Color(0.22f, 0.24f, 0.28f));
+            var hull = TexturedMaterial(dir + "/Facility Hull.mat", "MetalPlates013", 0.3f, 0.6f);
+            hull.SetColor("_BaseColor", new Color(0.36f, 0.4f, 0.47f));
+            var hullDark = TexturedMaterial(dir + "/Facility Hull Dark.mat", "MetalPlates013", 0.3f, 0.6f);
+            hullDark.SetColor("_BaseColor", new Color(0.2f, 0.22f, 0.27f));
+            var glow = UnlitMaterial(dir + "/Facility Cyan Light.mat", Cyan);
+            var glowDim = UnlitMaterial(dir + "/Facility Cyan Light Dim.mat", Cyan * 0.55f);
+            var enemyGlow = UnlitMaterial(dir + "/Facility Gate Light.mat", new Color(1f, 0.25f, 0.2f));
+            var enemyDim = UnlitMaterial(dir + "/Facility Gate Light Dim.mat", new Color(0.45f, 0.08f, 0.07f));
+            var converted = new Dictionary<Material, Material>();
+            System.Action<Transform, string, Vector3, float, float> kit = (root, name, offset, size, yaw) =>
+                Fit(root, SciFiFolder, name, offset, size, yaw, source => SciFiMaterial(dir, converted, source, glowDim));
+
+            // マップの中の通れないエリア（高さはマスの幅の1倍まで、FR-005）。土台は暗い縞鋼板。
+            var blocked = new List<StagePiece>
+            {
+                Piece(dir, "Blocked 1x1 Crates", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    kit(root, "Prop_Crate3", new Vector3(-0.12f, 0f, 0.1f), 0.5f, 10f);
+                    kit(root, "Prop_Crate4", new Vector3(0.22f, 0f, -0.2f), 0.32f, -20f);
+                }),
+                Piece(dir, "Blocked 1x1 Barrels", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    kit(root, "Prop_Barrel_Large", new Vector3(-0.18f, 0f, 0.15f), 0.34f, 0f);
+                    kit(root, "Prop_Barrel_Large", new Vector3(0.2f, 0f, 0.1f), 0.34f, 70f);
+                    kit(root, "Prop_Clamp", new Vector3(0f, 0f, -0.25f), 0.35f, 30f);
+                }),
+                Piece(dir, "Blocked 1x1 Terminal", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    kit(root, "Prop_Computer", new Vector3(0f, 0f, 0.1f), 0.42f, 180f);
+                    kit(root, "Prop_Cable_1", new Vector3(0.1f, 0f, -0.2f), 0.45f, 0f);
+                }),
+                Piece(dir, "Blocked 2x1 Chest", 2, 1, root =>
+                {
+                    Lot(root, lot, 2, 1);
+                    kit(root, "Prop_Chest", new Vector3(-0.3f, 0f, 0f), 1.1f, 0f);
+                    kit(root, "Prop_Crate3", new Vector3(0.65f, 0f, 0.05f), 0.45f, 15f);
+                }),
+                Piece(dir, "Blocked 2x1 Pipes", 2, 1, root =>
+                {
+                    Lot(root, lot, 2, 1);
+                    kit(root, "Prop_PipeHolder", Vector3.zero, 1.9f, 0f);
+                }),
+                Piece(dir, "Blocked 1x2 Pipes", 1, 2, root =>
+                {
+                    Lot(root, lot, 1, 2);
+                    kit(root, "Prop_PipeHolder", Vector3.zero, 1.9f, 90f);
+                }),
+                Piece(dir, "Blocked 3x1 Wall", 3, 1, root =>
+                {
+                    Lot(root, lot, 3, 1);
+                    Bulkhead(root, hull, hullDark, glowDim, 2.8f, false);
+                    kit(root, "Prop_Barrel_Large", new Vector3(1.15f, 0f, -0.3f), 0.28f, 0f);
+                }),
+                Piece(dir, "Blocked 1x3 Wall", 1, 3, root =>
+                {
+                    Lot(root, lot, 1, 3);
+                    Bulkhead(root, hull, hullDark, glowDim, 2.8f, true);
+                    kit(root, "Prop_Crate4", new Vector3(-0.3f, 0f, -1.1f), 0.28f, 20f);
+                }),
+                Piece(dir, "Blocked 2x2 Fan", 2, 2, root =>
+                {
+                    Lot(root, lot, 2, 2);
+                    // 冷却ファンの台: 低い箱の上にファン、手前の面にシアンの帯。
+                    Block(root, hull, new Vector3(0f, 0.2f, 0f), new Vector3(1.7f, 0.4f, 1.7f), 0f);
+                    kit(root, "Prop_Fan_Small", new Vector3(0f, 0.4f, 0f), 1.4f, 0f);
+                    Block(root, glowDim, new Vector3(0f, 0.25f, -0.856f), new Vector3(1.2f, 0.04f, 0.01f), 0f);
+                }),
+                Piece(dir, "Blocked 2x2 Machine", 2, 2, root =>
+                {
+                    Lot(root, lot, 2, 2);
+                    // 止まった機械: 段の付いた箱と、上の通気口、横の配管。
+                    Block(root, hullDark, new Vector3(0f, 0.3f, 0.1f), new Vector3(1.6f, 0.6f, 1.4f), 0f);
+                    Block(root, hull, new Vector3(-0.3f, 0.75f, 0.25f), new Vector3(0.8f, 0.3f, 0.8f), 0f);
+                    kit(root, "Prop_Vent_Big", new Vector3(0.45f, 0.6f, 0f), 0.6f, 90f);
+                    kit(root, "Prop_Barrel_Large", new Vector3(0.65f, 0f, -0.65f), 0.3f, 0f);
+                    Block(root, glowDim, new Vector3(-0.3f, 0.6f, -0.156f), new Vector3(0.6f, 0.04f, 0.01f), 0f);
+                }),
+            };
+
+            // 通路の外の区画: 大きな機械の箱・タンク・柱・壁。奥のほど映る地面の先にあり、高いものが奥からのぞく。
+            var far = new List<StagePiece>
+            {
+                Piece(dir, "Plant 1x1 Low", 1, 1, root => Machine(root, hull, glowDim, 1f, 1f, 1.1f, 1)),
+                Piece(dir, "Plant 2x1 Low", 2, 1, root => Machine(root, hull, glowDim, 2f, 1f, 1.4f, 2)),
+                Piece(dir, "Plant 1x2 Mid", 1, 2, root => Machine(root, hullDark, glowDim, 1f, 2f, 2.2f, 3)),
+                Piece(dir, "Plant 2x2 Mid", 2, 2, root => Machine(root, hull, glowDim, 2f, 2f, 2.6f, 4)),
+                Piece(dir, "Plant 2x2 Tower", 2, 2, root => Machine(root, hullDark, glowDim, 2f, 2f, 4.6f, 5)),
+                Piece(dir, "Plant 1x1 Column", 1, 1, root => kit(root, "Column_Hollow", Vector3.zero, 0.85f, 0f)),
+                Piece(dir, "Plant 2x2 Big Column", 2, 2, root => kit(root, "Column_Large_Straight", Vector3.zero, 1.4f, 0f)),
+                Piece(dir, "Plant 1x1 Pipes", 1, 1, root => kit(root, "Column_Pipes", Vector3.zero, 0.8f, 0f)),
+                Piece(dir, "Plant 2x2 Tanks", 2, 2, root =>
+                {
+                    kit(root, "Prop_Barrel_Large", new Vector3(-0.45f, 0f, 0.4f), 0.95f, 0f);
+                    kit(root, "Prop_Barrel_Large", new Vector3(0.45f, 0f, -0.3f), 0.85f, 90f);
+                }),
+                Piece(dir, "Plant 2x1 Wall", 2, 1, root => kit(root, "WallWindow_Straight", Vector3.zero, 1.9f, 90f)),
+                Piece(dir, "Plant 2x1 Broken Wall", 2, 1, root => kit(root, "WallBand_Straight_Broken", Vector3.zero, 1.9f, 90f)),
+                Piece(dir, "Plant 2x1 Gate", 2, 1, root => kit(root, "Door_Frame_Square", Vector3.zero, 1.9f, 0f)),
+            };
+
+            // 通路にまばらに置く物（床の照明・木箱・配線）。
+            var street = new List<GameObject>
+            {
+                Prefab(dir + "/Aisle Light.prefab", root =>
+                {
+                    kit(root, "Prop_Light_Floor", Vector3.zero, 0.5f, 0f);
+                    PointLight(root, new Vector3(0f, 0.5f, 0f), new Color(0.55f, 0.85f, 1f), 2.2f, 2.2f);
+                }),
+                Prefab(dir + "/Aisle Crates.prefab", root =>
+                {
+                    kit(root, "Prop_Crate3", new Vector3(-0.1f, 0f, 0.1f), 0.4f, 20f);
+                    kit(root, "Prop_Crate4", new Vector3(0.2f, 0f, -0.15f), 0.3f, -10f);
+                }),
+                Prefab(dir + "/Aisle Cable.prefab", root => kit(root, "Prop_Cable_3", Vector3.zero, 0.9f, 0f)),
+                Prefab(dir + "/Aisle Vent.prefab", root => kit(root, "Prop_Vent_Big", Vector3.zero, 0.8f, 0f)),
+            };
+
+            // マップのすぐ周り（1マス）: 低い物の塊。
+            var near = new List<StagePiece>
+            {
+                Piece(dir, "Near 1x1 Crates", 1, 1, root =>
+                {
+                    kit(root, "Prop_Crate3", new Vector3(-0.1f, 0f, 0.1f), 0.45f, 12f);
+                    kit(root, "Prop_Crate4", new Vector3(0.25f, 0f, -0.2f), 0.3f, -15f);
+                }),
+                Piece(dir, "Near 1x1 Barrels", 1, 1, root =>
+                {
+                    kit(root, "Prop_Barrel_Large", new Vector3(-0.15f, 0f, 0.1f), 0.3f, 0f);
+                    kit(root, "Prop_Barrel_Large", new Vector3(0.2f, 0f, -0.1f), 0.3f, 50f);
+                }),
+                Piece(dir, "Near 1x1 Terminal", 1, 1, root => kit(root, "Prop_AccessPoint", new Vector3(0f, 0f, 0f), 0.6f, 90f)),
+                Piece(dir, "Near 2x1 Chest", 2, 1, root => kit(root, "Prop_Chest", Vector3.zero, 1f, 5f)),
+                Piece(dir, "Near 2x1 Cables", 2, 1, root =>
+                {
+                    kit(root, "Prop_Cable_1", new Vector3(-0.4f, 0f, 0f), 0.7f, 90f);
+                    kit(root, "Prop_ItemHolder", new Vector3(0.45f, 0f, 0f), 0.6f, 0f);
+                }),
+                Piece(dir, "Near 2x2 Machine", 2, 2, root =>
+                {
+                    Block(root, hullDark, new Vector3(0f, 0.2f, 0f), new Vector3(1.4f, 0.4f, 1.2f), 0f);
+                    kit(root, "Prop_Fan_Small", new Vector3(0f, 0.4f, 0f), 1f, 0f);
+                }),
+            };
+
+            // P-01: 出現地点は機械側の扉（赤い光の枠）、本拠地は革命軍が持ち込んだ木箱と鋼板の砦とシアンの見張り台。
+            var spawn = Prefab(dir + "/Facility Spawn Gate.prefab", root =>
+            {
+                Lot(root, hullDark, 1, 1);
+                kit(root, "Door_Frame_SquareTall", new Vector3(0f, 0f, 0.05f), 0.95f, 0f);
+                Block(root, enemyDim, new Vector3(0f, 0.4f, 0.06f), new Vector3(0.6f, 0.78f, 0.02f), 0f);
+                Block(root, enemyGlow, new Vector3(0f, 0.86f, -0.02f), new Vector3(0.6f, 0.04f, 0.01f), 0f);
+            });
+            var goal = Prefab(dir + "/Facility Base.prefab", root =>
+            {
+                Lot(root, deck, 1, 1);
+                kit(root, "Prop_Crate3", new Vector3(-0.32f, 0f, -0.3f), 0.3f, 10f);
+                kit(root, "Prop_Crate3", new Vector3(0.32f, 0f, -0.3f), 0.3f, -12f);
+                Block(root, hull, new Vector3(-0.38f, 0.14f, 0.1f), new Vector3(0.12f, 0.28f, 0.6f), 0f);
+                Block(root, hull, new Vector3(0.38f, 0.14f, 0.1f), new Vector3(0.12f, 0.28f, 0.6f), 0f);
+                Block(root, hullDark, new Vector3(0f, 0.4f, 0.15f), new Vector3(0.34f, 0.8f, 0.34f), 0f);
+                Block(root, glow, new Vector3(0f, 0.84f, 0.15f), new Vector3(0.38f, 0.06f, 0.38f), 0f);
+            });
+
+            var look = LoadOrCreate(Folder + "/Facility.asset");
+            look.themeId = "facility";
+            look.groundColor = new Color(0.62f, 0.66f, 0.72f);
+            // 鋼板のテクスチャの錆の茶色を青みに寄せる（D-05 暗い鋼）。
+            look.highGroundColor = new Color(0.74f, 0.88f, 1f);
+            look.blockedColor = new Color(0.16f, 0.17f, 0.2f);
+            look.gridColor = new Color(0.05f, 0.06f, 0.08f);
+            look.groundMaterial = floor;
+            look.highGroundMaterial = deck;
+            look.blockedMaterial = null;
+            look.groundModel = null;
+            look.highGroundModel = null;
+            look.spawnModel = spawn;
+            look.goalModel = goal;
+            look.blockedModels = new GameObject[0];
+            look.blockedPieces = blocked.ToArray();
+            look.baseTowerModels = new GameObject[0];
+            look.modelBaseHeight = 0f;
+            look.outerGroundMaterial = outerGround;
+            look.outerFarPieces = far.ToArray();
+            look.outerNearPieces = near.ToArray();
+            look.outerNearChance = 0.35f;
+            look.outerNearDepth = 1;
+            look.streetProps = street.ToArray();
+            look.streetPropChance = 0.2f;
+            look.cityBlockX = 4;
+            look.cityBlockZ = 3;
+            look.cityExtraRows = 6;
+            look.cityKeep = 0.9f;
+            look.tileTintVariation = 0.05f;
+            look.highEdgeMaterial = glowDim;
+            look.highEdgeWidth = 0.035f;
+            look.backgroundColor = new Color(0.015f, 0.022f, 0.032f);
+            EditorUtility.SetDirty(look);
+            DeleteStalePrefabs(dir);
+            return look;
+        }
+
+        // 長さ length の隔壁（高さはマスの幅以下）。厚みのある本体に、柱ごとの段差と、手前の面にシアンの細い帯。
+        private static void Bulkhead(Transform root, Material hull, Material dark, Material glow, float length, bool alongZ)
+        {
+            Vector3 At(float along, float y, float side) => alongZ ? new Vector3(side, y, along) : new Vector3(along, y, side);
+            Vector3 Size(float along, float y, float side) => alongZ ? new Vector3(side, y, along) : new Vector3(along, y, side);
+            Block(root, dark, At(0f, 0.08f, 0f), Size(length, 0.16f, 0.5f), 0f);
+            Block(root, hull, At(0f, 0.36f, 0f), Size(length - 0.1f, 0.56f, 0.3f), 0f);
+            for (var i = 0; i < 4; i++)
+            {
+                var along = -length * 0.5f + 0.15f + (length - 0.3f) * i / 3f;
+                Block(root, dark, At(along, 0.4f, 0f), Size(0.16f, 0.8f, 0.4f), 0f);
+            }
+
+            Block(root, glow, At(-length * 0.25f, 0.5f, -0.156f), Size(length * 0.35f, 0.035f, 0.01f), 0f);
+        }
+
+        // w×d の機械の区画（施設の遠景）。本体の箱の上に小さな箱と排気筒、手前の面にシアンの細い帯を段ごとに（seed で毎回同じ並び）。
+        private static void Machine(Transform root, Material hull, Material glow, float w, float d, float height, int seed)
+        {
+            var bodyW = w - 0.12f;
+            var bodyD = d - 0.12f;
+            Block(root, hull, new Vector3(0f, height * 0.5f, 0f), new Vector3(bodyW, height, bodyD), 0f);
+            Block(root, hull, new Vector3(bodyW * 0.2f, height + 0.15f, bodyD * 0.1f),
+                new Vector3(bodyW * 0.45f, 0.3f, bodyD * 0.5f), 0f);
+            Block(root, hull, new Vector3(-bodyW * 0.3f, height + 0.35f, bodyD * 0.2f),
+                new Vector3(0.12f, 0.7f, 0.12f), 0f);
+            for (var level = 0.5f; level < height - 0.2f; level += 0.6f)
+            {
+                var h = PiecePacker.Hash(seed * 17, Mathf.RoundToInt(level * 10f));
+                if (h % 100 >= 55) continue;
+                var length = bodyW * (0.3f + (h / 100 % 50) / 100f);
+                var x = (bodyW - length) * 0.5f * ((h / 7 % 2) == 0 ? -1f : 1f);
+                Block(root, glow, new Vector3(x, level, -bodyD * 0.5f - 0.006f), new Vector3(length, 0.04f, 0.01f), 0f);
+            }
+        }
+
+        private const string SciFiFolder = "Assets/UnitySlotTower/Art/Stage/Quaternius/SciFiKit/";
+
+        /// <summary>
+        /// Quaternius の Modular SciFi MegaKit（CC0）のマテリアルを暗い鋼の色のコピーに替える。取り込みで付いた赤・青の版のテクスチャは
+        /// 灰色の版に戻し、光る部分（照明・ケーブルの光）はシアンの発光に、ガラスは暗い色にする。
+        /// </summary>
+        private static Material SciFiMaterial(string dir, Dictionary<Material, Material> cache, Material source, Material glow)
+        {
+            if (source == null) return null;
+            if (cache.TryGetValue(source, out var cached)) return cached;
+            if (source.name.Contains("Light") || source.name.Contains("Blue"))
+            {
+                cache[source] = glow;
+                return glow;
+            }
+
+            EnsureFolder(dir + "/Kit");
+            var material = LoadOrCreateMaterial($"{dir}/Kit/Steel {source.name}.mat", LitShader);
+            var texture = source.HasProperty("_BaseMap") ? source.GetTexture("_BaseMap") : null;
+            Texture2D normal = null;
+            var color = new Color(0.66f, 0.72f, 0.82f);
+            if (texture != null && texture.name.StartsWith("T_Trim"))
+            {
+                var baseName = texture.name.Replace("_Red", "").Replace("_Blue", "");
+                texture = AssetDatabase.LoadAssetAtPath<Texture2D>(SciFiFolder + baseName + ".png");
+                normal = NormalMap(SciFiFolder + baseName.Substring(0, "T_Trim_0x".Length) + "_Normal.png");
+            }
+            else if (texture != null && texture.name.StartsWith("T_PaddedWall"))
+            {
+                normal = NormalMap(SciFiFolder + "T_PaddedWall_Normal.png");
+                color *= 0.8f;
+            }
+            else if (texture == null)
+            {
+                // M_Black・M_Glass など色だけのマテリアル。
+                color = source.name.Contains("Glass") ? new Color(0.06f, 0.1f, 0.14f) : new Color(0.05f, 0.055f, 0.065f);
+            }
+
+            color.a = 1f;
+            material.SetTexture("_BaseMap", texture);
+            material.SetTexture("_BumpMap", normal);
+            if (normal != null) material.EnableKeyword("_NORMALMAP");
+            else material.DisableKeyword("_NORMALMAP");
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Smoothness", source.name.Contains("Glass") ? 0.8f : 0.35f);
+            material.SetFloat("_Metallic", 0.4f);
+            EditorUtility.SetDirty(material);
+            cache[source] = material;
+            return material;
+        }
+
+        private static Texture2D NormalMap(string path)
+        {
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer && importer.textureType != TextureImporterType.NormalMap)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         // 小さな点光源（街灯の光のたまり）。
         private static void PointLight(Transform root, Vector3 position, Color color, float range, float intensity)
         {
@@ -366,12 +683,17 @@ namespace UnitySlotTower.Editor.Setup
         /// 横幅（x・z の大きいほう）が size になるよう縮める。色は暗い鋼の世界に合わせて彩度と明るさを落としたコピーに替える。
         /// </summary>
         private static void Kit(Transform root, string dir, Dictionary<Material, Material> dark, string name, Vector3 offset,
-            float size, float yaw)
+            float size, float yaw) =>
+            Fit(root, KitFolder, name, offset, size, yaw, source => Darken(dir, dark, source));
+
+        // 底を 0・中心を offset に置き、横幅（x・z の大きいほう）が size になるよう縮める。マテリアルは convert で替える。
+        private static void Fit(Transform root, string folder, string name, Vector3 offset, float size, float yaw,
+            System.Func<Material, Material> convert)
         {
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(KitFolder + name + ".fbx");
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(folder + name + ".fbx");
             if (source == null)
             {
-                Debug.LogError($"[SlotTower Setup] 素材が見つからない: {KitFolder}{name}.fbx");
+                Debug.LogError($"[SlotTower Setup] 素材が見つからない: {folder}{name}.fbx");
                 return;
             }
 
@@ -391,7 +713,7 @@ namespace UnitySlotTower.Editor.Setup
             foreach (var r in renderers)
             {
                 var materials = r.sharedMaterials;
-                for (var i = 0; i < materials.Length; i++) materials[i] = Darken(dir, dark, materials[i]);
+                for (var i = 0; i < materials.Length; i++) materials[i] = convert(materials[i]);
                 r.sharedMaterials = materials;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }
