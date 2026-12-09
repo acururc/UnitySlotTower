@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Core
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.StageLook
   themeId: core
-  groundColor: {r: 0.78, g: 0.86, b: 1, a: 1}
-  highGroundColor: {r: 0.62, g: 0.74, b: 0.9, a: 1}
-  blockedColor: {r: 0.1, g: 0.11, b: 0.14, a: 1}
-  gridColor: {r: 0.03, g: 0.04, b: 0.06, a: 1}
+  groundColor: {r: 0.7, g: 0.72, b: 0.76, a: 1}
+  highGroundColor: {r: 0.66, g: 0.7, b: 0.76, a: 1}
+  blockedColor: {r: 0.1, g: 0.1, b: 0.11, a: 1}
+  gridColor: {r: 0.04, g: 0.04, b: 0.05, a: 1}
   groundMaterial: {fileID: 2100000, guid: 4af02b5838dfbb54eb8fcd4bdb79b285, type: 2}
   highGroundMaterial: {fileID: 2100000, guid: ef25be38b464d3048ba2dc17b22720d6, type: 2}
   blockedMaterial: {fileID: 0}
@@ -33,7 +33,7 @@ MonoBehaviour:
   - size: {x: 1, y: 1}
     model: {fileID: 3673616505898743721, guid: ae67cd4e74b64744591e92ba54dd83a6, type: 3}
   - size: {x: 1, y: 1}
-    model: {fileID: 5736918445363608867, guid: a65768a8f510f7c4d8ced5156f086d55, type: 3}
+    model: {fileID: 7241547712404821849, guid: b2d03bd98ad4fae488f3c8baf36d2e4d, type: 3}
   - size: {x: 2, y: 1}
     model: {fileID: 5692465626556741474, guid: 5f19126d5aa50ce41b81140926766f9c, type: 3}
   - size: {x: 1, y: 2}
@@ -59,36 +59,38 @@ MonoBehaviour:
   - size: {x: 2, y: 2}
     model: {fileID: 5646490993439006111, guid: 06e99f02a80ab0f42b061b7dd81a7e24, type: 3}
   - size: {x: 2, y: 2}
-    model: {fileID: 5899904702460894914, guid: 994fd870128f37641abbba5f62b7e6cd, type: 3}
+    model: {fileID: 1063122199232705615, guid: ff5fb55e2d236f948806d2e21578d63c, type: 3}
   - size: {x: 1, y: 1}
-    model: {fileID: 3061490688992627663, guid: d4ad24355c8f44f42bcbf8579e904f9b, type: 3}
+    model: {fileID: 5227155783995049371, guid: a6cd4a2109cc2f447962c94509e74508, type: 3}
   - size: {x: 1, y: 1}
     model: {fileID: 5985824667441822791, guid: 95e9a8bd289cf1d489ed5b88ac5d80f4, type: 3}
   - size: {x: 2, y: 1}
-    model: {fileID: 7268957573063427824, guid: c787d62e8948253489d77af972d60c59, type: 3}
+    model: {fileID: 1591203117071192288, guid: b02cf692657331940aa0f701f3a9a82b, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 582139951922557080, guid: 54879db9fbf2cbd4ab26ac114cef61ce, type: 3}
   streetProps:
   - {fileID: 944460676569199195, guid: 6c9c7b108098ad34d9ba16a32f9ed348, type: 3}
   - {fileID: 7033183270687736368, guid: a84147061fe378a41a0b349879e5d0ad, type: 3}
-  - {fileID: 1407525795238175283, guid: c180e0123963d5142b12a87429a5b0a5, type: 3}
-  streetPropChance: 0.15
+  - {fileID: 5773679043850368994, guid: 1b4bf9f7d564d77459068417a333fe13, type: 3}
+  streetPropChance: 0.25
   cityBlockX: 3
   cityBlockZ: 2
   cityExtraRows: 6
-  cityKeep: 0.95
+  cityKeep: 0.85
   outerNearPieces:
   - size: {x: 1, y: 1}
     model: {fileID: 5501217613542781566, guid: 3c21d235e6675234aa3e743f733e7804, type: 3}
   - size: {x: 1, y: 1}
     model: {fileID: 8703357949662187099, guid: 252d7f2dbc8d80b438dcce44f584067c, type: 3}
   - size: {x: 1, y: 1}
-    model: {fileID: 2474382422014015550, guid: 233933875ac5ca84d868363c11d26794, type: 3}
+    model: {fileID: 305574358578588132, guid: 7b5d5967d9e4a7a449e33c2254683c44, type: 3}
   - size: {x: 2, y: 1}
-    model: {fileID: 379743753877983262, guid: 27b5eb641d0d1954a89f47855876c4f0, type: 3}
+    model: {fileID: 3045654367200918998, guid: f283d4529d624ee4e81e6e8e8ec26724, type: 3}
   - size: {x: 2, y: 1}
     model: {fileID: 576349107400473096, guid: 9c237996f4054d14eada546f5f221b87, type: 3}
-  outerNearChance: 0.3
+  outerNearChance: 0.35
   outerNearDepth: 1
-  tileTintVariation: 0.04
-  highEdgeMaterial: {fileID: 2100000, guid: 6af7a323e86637641b2800f13acf5713, type: 2}
+  tileTintVariation: 0.07
+  highEdgeMaterial: {fileID: 2100000, guid: b9d34fd8b2a3dc046ba390cf65a2dc66, type: 2}
   highEdgeWidth: 0.035
-  backgroundColor: {r: 0.008, g: 0.014, b: 0.024, a: 1}
+  backgroundColor: {r: 0.012, g: 0.013, b: 0.016, a: 1}
