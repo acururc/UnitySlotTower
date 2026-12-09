@@ -60,10 +60,6 @@ MonoBehaviour:
     model: {fileID: 5646490993439006111, guid: 06e99f02a80ab0f42b061b7dd81a7e24, type: 3}
   - size: {x: 2, y: 2}
     model: {fileID: 1063122199232705615, guid: ff5fb55e2d236f948806d2e21578d63c, type: 3}
-  - size: {x: 1, y: 1}
-    model: {fileID: 5227155783995049371, guid: a6cd4a2109cc2f447962c94509e74508, type: 3}
-  - size: {x: 1, y: 1}
-    model: {fileID: 5985824667441822791, guid: 95e9a8bd289cf1d489ed5b88ac5d80f4, type: 3}
   - size: {x: 2, y: 1}
     model: {fileID: 1591203117071192288, guid: b02cf692657331940aa0f701f3a9a82b, type: 3}
   - size: {x: 2, y: 2}
@@ -73,10 +69,11 @@ MonoBehaviour:
   - {fileID: 7033183270687736368, guid: a84147061fe378a41a0b349879e5d0ad, type: 3}
   - {fileID: 5773679043850368994, guid: 1b4bf9f7d564d77459068417a333fe13, type: 3}
   streetPropChance: 0.25
-  cityBlockX: 3
-  cityBlockZ: 2
+  cityBlockX: 4
+  cityBlockZ: 3
   cityExtraRows: 6
-  cityKeep: 0.85
+  cityKeep: 0.8
+  cityIrregular: 0.8
   outerNearPieces:
   - size: {x: 1, y: 1}
     model: {fileID: 5501217613542781566, guid: 3c21d235e6675234aa3e743f733e7804, type: 3}

@@ -56,6 +56,8 @@ namespace UnitySlotTower.Battle
         [Min(0)] public int cityExtraRows = 6;
         [Tooltip("街区の中で建物を残す割合。残らなかった所は空き地。")]
         [Range(0f, 1f)] public float cityKeep = 0.85f;
+        [Tooltip("街区の並びの崩し（0 で碁盤の目のまま）。奥の縦の通りを帯ごとにずらし、通りをところどころ途切れさせ、建物の向き・高さ・位置を揺らす。")]
+        [Range(0f, 1f)] public float cityIrregular;
         [Tooltip("マップの縁から outerNearDepth マス以内を、塊ごとに埋める低い物。その外の1マスはマップを囲む道路。")]
         public StagePiece[] outerNearPieces;
         [Tooltip("塊を残す割合。残らなかった所は空き地。")]

@@ -375,6 +375,7 @@ namespace UnitySlotTower.Battle
             var blockX = Mathf.Max(2, _look.cityBlockX);
             var blockZ = Mathf.Max(2, _look.cityBlockZ);
             var props = _look.streetProps;
+            var irregular = _look.cityIrregular;
             for (var y = minY; y <= maxY; y++)
             {
                 for (var x = minX; x <= maxX; x++)
@@ -390,9 +391,18 @@ namespace UnitySlotTower.Battle
                     }
 
                     // 横と手前はマップを囲む道路。奥は道路を挟まずに建物から始め（映る範囲が狭いので）、blockZ 行ごとに横の通り。
+                    // cityIrregular: 奥の縦の通りを横の通りで区切った帯ごとにずらし、奥の通りをところどころ建物で途切れさせる。
+                    var shift = 0;
+                    var band = y < 0 ? FloorDiv(-y - (depth + 1), blockZ) : 0;
+                    if (irregular > 0f && y < 0) shift = PiecePacker.Hash(band + MapSeed, 17) % blockX;
                     var street = (d == depth + 1 && y >= 0)
                                  || (y < 0 && Mod(-y - (depth + 1), blockZ) == blockZ - 1)
-                                 || Mod(x + depth + 1, blockX) == 0;
+                                 || Mod(x + depth + 1 + shift, blockX) == 0;
+                    if (street && irregular > 0f && y < 0 && d > depth + 1
+                        && (PiecePacker.Hash(x + 3 + MapSeed, y * 5 + 1) % 1000) / 1000f < irregular * 0.4f)
+                    {
+                        street = false;
+                    }
                     if (!street)
                     {
                         city.Add(new GridPoint(x, y));
@@ -407,7 +417,7 @@ namespace UnitySlotTower.Battle
                 }
             }
 
-            PlacePieces(city, _look.outerFarPieces, _outerRoot, "City", OuterGroundTop, _look.cityKeep);
+            PlacePieces(city, _look.outerFarPieces, _outerRoot, "City", OuterGroundTop, _look.cityKeep, irregular);
             // 縁の近くは塊ごとに残すか決める。残らなかった所は空き地になり、ステージの周りにあふれない。
             PlacePieces(near, _look.outerNearPieces, _outerRoot, "Outer Near", OuterGroundTop, _look.outerNearChance);
         }
@@ -424,6 +434,8 @@ namespace UnitySlotTower.Battle
         }
 
         private static int Mod(int value, int divisor) => ((value % divisor) + divisor) % divisor;
+
+        private static int FloorDiv(int value, int divisor) => (value - Mod(value, divisor)) / divisor;
 
         /// <summary>D-07: 通れないマスのつながった所を、大きさの決まった飾りで埋める。ルックに飾りがなければ何もしない。</summary>
         private bool BuildBlockedPieces()
@@ -442,7 +454,8 @@ namespace UnitySlotTower.Battle
             return true;
         }
 
-        private void PlacePieces(List<GridPoint> cells, StagePiece[] pieces, Transform parent, string label, float top, float keep)
+        private void PlacePieces(List<GridPoint> cells, StagePiece[] pieces, Transform parent, string label, float top, float keep,
+            float jitter = 0f)
         {
             if (pieces == null || pieces.Length == 0 || cells.Count == 0) return;
             var sizes = new List<(int X, int Y)>(pieces.Length);
@@ -451,13 +464,21 @@ namespace UnitySlotTower.Battle
             {
                 if (keep < 1f && (PiecePacker.Hash(placement.Origin.X + 7 + MapSeed, placement.Origin.Y - 3) % 1000) / 1000f >= keep) continue;
                 var piece = pieces[placement.Piece];
-                PlacePiece(piece.model, placement.Origin, piece.size.x, piece.size.y, parent,
+                var model = PlacePiece(piece.model, placement.Origin, piece.size.x, piece.size.y, parent,
                     $"{label} {placement.Origin.X},{placement.Origin.Y}", top);
+                if (jitter <= 0f) continue;
+                // 向き・高さ・位置を少しずつ揺らして、碁盤の目に見えないようにする（マップの外の建物だけ）。
+                var hash = PiecePacker.Hash(placement.Origin.X * 3 + MapSeed, placement.Origin.Y * 7 + 11);
+                float Signed(int salt) => ((hash / salt) % 1000) / 999f * 2f - 1f;
+                model.localRotation *= Quaternion.Euler(0f, Signed(1) * 14f * jitter, 0f);
+                var scale = model.localScale;
+                model.localScale = new Vector3(scale.x, scale.y * (1f + Signed(7) * 0.35f * jitter), scale.z);
+                model.localPosition += new Vector3(Signed(13) * 0.2f * jitter, 0f, Signed(17) * 0.2f * jitter);
             }
         }
 
         // w×h マスの長方形（origin が左上）の中心に置く。モデルは上面 0 が地面、奥行きはマスに合わせて伸ばす。
-        private void PlacePiece(GameObject prefab, GridPoint origin, int w, int h, Transform parent, string name, float top)
+        private Transform PlacePiece(GameObject prefab, GridPoint origin, int w, int h, Transform parent, string name, float top)
         {
             var model = Instantiate(prefab, parent, false).transform;
             model.name = $"{name} {prefab.name}";
@@ -467,6 +488,7 @@ namespace UnitySlotTower.Battle
             var first = CellToLocal(origin);
             var last = CellToLocal(new GridPoint(origin.X + w - 1, origin.Y + h - 1));
             model.localPosition = (first + last) * 0.5f + Vector3.up * top;
+            return model;
         }
 
         // マップの外の地面の上面（マスの立方体の下端より少し下）。

@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-09 Asia/Tokyo / 状態: **spec 022（ステージ・背景を世界観に合わせる）実装中。都市（T007）・施設（T009）はユーザー確認済み。AI の中枢（T010）を作り、ユーザーの「近未来感が強い、もう少し荒廃した世界に」で作り直した（v6）。次はユーザーの画像確認（T011、`Artifacts/Automation/Editor/s022/s022-core-v6-summary.png`）→ T012（全テスト・全マップの画像・ライセンス）。**
+更新: 2026-12-09 Asia/Tokyo / 状態: **spec 022（ステージ・背景を世界観に合わせる）実装中。都市（T007）・施設（T009）はユーザー確認済み。AI の中枢（T010）を作り、ユーザーの「近未来感が強い、もう少し荒廃した世界に」で作り直し、「奥の背景が規則的に並びすぎ」で奥の並びを崩した（v9、`StageLook.cityIrregular`）。次はユーザーの画像確認（T011、`Artifacts/Automation/Editor/s022/s022-core-v9-summary.png`）→ T012（全テスト・全マップの画像・ライセンス）。**
 - 中枢: `StageLookSetup.BuildCore`（`Art/Stage/Looks/Core.asset`・`Looks/Core/`）。壊れたサーバー `Rack`（lit＝光る割合、lean＝傾き）・倒れたサーバー `Toppled`・操作卓 `Console`・がれき `Debris`・折れた演算塔 `BrokenSpire` は立方体の自作、遠景の塔は都市の `Ruin` を流用。荒廃感の方針: 光はまばらで暗め、白い光なし、錆の見える鈍い鋼。マスの色は `StageLook.groundColor`/`highGroundColor` が掛かる（マテリアルの _BaseColor ではない）。撮影手順は scratchpad の `rebuild.ps1`（stop→refresh→Setup→Play→ステージ8→撮影×3）を作り直して使う。
 - 施設: `StageLookSetup.BuildFacility`（`Art/Stage/Looks/Facility.asset`・`Looks/Facility/`）。素材 `Art/Stage/Quaternius/SciFiKit/`（Modular SciFi MegaKit の FBX (Unity) 30個とテクスチャ。取り込みで付く `_Red` 版テクスチャは `SciFiMaterial` で灰色版に戻し、光る部分はシアン）。配置の仕組みは都市と同じ（通り＝通路、街区＝機械の区画）。
 - 撮影: `RunState.StageIndex` は1始まり（ステージ4＝ 4 まで `AdvanceStage`）。弓の置く光は所持金 120 が要るので `State.Money.Add(500)` してから `SelectSlot(2)`。

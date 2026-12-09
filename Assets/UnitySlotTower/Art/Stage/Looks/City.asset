@@ -80,6 +80,7 @@ MonoBehaviour:
   cityBlockZ: 4
   cityExtraRows: 6
   cityKeep: 0.85
+  cityIrregular: 0
   outerNearPieces:
   - size: {x: 1, y: 1}
     model: {fileID: 6613776817916041291, guid: bb8e1cce85e2196418017e1d24367429, type: 3}

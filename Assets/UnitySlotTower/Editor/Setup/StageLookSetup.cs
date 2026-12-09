@@ -615,8 +615,6 @@ namespace UnitySlotTower.Editor.Setup
                 Piece(dir, "Tower 2x2 Mid", 2, 2, root => Ruin(root, rack, glow, 2f, 2f, 2.9f, 84)),
                 Piece(dir, "Tower 2x2 High", 2, 2, root => Ruin(root, rack, glowDim, 2f, 2f, 4.6f, 85)),
                 Piece(dir, "Tower 2x2 Broken Spire", 2, 2, root => BrokenSpire(root, rack, trim, glowDim, 4.2f)),
-                Piece(dir, "Tower 1x1 Frame", 1, 1, root => kit(root, "Column_MetalSupport", Vector3.zero, 0.8f, 0f)),
-                Piece(dir, "Tower 1x1 Pipes", 1, 1, root => kit(root, "Column_Pipes", Vector3.zero, 0.8f, 0f)),
                 Piece(dir, "Tower 2x1 Broken Wall", 2, 1, root => kit(root, "WallBand_Straight_Broken", Vector3.zero, 1.9f, 90f)),
                 Piece(dir, "Tower 2x2 Rubble", 2, 2, root =>
                 {
@@ -703,10 +701,12 @@ namespace UnitySlotTower.Editor.Setup
             look.outerNearDepth = 1;
             look.streetProps = street.ToArray();
             look.streetPropChance = 0.25f;
-            look.cityBlockX = 3;
-            look.cityBlockZ = 2;
+            // ユーザー「奥の背景が規則的に並びすぎ」: 通りを帯ごとにずらして途切れさせ、建物の向き・高さを揺らす。
+            look.cityBlockX = 4;
+            look.cityBlockZ = 3;
             look.cityExtraRows = 6;
-            look.cityKeep = 0.85f;
+            look.cityKeep = 0.8f;
+            look.cityIrregular = 0.8f;
             look.tileTintVariation = 0.07f;
             look.highEdgeMaterial = glowDim;
             look.highEdgeWidth = 0.035f;
