@@ -34,19 +34,21 @@ namespace UnitySlotTower.Editor.Setup
             EnsureFolder(Folder);
             var city = BuildCity();
             var facility = BuildFacility();
+            var core = BuildCore();
 
             var serialized = new SerializedObject(view);
             var array = serialized.FindProperty("looks");
-            array.arraySize = 2;
+            array.arraySize = 3;
             array.GetArrayElementAtIndex(0).objectReferenceValue = city;
             array.GetArrayElementAtIndex(1).objectReferenceValue = facility;
+            array.GetArrayElementAtIndex(2).objectReferenceValue = core;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             AssetDatabase.SaveAssets();
             var scene = view.gameObject.scene;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[SlotTower Setup] 舞台の見た目（city・facility）を作って BattleFieldView につないだ（spec 022）。");
+            Debug.Log("[SlotTower Setup] 舞台の見た目（city・facility・core）を作って BattleFieldView につないだ（spec 022）。");
         }
 
         // 崩れた都市（D-04 ステージ1〜3）。D-07: 障害物はエリアごとに大きめの物でまとめ、外周は暗く静かにする。
@@ -493,6 +495,264 @@ namespace UnitySlotTower.Editor.Setup
             EditorUtility.SetDirty(look);
             DeleteStalePrefabs(dir);
             return look;
+        }
+
+        // AI の中枢（D-04 ステージ8）。施設より暗く磨かれた床、整然と並ぶサーバーの列、奥にそびえる演算塔。差し色はシアンを多めに。
+        private static StageLook BuildCore()
+        {
+            var dir = Folder + "/Core";
+            EnsureFolder(dir);
+            Built.Clear();
+            // マスの色は StageLook の groundColor・highGroundColor が掛かる（マテリアルは白のまま）。
+            var floor = TexturedMaterial(dir + "/Core Floor.mat", "MetalPlates013", 0.6f, 0.6f);
+            var deck = TexturedMaterial(dir + "/Core Deck.mat", "Concrete031", 0.5f, 0.2f);
+            var outerGround = TexturedMaterial(dir + "/Core Outer Ground.mat", "MetalPlates013", 0.5f, 0.5f);
+            outerGround.SetColor("_BaseColor", new Color(0.06f, 0.07f, 0.09f));
+            var lot = TexturedMaterial(dir + "/Core Lot.mat", "MetalPlates013", 0.4f, 0.5f);
+            lot.SetColor("_BaseColor", new Color(0.07f, 0.08f, 0.1f));
+            var rack = TexturedMaterial(dir + "/Core Rack.mat", "MetalPlates013", 0.45f, 0.7f);
+            rack.SetColor("_BaseColor", new Color(0.22f, 0.24f, 0.3f));
+            var trim = TexturedMaterial(dir + "/Core Trim.mat", "MetalPlates013", 0.45f, 0.7f);
+            trim.SetColor("_BaseColor", new Color(0.5f, 0.56f, 0.66f));
+            var glow = UnlitMaterial(dir + "/Core Cyan Light.mat", Cyan);
+            var glowDim = UnlitMaterial(dir + "/Core Cyan Light Dim.mat", Cyan * 0.55f);
+            var white = UnlitMaterial(dir + "/Core White Light.mat", new Color(0.8f, 0.95f, 1f));
+            var enemyGlow = UnlitMaterial(dir + "/Core Gate Light.mat", new Color(1f, 0.25f, 0.2f));
+            var enemyDim = UnlitMaterial(dir + "/Core Gate Light Dim.mat", new Color(0.45f, 0.08f, 0.07f));
+            var converted = new Dictionary<Material, Material>();
+            System.Action<Transform, string, Vector3, float, float> kit = (root, name, offset, size, yaw) =>
+                Fit(root, SciFiFolder, name, offset, size, yaw, source => SciFiMaterial(dir, converted, source, glowDim));
+            var leds = new[] { glow, glowDim, white };
+
+            // マップの中の通れないエリア: サーバーの列（高さはマスの幅以下、FR-005）。
+            var blocked = new List<StagePiece>
+            {
+                Piece(dir, "Blocked 1x1 Server", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    Rack(root, rack, trim, leds, Vector3.zero, 0.7f, 0.6f, 0.85f, 11);
+                }),
+                Piece(dir, "Blocked 1x1 Console", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    // 台の上の端末は人影に見えるので、低い操作卓にする。
+                    Console(root, rack, trim, glowDim, new Vector3(0f, 0f, 0.05f), 0.8f);
+                    kit(root, "Prop_Cable_1", new Vector3(0.25f, 0f, -0.32f), 0.35f, 0f);
+                }),
+                Piece(dir, "Blocked 1x1 Node", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    DataNode(root, trim, rack, glow, Vector3.zero, 0.55f, 0.6f);
+                    kit(root, "Prop_Cable_3", new Vector3(0f, 0f, -0.3f), 0.6f, 0f);
+                }),
+                Piece(dir, "Blocked 2x1 Servers", 2, 1, root =>
+                {
+                    Lot(root, lot, 2, 1);
+                    Rack(root, rack, trim, leds, new Vector3(-0.45f, 0f, 0f), 0.8f, 0.6f, 0.85f, 21);
+                    Rack(root, rack, trim, leds, new Vector3(0.45f, 0f, 0f), 0.8f, 0.6f, 0.7f, 22);
+                }),
+                Piece(dir, "Blocked 1x2 Servers", 1, 2, root =>
+                {
+                    Lot(root, lot, 1, 2);
+                    Rack(root, rack, trim, leds, new Vector3(0f, 0f, 0.45f), 0.7f, 0.8f, 0.8f, 31);
+                    Rack(root, rack, trim, leds, new Vector3(0f, 0f, -0.45f), 0.7f, 0.8f, 0.85f, 32);
+                }),
+                Piece(dir, "Blocked 3x1 Servers", 3, 1, root =>
+                {
+                    Lot(root, lot, 3, 1);
+                    Rack(root, rack, trim, leds, new Vector3(-0.95f, 0f, 0f), 0.85f, 0.6f, 0.85f, 41);
+                    Rack(root, rack, trim, leds, new Vector3(0f, 0f, 0f), 0.85f, 0.6f, 0.75f, 42);
+                    Rack(root, rack, trim, leds, new Vector3(0.95f, 0f, 0f), 0.85f, 0.6f, 0.85f, 43);
+                }),
+                Piece(dir, "Blocked 1x3 Servers", 1, 3, root =>
+                {
+                    Lot(root, lot, 1, 3);
+                    Rack(root, rack, trim, leds, new Vector3(0f, 0f, 0.95f), 0.7f, 0.85f, 0.85f, 51);
+                    Rack(root, rack, trim, leds, new Vector3(0f, 0f, 0f), 0.7f, 0.85f, 0.8f, 52);
+                    Rack(root, rack, trim, leds, new Vector3(0f, 0f, -0.95f), 0.7f, 0.85f, 0.85f, 53);
+                }),
+                Piece(dir, "Blocked 2x2 Data Core", 2, 2, root =>
+                {
+                    Lot(root, lot, 2, 2);
+                    // 演算の核: 段の付いた台に光る柱、まわりに配線。
+                    Block(root, trim, new Vector3(0f, 0.1f, 0f), new Vector3(1.6f, 0.2f, 1.6f), 0f);
+                    Block(root, rack, new Vector3(0f, 0.25f, 0f), new Vector3(1.2f, 0.1f, 1.2f), 45f);
+                    DataNode(root, trim, rack, glow, new Vector3(0f, 0.3f, 0f), 0.7f, 0.65f);
+                    kit(root, "Prop_Cable_1", new Vector3(-0.6f, 0.2f, -0.55f), 0.5f, 45f);
+                    kit(root, "Prop_Cable_1", new Vector3(0.6f, 0.2f, 0.55f), 0.5f, 225f);
+                }),
+                Piece(dir, "Blocked 2x2 Cooling", 2, 2, root =>
+                {
+                    Lot(root, lot, 2, 2);
+                    Block(root, rack, new Vector3(0f, 0.2f, 0f), new Vector3(1.7f, 0.4f, 1.7f), 0f);
+                    kit(root, "Prop_Fan_Small", new Vector3(0f, 0.4f, 0f), 1.4f, 0f);
+                    Block(root, glow, new Vector3(0f, 0.25f, -0.856f), new Vector3(1.4f, 0.04f, 0.01f), 0f);
+                }),
+            };
+
+            // 外の区画: 背の高いサーバー塔と演算塔。奥ほど高く、光の筋が並ぶ。
+            var far = new List<StagePiece>
+            {
+                Piece(dir, "Tower 1x1 Low", 1, 1, root => Rack(root, rack, trim, leds, Vector3.zero, 0.85f, 0.85f, 1.2f, 61)),
+                Piece(dir, "Tower 2x1 Low", 2, 1, root =>
+                {
+                    Rack(root, rack, trim, leds, new Vector3(-0.47f, 0f, 0f), 0.88f, 0.85f, 1.6f, 62);
+                    Rack(root, rack, trim, leds, new Vector3(0.47f, 0f, 0f), 0.88f, 0.85f, 1.3f, 63);
+                }),
+                Piece(dir, "Tower 1x2 Mid", 1, 2, root => Rack(root, rack, trim, leds, Vector3.zero, 0.85f, 1.85f, 2.4f, 64)),
+                Piece(dir, "Tower 2x2 Mid", 2, 2, root => Rack(root, rack, trim, leds, Vector3.zero, 1.85f, 1.85f, 3f, 65)),
+                Piece(dir, "Tower 2x2 High", 2, 2, root => Rack(root, rack, trim, leds, Vector3.zero, 1.8f, 1.8f, 5f, 66)),
+                Piece(dir, "Tower 2x2 Spire", 2, 2, root => Spire(root, rack, trim, glow, 6.5f)),
+                Piece(dir, "Tower 1x1 Column", 1, 1, root => kit(root, "Column_Hollow", Vector3.zero, 0.85f, 0f)),
+                Piece(dir, "Tower 1x1 Pipes", 1, 1, root => kit(root, "Column_Pipes", Vector3.zero, 0.8f, 0f)),
+                Piece(dir, "Tower 2x1 Wall", 2, 1, root => kit(root, "WallBand_Straight", Vector3.zero, 1.9f, 90f)),
+            };
+
+            // 通路にまばらに置く物（床の照明・配線・小さな端末）。
+            var street = new List<GameObject>
+            {
+                Prefab(dir + "/Aisle Light.prefab", root =>
+                {
+                    kit(root, "Prop_Light_Floor", Vector3.zero, 0.5f, 0f);
+                    PointLight(root, new Vector3(0f, 0.5f, 0f), new Color(0.55f, 0.85f, 1f), 2.2f, 2.2f);
+                }),
+                Prefab(dir + "/Aisle Cable.prefab", root => kit(root, "Prop_Cable_3", Vector3.zero, 0.9f, 0f)),
+                Prefab(dir + "/Aisle Access Point.prefab", root => kit(root, "Prop_AccessPoint", Vector3.zero, 0.45f, 0f)),
+            };
+
+            // マップのすぐ周り（1マス）: 低いサーバーと端末。
+            var near = new List<StagePiece>
+            {
+                Piece(dir, "Near 1x1 Server", 1, 1, root => Rack(root, rack, trim, leds, Vector3.zero, 0.7f, 0.6f, 0.6f, 71)),
+                Piece(dir, "Near 1x1 Console", 1, 1, root => Console(root, rack, trim, glowDim, Vector3.zero, 0.75f)),
+                Piece(dir, "Near 1x1 Node", 1, 1, root => DataNode(root, trim, rack, glowDim, Vector3.zero, 0.45f, 0.45f)),
+                Piece(dir, "Near 2x1 Servers", 2, 1, root =>
+                {
+                    Rack(root, rack, trim, leds, new Vector3(-0.45f, 0f, 0f), 0.8f, 0.6f, 0.55f, 72);
+                    Rack(root, rack, trim, leds, new Vector3(0.45f, 0f, 0f), 0.8f, 0.6f, 0.65f, 73);
+                }),
+                Piece(dir, "Near 2x1 Cables", 2, 1, root =>
+                {
+                    kit(root, "Prop_Cable_1", new Vector3(-0.4f, 0f, 0f), 0.7f, 90f);
+                    kit(root, "Prop_ItemHolder", new Vector3(0.45f, 0f, 0f), 0.6f, 0f);
+                }),
+            };
+
+            // P-01: 出現地点は中枢の扉（赤い光の枠）、本拠地は革命軍が持ち込んだ木箱と鋼板の砦とシアンの見張り台（施設と同じ形）。
+            var spawn = Prefab(dir + "/Core Spawn Gate.prefab", root =>
+            {
+                Lot(root, rack, 1, 1);
+                kit(root, "Door_Frame_SquareTall", new Vector3(0f, 0f, 0.05f), 0.95f, 0f);
+                Block(root, enemyDim, new Vector3(0f, 0.4f, 0.06f), new Vector3(0.6f, 0.78f, 0.02f), 0f);
+                Block(root, enemyGlow, new Vector3(0f, 0.86f, -0.02f), new Vector3(0.6f, 0.04f, 0.01f), 0f);
+                Block(root, enemyGlow, new Vector3(0f, 0.005f, -0.35f), new Vector3(0.7f, 0.01f, 0.04f), 0f);
+            });
+            var goal = Prefab(dir + "/Core Base.prefab", root =>
+            {
+                Lot(root, deck, 1, 1);
+                kit(root, "Prop_Crate3", new Vector3(-0.32f, 0f, -0.3f), 0.3f, 10f);
+                kit(root, "Prop_Crate3", new Vector3(0.32f, 0f, -0.3f), 0.3f, -12f);
+                Block(root, trim, new Vector3(-0.38f, 0.14f, 0.1f), new Vector3(0.12f, 0.28f, 0.6f), 0f);
+                Block(root, trim, new Vector3(0.38f, 0.14f, 0.1f), new Vector3(0.12f, 0.28f, 0.6f), 0f);
+                Block(root, rack, new Vector3(0f, 0.4f, 0.15f), new Vector3(0.34f, 0.8f, 0.34f), 0f);
+                Block(root, glow, new Vector3(0f, 0.84f, 0.15f), new Vector3(0.38f, 0.06f, 0.38f), 0f);
+            });
+
+            var look = LoadOrCreate(Folder + "/Core.asset");
+            look.themeId = "core";
+            look.groundColor = new Color(0.78f, 0.86f, 1f);
+            look.highGroundColor = new Color(0.62f, 0.74f, 0.9f);
+            look.blockedColor = new Color(0.1f, 0.11f, 0.14f);
+            look.gridColor = new Color(0.03f, 0.04f, 0.06f);
+            look.groundMaterial = floor;
+            look.highGroundMaterial = deck;
+            look.blockedMaterial = null;
+            look.groundModel = null;
+            look.highGroundModel = null;
+            look.spawnModel = spawn;
+            look.goalModel = goal;
+            look.blockedModels = new GameObject[0];
+            look.blockedPieces = blocked.ToArray();
+            look.baseTowerModels = new GameObject[0];
+            look.modelBaseHeight = 0f;
+            look.outerGroundMaterial = outerGround;
+            look.outerFarPieces = far.ToArray();
+            look.outerNearPieces = near.ToArray();
+            look.outerNearChance = 0.3f;
+            look.outerNearDepth = 1;
+            look.streetProps = street.ToArray();
+            look.streetPropChance = 0.15f;
+            look.cityBlockX = 3;
+            look.cityBlockZ = 2;
+            look.cityExtraRows = 6;
+            look.cityKeep = 0.95f;
+            look.tileTintVariation = 0.04f;
+            look.highEdgeMaterial = glow;
+            look.highEdgeWidth = 0.035f;
+            look.backgroundColor = new Color(0.008f, 0.014f, 0.024f);
+            EditorUtility.SetDirty(look);
+            DeleteStalePrefabs(dir);
+            return look;
+        }
+
+        // サーバーの箱（底の中心が center、幅 w・奥行き d・高さ height）。上に縁、手前の面（カメラ側 -z）に段ごとの LED の帯。
+        private static void Rack(Transform root, Material body, Material trim, Material[] leds, Vector3 center, float w, float d,
+            float height, int seed)
+        {
+            Block(root, body, center + new Vector3(0f, height * 0.5f, 0f), new Vector3(w, height, d), 0f);
+            Block(root, trim, center + new Vector3(0f, height + 0.02f, 0f), new Vector3(w + 0.02f, 0.04f, d + 0.02f), 0f);
+            Block(root, trim, center + new Vector3(0f, 0.03f, 0f), new Vector3(w + 0.02f, 0.06f, d + 0.02f), 0f);
+            var front = center.z - d * 0.5f - 0.006f;
+            var step = height > 1.5f ? 0.22f : 0.12f;
+            var row = 0;
+            for (var y = 0.14f; y < height - 0.06f; y += step, row++)
+            {
+                var h = PiecePacker.Hash(seed * 13 + row, row * 7 + 3);
+                if (h % 100 >= 70) continue;
+                var length = w * (0.25f + (h / 100 % 45) / 100f);
+                var x = (w * 0.8f - length) * 0.5f * ((h / 7 % 2) == 0 ? -1f : 1f);
+                Block(root, leds[h / 11 % leds.Length], new Vector3(center.x + x, y, front),
+                    new Vector3(length, step > 0.15f ? 0.05f : 0.03f, 0.01f), 0f);
+            }
+        }
+
+        // 低い操作卓（底の中心が center、幅 width）。奥が高い傾いた天板に、光る画面。
+        private static void Console(Transform root, Material body, Material trim, Material glow, Vector3 center, float width)
+        {
+            Block(root, body, center + new Vector3(0f, 0.2f, 0f), new Vector3(width, 0.4f, 0.5f), 0f);
+            Block(root, trim, center + new Vector3(0f, 0.43f, 0f), new Vector3(width + 0.02f, 0.06f, 0.54f), 0f, -20f);
+            Block(root, glow, center + new Vector3(0f, 0.47f, -0.01f), new Vector3(width * 0.7f, 0.01f, 0.3f), 0f, -20f);
+            Block(root, body, center + new Vector3(0f, 0.6f, 0.2f), new Vector3(width * 0.8f, 0.3f, 0.06f), 0f);
+            Block(root, glow, center + new Vector3(0f, 0.62f, 0.166f), new Vector3(width * 0.65f, 0.18f, 0.01f), 0f);
+        }
+
+        // データの柱（底の中心が center）。台の上に細い柱、柱に光の帯を2本。
+        private static void DataNode(Transform root, Material trim, Material body, Material glow, Vector3 center, float width, float height)
+        {
+            Block(root, trim, center + new Vector3(0f, 0.06f, 0f), new Vector3(width, 0.12f, width), 0f);
+            var pillar = width * 0.45f;
+            Block(root, body, center + new Vector3(0f, height * 0.5f + 0.06f, 0f), new Vector3(pillar, height - 0.12f, pillar), 45f);
+            Block(root, glow, center + new Vector3(0f, height * 0.45f, 0f), new Vector3(pillar + 0.04f, 0.04f, pillar + 0.04f), 45f);
+            Block(root, glow, center + new Vector3(0f, height * 0.75f, 0f), new Vector3(pillar + 0.04f, 0.04f, pillar + 0.04f), 45f);
+            Block(root, glow, center + new Vector3(0f, height, 0f), new Vector3(pillar * 0.6f, 0.04f, pillar * 0.6f), 45f);
+        }
+
+        // 演算塔（2×2、遠景の目印）。細くなる段の上に光の輪。
+        private static void Spire(Transform root, Material body, Material trim, Material glow, float height)
+        {
+            var levels = new[] { (1.8f, 0.35f), (1.3f, 0.7f), (0.9f, 0.95f) };
+            var y = 0f;
+            foreach (var (size, share) in levels)
+            {
+                var top = height * share;
+                Block(root, body, new Vector3(0f, (y + top) * 0.5f, 0f), new Vector3(size, top - y, size), 0f);
+                Block(root, trim, new Vector3(0f, top, 0f), new Vector3(size + 0.06f, 0.06f, size + 0.06f), 0f);
+                Block(root, glow, new Vector3(0f, top - 0.15f, -size * 0.5f - 0.006f), new Vector3(size * 0.8f, 0.05f, 0.01f), 0f);
+                y = top;
+            }
+
+            Block(root, glow, new Vector3(0f, height * 0.5f, -0.906f), new Vector3(0.05f, height * 0.6f, 0.01f), 0f);
+            Block(root, glow, new Vector3(0f, height + 0.1f, 0f), new Vector3(0.2f, 0.4f, 0.2f), 0f);
         }
 
         // 長さ length の隔壁（高さはマスの幅以下）。厚みのある本体に、柱ごとの段差と、手前の面にシアンの細い帯。
