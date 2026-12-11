@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,13 +7,11 @@ using UnitySlotTower.Core.Slot;
 namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
-    /// スロットの6図柄の仮の絵（plan 16.3。M5 で素材に差し替える）。色7＝その色の数字、BAR＝黒い帯、コイン＝金色の二重丸。
+    /// スロットの6図柄の仮の絵（plan 16.3）。2026-12-05 のアイコン画像（<see cref="SpriteFolder"/>）を使う。
     /// 攻撃の印（<see cref="Attack"/>）は操作バーのバーの倍率と早見表に使う。
     /// </summary>
     internal static class SlotSymbolArt
     {
-        private const string FontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
-
         public static readonly Color AttackColor = new Color(0.9f, 0.25f, 0.2f);
         /// <summary>バッファーの印（早見表の緑の▲）の色。</summary>
         public static readonly Color HealColor = new Color(0.25f, 0.75f, 0.3f);
@@ -30,7 +27,6 @@ namespace UnitySlotTower.Editor.Setup
         };
 
         private static Sprite Knob => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-        private static Sprite Box => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
         /// <summary>
         /// <paramref name="cell"/> の子に6図柄を <see cref="SlotSymbol"/> の順で作り、すべて非表示にする（SlotReelView が番号で切り替える）。
@@ -43,37 +39,43 @@ namespace UnitySlotTower.Editor.Setup
             }
         }
 
-        /// <summary>図柄1つの絵を <paramref name="parent"/> いっぱいに作る。</summary>
-        public static RectTransform Create(SlotSymbol symbol, RectTransform parent)
+        /// <summary>図柄の仮の絵（2026-12-05 のアイコン。ファイル名は図柄 ID）を置くフォルダ。</summary>
+        public const string SpriteFolder = "Assets/UnitySlotTower/Art/Icons/Symbols";
+
+        /// <summary>色7の GameObject 名（図柄 ID）なら画像のファイル名を返す。</summary>
+        public static bool SevenFile(string name, out string file)
         {
-            switch (symbol)
+            for (var s = SlotSymbol.Red7; s <= SlotSymbol.Yellow7; s++)
             {
-                case SlotSymbol.Bar:
-                    return CreateImage("Bar", parent, new Vector2(0.12f, 0.32f), new Vector2(0.88f, 0.68f),
-                        new Color(0.1f, 0.1f, 0.12f), Box, false).rectTransform;
-                case SlotSymbol.Coin:
+                if (name == SlotSymbols.Ids[(int)s])
                 {
-                    var root = Circle("Coin", parent, CoinColor);
-                    CreateImage("Inner", root, new Vector2(0.25f, 0.25f), new Vector2(0.75f, 0.75f),
-                        new Color(0.85f, 0.6f, 0.05f), Knob, true);
-                    return root;
-                }
-                default:
-                {
-                    var text = CreateRect(SlotSymbols.Ids[(int)symbol], parent, Vector2.zero, Vector2.one).gameObject
-                        .AddComponent<TextMeshProUGUI>();
-                    text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-                    text.text = "7";
-                    text.color = SevenColors[(int)symbol];
-                    text.fontStyle = FontStyles.Bold;
-                    text.enableAutoSizing = true;
-                    text.fontSizeMin = 10f;
-                    text.fontSizeMax = 200f;
-                    text.alignment = TextAlignmentOptions.Center;
-                    text.raycastTarget = false;
-                    return text.rectTransform;
+                    file = name;
+                    return true;
                 }
             }
+
+            file = null;
+            return false;
+        }
+
+        /// <summary><paramref name="image"/> に Symbols フォルダの <paramref name="file"/>.png を縦横比を保って貼る。</summary>
+        public static void SetSprite(Image image, string file)
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{SpriteFolder}/{file}.png");
+            if (sprite == null) Debug.LogError($"[SlotTower Setup] 図柄の画像がない（Sprite として取り込まれていない）: {file}");
+            image.sprite = sprite;
+            image.color = Color.white;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
+
+        /// <summary>図柄1つの絵を <paramref name="parent"/> いっぱいに作る（Symbols フォルダの画像）。</summary>
+        public static RectTransform Create(SlotSymbol symbol, RectTransform parent)
+        {
+            var art = CreateImage(symbol switch { SlotSymbol.Bar => "Bar", SlotSymbol.Coin => "Coin", _ => SlotSymbols.Ids[(int)symbol] },
+                parent, Vector2.zero, Vector2.one, Color.white, null, true);
+            SetSprite(art, SlotSymbols.Ids[(int)symbol]);
+            return art.rectTransform;
         }
 
         /// <summary>攻撃の印（赤丸に上矢印）。</summary>
