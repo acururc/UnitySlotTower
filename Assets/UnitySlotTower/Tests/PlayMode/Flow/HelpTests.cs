@@ -97,10 +97,10 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(help.OpenButton.gameObject.activeInHierarchy, Is.True, "一時停止中に「?」が出ない");
             help.OpenButton.onClick.Invoke();
             Assert.That(help.IsOpen, Is.True, "「?」で開かない");
-            // spec 016 FR-004: 数値は 青7・黄7・バーの秒数（slot_rules.csv: 6・5・15、spec 018）と、味方のブロック・コスト・待ち秒数（units.csv）だけ。
+            // spec 016 FR-004: 数値は 白7・黄7・バーの秒数（slot_rules.csv: 6・5・15、spec 018）と、味方のブロック・コスト・待ち秒数（units.csv）だけ。
             var seconds = (TMP_Text[])Field(help, "secondsTexts");
-            Assert.That((seconds[(int)SlotSymbol.Blue7].text, seconds[(int)SlotSymbol.Yellow7].text, seconds[(int)SlotSymbol.Bar].text),
-                Is.EqualTo(("6", "5", "15")), "青7・黄7・バーの秒数");
+            Assert.That((seconds[(int)SlotSymbol.White7].text, seconds[(int)SlotSymbol.Yellow7].text, seconds[(int)SlotSymbol.Bar].text),
+                Is.EqualTo(("6", "5", "15")), "白7・黄7・バーの秒数");
             Assert.That(seconds[(int)SlotSymbol.Red7] == null && seconds[(int)SlotSymbol.Green7] == null && seconds[(int)SlotSymbol.Coin] == null,
                 Is.True, "秒数のない図柄に数字がある");
             var rows = (HelpScreen.UnitRow[])Field(help, "unitRows");

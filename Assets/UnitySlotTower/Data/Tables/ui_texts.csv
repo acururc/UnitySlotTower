@@ -22,6 +22,7 @@ bar_attack_rate,攻撃力
 bar_money_rate,獲得金
 bar_stop,停止
 bar_poison,毒
+bar_attack_speed,攻撃速度
 cabinet_lever,レバー（Space）
 showcase_lever,レバーを引こう！
 cabinet_fixed,回数固定
@@ -52,11 +53,12 @@ help2_bet_2,コイン2枚：上段と中段が有効
 help2_bet_3,コイン3枚：3段すべて有効
 help2_bet_spin,レバーを引き、有効な段に同じ図柄が3つ揃うと効果。同時に2段・3段揃うと強くなる
 help2_red7,赤7：敵全員にダメージ
-help2_blue7,青7：敵全員がしばらく止まる
+help2_blue7,青7：しばらく味方の攻撃速度が上がる
 help2_green7,緑7：味方全員のHPが回復
 help2_yellow7,黄7：敵全員がしばらく毒を受ける
 help2_bar,バー：しばらく味方の攻撃力が上がる
 help2_coin,コイン：このステージ中、敵が落とすお金アップ
+help2_white7,白7：敵全員がしばらく止まる
 help2_unit_tank,タンク（地面）：敵をたくさん止める。攻撃はしない
 help2_unit_sword,剣士（地面）：敵を止めて斬る
 help2_unit_archer,弓兵（高台）：遠くの敵を撃つ。空の敵を先に狙う

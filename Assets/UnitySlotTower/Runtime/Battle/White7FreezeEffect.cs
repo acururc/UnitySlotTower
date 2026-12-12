@@ -8,13 +8,13 @@ using UnitySlotTower.Slot;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// 青7の凍結の演出（spec 004 FR-001・FR-002・FR-004、plan 3章）。<see cref="Red7BreathEffect"/> と同じく 3D のフィールドの上の
+    /// 白7の凍結の演出（spec 004 FR-001・FR-002・FR-004、plan 3章）。<see cref="Red7BreathEffect"/> と同じく 3D のフィールドの上の
     /// パーティクルを戦闘カメラで写す。揃うと 予兆（盤面の奥の端が青白く光る）→ 冷気（霜と雪の帯が奥から手前へ進み、地面に霜を残す）
-    /// と進み、Core が停止を始めた瞬間（<see cref="BattleController.BlueFroze"/>）に盤面全体が凍りついてカメラが小さく揺れる。
+    /// と進み、Core が停止を始めた瞬間（<see cref="BattleController.WhiteFroze"/>）に盤面全体が凍りついてカメラが小さく揺れる。
     /// 停止の間は敵ごとに氷の塊（メッシュのパーティクル）を付け、停止が切れた瞬間に砕く。時間は戦闘の時間（Time.deltaTime）。
-    /// パーティクルは Setup（Build Blue7 Freeze Effect）が作るので Inspector で調整できる。
+    /// パーティクルは Setup（Build White7 Freeze Effect）が作るので Inspector で調整できる。
     /// </summary>
-    public sealed class Blue7FreezeEffect : MonoBehaviour
+    public sealed class White7FreezeEffect : MonoBehaviour
     {
         // 凍結が来ないとき（ステージが先に終わった）に冷気を止めるまでの、待ち時間を過ぎてからの余裕（秒）。
         private const float FreezeGrace = 0.5f;
@@ -82,7 +82,7 @@ namespace UnitySlotTower.Battle
         private int _expectedFreezes;
         private BattleCameraShake _shake;
 
-        /// <summary>青7で始めた冷気の数（テスト用）。</summary>
+        /// <summary>白7で始めた冷気の数（テスト用）。</summary>
         public int PlayCount { get; private set; }
 
         /// <summary>凍結した数（テスト用）。</summary>
@@ -113,14 +113,14 @@ namespace UnitySlotTower.Battle
         private void OnEnable()
         {
             cabinet.Aligned += OnAligned;
-            battle.BlueFroze += OnFroze;
+            battle.WhiteFroze += OnFroze;
             battle.NodeBegan += OnNodeBegan;
         }
 
         private void OnDisable()
         {
             cabinet.Aligned -= OnAligned;
-            battle.BlueFroze -= OnFroze;
+            battle.WhiteFroze -= OnFroze;
             battle.NodeBegan -= OnNodeBegan;
         }
 
@@ -134,14 +134,14 @@ namespace UnitySlotTower.Battle
         private void OnAligned(SlotSymbol symbol)
         {
             var field = battle.Field;
-            if (symbol != SlotSymbol.Blue7 || field?.Effects == null || fieldView.Map == null)
+            if (symbol != SlotSymbol.White7 || field?.Effects == null || fieldView.Map == null)
             {
                 return;
             }
 
             PlayCount++;
             _expectedFreezes++;
-            var delay = (float)field.Effects.BlueDelaySteps / SimulationClock.StepsPerSecond;
+            var delay = (float)field.Effects.WhiteDelaySteps / SimulationClock.StepsPerSecond;
             // 待ちが 0 なら凍結は揃いと同時（ApplySlot の中）なので冷気は出さない。
             if (delay > 0f)
             {

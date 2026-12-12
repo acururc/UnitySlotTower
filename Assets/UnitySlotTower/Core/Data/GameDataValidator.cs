@@ -33,7 +33,10 @@ namespace UnitySlotTower.Core.Data
             ColumnRule.Float("stop_interval_seconds", 0, 60),
             ColumnRule.Float("red_hp_rate", 0, 10),
             ColumnRule.Float("red_delay_seconds", 0, 10),
-            ColumnRule.Float("blue_stop_seconds", 0, 600),
+            ColumnRule.Float("white_stop_seconds", 0, 600),
+            ColumnRule.Float("white_delay_seconds", 0, 10),
+            ColumnRule.Float("blue_speed_step", 0, 10),
+            ColumnRule.Float("blue_speed_seconds", 0, 600),
             ColumnRule.Float("blue_delay_seconds", 0, 10),
             ColumnRule.Float("green_heal_rate", 0, 10),
             ColumnRule.Float("green_delay_seconds", 0, 10),
@@ -59,7 +62,7 @@ namespace UnitySlotTower.Core.Data
 
         // Schemas より前に置く（静的フィールドは書いた順に初期化される）。
         private static readonly string[] OutcomeIds =
-            { "red7", "blue7", "green7", "yellow7", "bar", "coin", SlotSymbols.MissId };
+            { "red7", "blue7", "green7", "yellow7", "bar", "coin", "white7", SlotSymbols.MissId };
 
         private static readonly TableSchema[] Schemas =
         {

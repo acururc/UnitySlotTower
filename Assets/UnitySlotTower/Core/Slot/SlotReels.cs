@@ -4,14 +4,14 @@ using UnitySlotTower.Core.Data;
 namespace UnitySlotTower.Core.Slot
 {
     /// <summary>
-    /// slot_reels.csv: 3本のリールの並び（D-62、plan 16.3）。列は <c>reel, index, symbol</c>（reel は左から 0〜2、index は 0〜5）。
+    /// slot_reels.csv: 3本のリールの並び（D-62、plan 16.3）。列は <c>reel, index, symbol</c>（reel は左から 0〜2、index は 0〜6）。
     /// 停止位置 s のとき中段に s、上段に s-1、下段に s+1 が見える（<see cref="ReelLayout"/>、端は循環）。
     /// </summary>
     public sealed class SlotReels
     {
         public const string FileName = "slot_reels.csv";
         public const int ReelCount = 3;
-        public const int ReelLength = 6;
+        public const int ReelLength = 7;
 
         private readonly ReelLayout[] _reels;
 
@@ -37,7 +37,7 @@ namespace UnitySlotTower.Core.Slot
         }
 
         /// <summary>
-        /// 並びの決まりに合わない点。各リールに6図柄が1つずつあり、どの図柄を中段に揃えても上段・下段が揃わないこと（FR-041）。
+        /// 並びの決まりに合わない点。各リールに7図柄が1つずつあり、どの図柄を中段に揃えても上段・下段が揃わないこと（FR-041）。
         /// </summary>
         public IReadOnlyList<string> Problems()
         {

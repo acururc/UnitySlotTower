@@ -40,6 +40,9 @@ namespace UnitySlotTower.Core.Audio
 
         // 2026-12-04: 札の強化に成功した音。
         Upgrade,
+
+        // spec 023: 白7（凍結、旧青7の音）。青7は攻撃速度アップの音になる。
+        White7,
     }
 
     /// <summary>BGM（spec 014 FR-004）。</summary>

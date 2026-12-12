@@ -363,7 +363,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Duplicate_Slot_Outcome_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("bar,4", "coin,4");
+            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("bar,3", "coin,3");
 
             var report = GameDataValidator.ValidateAll(files);
 
@@ -375,7 +375,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Slot_Table_Not_Totalling_20_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("coin,4", "coin,5");
+            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("coin,2", "coin,3");
 
             var report = GameDataValidator.ValidateAll(files);
 
@@ -386,7 +386,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         public void Unknown_Slot_Outcome_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("bar,4", "seven,4");
+            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("bar,3", "seven,3");
 
             var report = GameDataValidator.ValidateAll(files);
 

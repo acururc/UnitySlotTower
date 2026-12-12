@@ -161,6 +161,7 @@ namespace UnitySlotTower.Editor.Setup
                 (CanvasGroup)serialized.FindProperty("moneyRateGroup").objectReferenceValue,
                 (CanvasGroup)serialized.FindProperty("stopEffectGroup").objectReferenceValue,
                 (CanvasGroup)serialized.FindProperty("poisonEffectGroup").objectReferenceValue,
+                (CanvasGroup)serialized.FindProperty("speedEffectGroup").objectReferenceValue, // spec 023（Apply White7 And Icons が作る、なければ null）
             };
             var oldParents = new Transform[items.Length];
             // 変更3 D-09: 欄の上端から下へ縦に並べる。高さは帯の欄の高さ（1つ目は帯の中、2つ目からは帯の下の戦闘部分に重なる）。
@@ -169,7 +170,7 @@ namespace UnitySlotTower.Editor.Setup
             for (var i = 0; i < items.Length; i++)
             {
                 // 変更10 D-23: お金の倍率は時間がないので欄に並べず、所持金の隣（BuildDrawer）へ。
-                if (i == SlotSkillTray.Money)
+                if (i == SlotSkillTray.Money || items[i] == null)
                 {
                     continue;
                 }

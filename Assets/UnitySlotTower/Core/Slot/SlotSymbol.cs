@@ -2,7 +2,7 @@ using UnitySlotTower.Core.Data;
 
 namespace UnitySlotTower.Core.Slot
 {
-    /// <summary>リールの図柄（D-61、plan 16.3）。色7の4つ・バー・コイン。</summary>
+    /// <summary>リールの図柄（D-61、plan 16.3）。色7の4つ・バー・コイン・白7。白7は値を変えないよう末尾（spec 023）。</summary>
     public enum SlotSymbol
     {
         Red7,
@@ -11,14 +11,15 @@ namespace UnitySlotTower.Core.Slot
         Yellow7,
         Bar,
         Coin,
+        White7,
     }
 
     public static class SlotSymbols
     {
-        public const int Count = 6;
+        public const int Count = 7;
 
         /// <summary>CSV の図柄 ID（<see cref="SlotSymbol"/> の順）。</summary>
-        public static readonly string[] Ids = { "red7", "blue7", "green7", "yellow7", "bar", "coin" };
+        public static readonly string[] Ids = { "red7", "blue7", "green7", "yellow7", "bar", "coin", "white7" };
 
         /// <summary>抽選表の出目でハズレを表す ID。</summary>
         public const string MissId = "miss";

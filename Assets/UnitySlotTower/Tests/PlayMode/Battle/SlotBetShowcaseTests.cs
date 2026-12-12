@@ -224,7 +224,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return null;
             Assert.That(guide.IsShown, Is.False, "引いても暗幕と矢印が消えない");
             yield return WaitForStop();
-            Assert.That(_cabinet.Hits, Is.EqualTo(BattleController.ShowcaseHits), "決め打ちの三重当たり（赤7・青7・黄7）でない");
+            Assert.That(_cabinet.Hits, Is.EqualTo(BattleController.ShowcaseHits), "決め打ちの三重当たり（赤7・白7・黄7）でない");
             Assert.That(_battle.Field.IsShowcaseHolding, Is.False, "揃っても動き出さない");
             yield return null;
             Assert.That(_cabinet.SelectedBet, Is.EqualTo(1), "見せ場の後に賭けが1枚に戻らない（spec 015 FR-003）");
@@ -242,7 +242,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return null;
             var effects = _battle.Field.Effects;
             Assert.That((_battle.Field.ShowcaseFinished, effects.IsStopped, effects.IsStopPending, effects.IsPoisoned, effects.IsPoisonPending),
-                Is.EqualTo((true, false, false, false, false)), "群れの全滅で青7と黄7の効果が消えない（spec 015 FR-007）");
+                Is.EqualTo((true, false, false, false, false)), "群れの全滅で白7と黄7の効果が消えない（spec 015 FR-007）");
             Assert.That((_battle.Wallet.Coins, _cabinet.Wallet.Coins), Is.EqualTo((money, 0)), "見せ場の群れがお金を落とした（spec 015 FR-005）");
             _battle.Wallet.Add(_battle.Units.All[0].Cost);
             Assert.That(_battle.Deployment.Select(unitId), Is.EqualTo(UnitySlotTower.Core.Battle.SummonResult.Summoned),

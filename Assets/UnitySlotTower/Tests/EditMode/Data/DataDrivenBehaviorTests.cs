@@ -133,7 +133,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         {
             var changed = TablePaths.ReadAll();
             Set(changed, SlotPatterns.FileName, "count", "6", ("outcome", "red7"));
-            Set(changed, SlotPatterns.FileName, "count", "1", ("outcome", "bar"));
+            Set(changed, SlotPatterns.FileName, "count", "0", ("outcome", "bar"));
             AssertValid(changed);
 
             const int spins = 2000;

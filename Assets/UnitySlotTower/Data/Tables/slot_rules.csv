@@ -3,7 +3,10 @@ first_stop_seconds,0.6
 stop_interval_seconds,0.4
 red_hp_rate,0.4
 red_delay_seconds,1
-blue_stop_seconds,6
+white_stop_seconds,6
+white_delay_seconds,1
+blue_speed_step,0.5
+blue_speed_seconds,15
 blue_delay_seconds,1
 green_heal_rate,0.6
 green_delay_seconds,1

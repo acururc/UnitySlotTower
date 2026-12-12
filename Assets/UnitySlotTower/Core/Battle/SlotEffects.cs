@@ -6,7 +6,7 @@ using UnitySlotTower.Core.Slot;
 namespace UnitySlotTower.Core.Battle
 {
     /// <summary>
-    /// 1つの戦闘の間だけ効く出目の効果（FR-112、plan 2.3）。停止（青7）・毒（黄7）・攻撃力（バー）は残りステップ数で持ち、
+    /// 1つの戦闘の間だけ効く出目の効果（FR-112、plan 2.3）。停止（白7）・毒（黄7）・攻撃力（バー）・攻撃速度（青7、spec 023）は残りステップ数で持ち、
     /// <see cref="Battlefield.Advance"/> の中でだけ減る（倍速・スロー・一時停止に従う、E-26）。コインは所持金のドロップの倍率を上げる。
     /// 全体ダメージ（赤7）と回復（緑7）はその場の効果なので <see cref="Battlefield.ApplySlot"/> が直接出す。
     /// 効果の強さは同じ回に揃った数の倍率（rate、1 / 1.2 / 1.5、spec 018 FR-002・FR-003）。賭け枚数では変わらない。
@@ -18,7 +18,9 @@ namespace UnitySlotTower.Core.Battle
         private readonly int _poisonTickSteps;
         private readonly int _baseStopSteps;
         private readonly int _baseAttackSteps;
+        private readonly int _baseSpeedSteps;
         private int _poisonTickCount;
+        private double _pendingSpeedRate = 1;
         private double _poisonRate = 1;
         private double _pendingStopRate = 1;
         private double _pendingPoisonRate = 1;
@@ -43,13 +45,16 @@ namespace UnitySlotTower.Core.Battle
                 _symbolRates[i] = symbolRate?.Invoke((SlotSymbol)i) ?? 1d;
             }
 
-            _baseStopSteps = StepsOf(rules.BlueStopSeconds * SymbolRate(SlotSymbol.Blue7));
+            _baseStopSteps = StepsOf(rules.WhiteStopSeconds * SymbolRate(SlotSymbol.White7));
             StopSteps = _baseStopSteps;
             PoisonSteps = StepsOf(rules.YellowPoisonSeconds);
             _baseAttackSteps = StepsOf(rules.BarSeconds);
             AttackSteps = _baseAttackSteps;
-            RedDelaySteps = Math.Max(0, StepsOf(rules.RedDelaySeconds));
+            _baseSpeedSteps = StepsOf(rules.BlueSpeedSeconds);
+            SpeedSteps = _baseSpeedSteps;
             BlueDelaySteps = Math.Max(0, StepsOf(rules.BlueDelaySeconds));
+            RedDelaySteps = Math.Max(0, StepsOf(rules.RedDelaySeconds));
+            WhiteDelaySteps = Math.Max(0, StepsOf(rules.WhiteDelaySeconds));
             GreenDelaySteps = Math.Max(0, StepsOf(rules.GreenDelaySeconds));
             YellowDelaySteps = Math.Max(0, StepsOf(rules.YellowDelaySeconds));
             BarDelaySteps = Math.Max(0, StepsOf(rules.BarDelaySeconds));
@@ -69,8 +74,8 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>赤7が揃ってからダメージが入るまでのステップ（spec 003 FR-005）。0 ならすぐ。</summary>
         public int RedDelaySteps { get; }
 
-        /// <summary>青7が揃ってから停止が始まる（盤面が凍りつく）までのステップ（spec 004 FR-003）。0 ならすぐ。</summary>
-        public int BlueDelaySteps { get; }
+        /// <summary>白7が揃ってから停止が始まる（盤面が凍りつく）までのステップ（spec 004 FR-003）。0 ならすぐ。</summary>
+        public int WhiteDelaySteps { get; }
 
         /// <summary>緑7が揃ってから回復する（光の柱が立つ）までのステップ（spec 005 FR-002）。0 ならすぐ。</summary>
         public int GreenDelaySteps { get; }
@@ -96,7 +101,7 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>凍りつくまでの残りステップ。0 なら待っていない。</summary>
         public int StopDelayStepsLeft { get; private set; }
 
-        /// <summary>青7が揃い、凍りつくのを待っている（spec 004 FR-003）。</summary>
+        /// <summary>白7が揃い、凍りつくのを待っている（spec 004 FR-003）。</summary>
         public bool IsStopPending => StopDelayStepsLeft > 0;
 
         public int StopStepsLeft { get; private set; }
@@ -108,6 +113,29 @@ namespace UnitySlotTower.Core.Battle
 
         public bool IsPoisoned => PoisonStepsLeft > 0;
         public bool IsAttackUp => AttackStepsLeft > 0;
+
+        /// <summary>今回（直近に始まった）攻撃速度アップの長さ（ステップ、倍率込み、spec 023 FR-004）。表示の円ゲージの分母。</summary>
+        public int SpeedSteps { get; private set; }
+
+        public int SpeedStepsLeft { get; private set; }
+
+        /// <summary>青7の攻撃速度アップの効果中（spec 023 FR-004）。</summary>
+        public bool IsSpeedUp => SpeedStepsLeft > 0;
+
+        /// <summary>青7が揃ってから攻撃速度アップが始まるまでのステップ（spec 023）。0 ならすぐ。</summary>
+        public int BlueDelaySteps { get; }
+
+        /// <summary>攻撃速度アップが始まるまでの残りステップ。0 なら待っていない。</summary>
+        public int SpeedDelayStepsLeft { get; private set; }
+
+        /// <summary>青7が揃い、攻撃速度アップが始まるのを待っている。</summary>
+        public bool IsSpeedPending => SpeedDelayStepsLeft > 0;
+
+        /// <summary>攻撃速度の倍率: 青7の効果中は <see cref="BlueSpeedRate"/>、それ以外は1。攻撃の間隔をこれで割る。</summary>
+        public double SpeedRate => IsSpeedUp ? BlueSpeedRate : 1;
+
+        /// <summary>青7の攻撃速度の倍率（1 + blue_speed_step × 図柄の倍率、spec 023 FR-004・FR-005）。</summary>
+        public double BlueSpeedRate => Tidy(1 + _rules.BlueSpeedStep * SymbolRate(SlotSymbol.Blue7));
 
         /// <summary>倍率に入ったコインの段数（揃えたときの倍率の合計、spec 018 D4）。</summary>
         public double Coins { get; private set; }
@@ -220,19 +248,19 @@ namespace UnitySlotTower.Core.Battle
         }
 
         /// <summary>
-        /// 青7が揃った: 待ちが 0 ならその場で停止を始めて true、そうでなければ凍りつくまでの待ちを入れて false（spec 004 FR-003）。
+        /// 白7が揃った: 待ちが 0 ならその場で停止を始めて true、そうでなければ凍りつくまでの待ちを入れて false（spec 004 FR-003）。
         /// 待ち中にもう一度来たら待ちを最初に戻す（ふつうは抽選で外れるので起きない）。
         /// </summary>
         public bool QueueStop(double rate = 1)
         {
-            if (BlueDelaySteps <= 0)
+            if (WhiteDelaySteps <= 0)
             {
                 StartStop(rate);
                 return true;
             }
 
             _pendingStopRate = rate;
-            StopDelayStepsLeft = BlueDelaySteps;
+            StopDelayStepsLeft = WhiteDelaySteps;
             return false;
         }
 
@@ -285,7 +313,7 @@ namespace UnitySlotTower.Core.Battle
             return true;
         }
 
-        /// <summary>青7の停止と黄7の毒を、発動待ちも含めて消す（spec 015 FR-007: 見せ場の群れが全滅したとき）。</summary>
+        /// <summary>白7の停止と黄7の毒を、発動待ちも含めて消す（spec 015 FR-007: 見せ場の群れが全滅したとき）。</summary>
         public void ClearStopAndPoison()
         {
             StopStepsLeft = 0;
@@ -331,20 +359,55 @@ namespace UnitySlotTower.Core.Battle
             return true;
         }
 
+        /// <summary>攻撃速度アップを始める（長さが倍率倍、バーと同じ）。効果中なら長さを最初に戻す（倍率は重ならない）。</summary>
+        public void StartSpeed(double rate = 1)
+        {
+            SpeedSteps = Scale(_baseSpeedSteps, rate);
+            SpeedStepsLeft = SpeedSteps;
+        }
+
+        /// <summary>青7が揃った: 待ちが 0 ならその場で攻撃速度アップを始めて true、そうでなければ待ちを入れて false（spec 023 FR-004）。</summary>
+        public bool QueueSpeed(double rate = 1)
+        {
+            if (BlueDelaySteps <= 0)
+            {
+                StartSpeed(rate);
+                return true;
+            }
+
+            _pendingSpeedRate = rate;
+            SpeedDelayStepsLeft = BlueDelaySteps;
+            return false;
+        }
+
+        /// <summary>攻撃速度アップの待ちを1ステップ減らし、0 になったら始めて true。<see cref="Step"/> の後に呼ぶ。</summary>
+        internal bool StepSpeedDelay()
+        {
+            if (SpeedDelayStepsLeft <= 0 || --SpeedDelayStepsLeft > 0)
+            {
+                return false;
+            }
+
+            StartSpeed(_pendingSpeedRate);
+            return true;
+        }
+
         /// <summary>
-        /// 発動中の出目（E-11）。青7・黄7・バーは残り時間がある間（青7は凍りつくのを待つ間も、spec 004 FR-005。黄7は沼が弾けるのを待つ間も、spec 006 FR-005。バーは闘気が爆発するのを待つ間も、spec 007 FR-005）、
+        /// 発動中の出目（E-11）。白7・黄7・バー・青7（spec 023）は残り時間がある間（白7は凍りつくのを待つ間も、spec 004 FR-005。黄7は沼が弾けるのを待つ間も、spec 006 FR-005。バーは闘気が爆発するのを待つ間も、spec 007 FR-005）、
         /// コインは倍率が上限に達したら（待っている分を足して、spec 009 FR-004）true。赤7・緑7は常に false。
         /// </summary>
         public bool IsActive(SlotSymbol symbol)
         {
             switch (symbol)
             {
-                case SlotSymbol.Blue7:
+                case SlotSymbol.White7:
                     return IsStopped || IsStopPending;
                 case SlotSymbol.Yellow7:
                     return IsPoisoned || IsPoisonPending;
                 case SlotSymbol.Bar:
                     return IsAttackUp || IsAttackPending;
+                case SlotSymbol.Blue7:
+                    return IsSpeedUp || IsSpeedPending;
                 case SlotSymbol.Coin:
                     // 待っている分も数える（spec 009 FR-004）。
                     return CoinRateOf(Coins + PendingCoins) >= _rules.CoinCap - CapEpsilon;
@@ -382,6 +445,11 @@ namespace UnitySlotTower.Core.Battle
             if (AttackStepsLeft > 0)
             {
                 AttackStepsLeft--;
+            }
+
+            if (SpeedStepsLeft > 0)
+            {
+                SpeedStepsLeft--;
             }
 
             return poisonTick;

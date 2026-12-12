@@ -158,10 +158,13 @@ namespace UnitySlotTower.Tests.EditMode.Run
         {
             var rules = SlotTestRules.Create();
             var plain = new SlotEffects(rules);
-            var boosted = new SlotEffects(rules, s => s == SlotSymbol.Red7 || s == SlotSymbol.Blue7 ? 1.5 : 1);
+            var boosted = new SlotEffects(rules,
+                s => s == SlotSymbol.Red7 || s == SlotSymbol.White7 ? 1.5 : s == SlotSymbol.Blue7 ? 1.25 : 1);
 
             Assert.That(boosted.RedHpRate(1), Is.EqualTo(plain.RedHpRate(1) * 1.5).Within(1e-9));
             Assert.That(boosted.StopSteps, Is.EqualTo((int)System.Math.Round(plain.StopSteps * 1.5)).Within(1));
+            // spec 023 FR-005: 青7は攻撃速度の倍率 1 + 0.5 × 図柄の倍率（報酬1回で 1.625）。時間は変えない。
+            Assert.That((plain.BlueSpeedRate, boosted.BlueSpeedRate, boosted.SpeedSteps), Is.EqualTo((1.5, 1.625, plain.SpeedSteps)));
             Assert.That(boosted.GreenHealRate, Is.EqualTo(plain.GreenHealRate));
             Assert.That(boosted.RedDelaySteps, Is.EqualTo(plain.RedDelaySteps));
         }

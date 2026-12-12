@@ -125,18 +125,18 @@ namespace UnitySlotTower.Tests.EditMode.Battle
 
         private static Battlefield CreateFreezeDelayed(string waveRows) =>
             new Battlefield(BattleFixtures.LoadWave(waveRows), BattleFixtures.LoadRanges(), 10, new SeededRandom(1),
-                new SlotEffects(SlotTestRules.Create(blueDelaySeconds: 1)));
+                new SlotEffects(SlotTestRules.Create(whiteDelaySeconds: 1)));
 
         [Test]
-        [Description("spec 004 AC-002: 青7は待ち（1秒=60ステップ）の間は敵が動き、凍結の瞬間に一度だけ通知して、そこから180ステップ止まる")]
-        public void Blue_Stop_Starts_When_It_Freezes_And_Lasts_Its_Full_Length()
+        [Description("spec 004 AC-002: 白7は待ち（1秒=60ステップ）の間は敵が動き、凍結の瞬間に一度だけ通知して、そこから180ステップ止まる")]
+        public void White_Stop_Starts_When_It_Freezes_And_Lasts_Its_Full_Length()
         {
             var field = CreateFreezeDelayed("0,melee,S1,g,0\n");
             field.Advance(1);
             var froze = 0;
-            field.BlueFroze += () => froze++;
+            field.WhiteFroze += () => froze++;
 
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
             var start = field.Enemies[0].Distance;
             field.Advance(59);
             var waiting = (field.Enemies[0].Distance > start, field.Effects.IsStopped, field.Effects.IsStopPending, froze);
@@ -153,14 +153,14 @@ namespace UnitySlotTower.Tests.EditMode.Battle
 
         [Test]
         [Description("spec 004 AC-002: 戦闘を進めなければ（ステージが終わったら）停止は始まらない。一度に進めたステップ数（倍速）でも同じ時点で凍る")]
-        public void Blue_Freeze_Needs_The_Battle_To_Advance_And_Counts_Steps()
+        public void White_Freeze_Needs_The_Battle_To_Advance_And_Counts_Steps()
         {
             var idle = CreateFreezeDelayed("0,melee,S1,g,0\n");
             idle.Advance(1);
-            idle.ApplySlot(SlotSymbol.Blue7);
+            idle.ApplySlot(SlotSymbol.White7);
             var fast = CreateFreezeDelayed("0,melee,S1,g,0\n");
             fast.Advance(1);
-            fast.ApplySlot(SlotSymbol.Blue7);
+            fast.ApplySlot(SlotSymbol.White7);
 
             fast.Advance(61);
 
@@ -169,53 +169,53 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("spec 004 AC-003: 青7の待ちの間も青7は抽選から外れる")]
-        public void Blue_Cannot_Roll_While_Waiting_To_Freeze()
+        [Description("spec 004 AC-003: 白7の待ちの間も白7は抽選から外れる")]
+        public void White_Cannot_Roll_While_Waiting_To_Freeze()
         {
             var field = CreateFreezeDelayed("0,melee,S1,g,0\n");
             field.Advance(1);
-            var before = field.Effects.CanRoll(SlotSymbol.Blue7);
+            var before = field.Effects.CanRoll(SlotSymbol.White7);
 
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
 
-            Assert.That((before, field.Effects.CanRoll(SlotSymbol.Blue7), field.Effects.IsActive(SlotSymbol.Blue7)),
+            Assert.That((before, field.Effects.CanRoll(SlotSymbol.White7), field.Effects.IsActive(SlotSymbol.White7)),
                 Is.EqualTo((true, false, true)));
         }
 
         [Test]
         [Description("spec 004 FR-003: 待ちが0なら揃った瞬間に止まり、凍結を通知する")]
-        public void Blue_Without_Delay_Freezes_At_Once()
+        public void White_Without_Delay_Freezes_At_Once()
         {
             var field = Create("0,melee,S1,g,0\n");
             field.Advance(1);
             var froze = 0;
-            field.BlueFroze += () => froze++;
+            field.WhiteFroze += () => froze++;
 
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
 
             Assert.That((field.Effects.IsStopped, field.Effects.StopStepsLeft, froze), Is.EqualTo((true, 180, 1)));
         }
 
         [Test]
-        [Description("spec 004 FR-003: 正本の slot_rules.csv の青7の待ちは1秒（60ステップ）")]
-        public void Project_Blue_Delay_Is_One_Second()
+        [Description("spec 004 FR-003: 正本の slot_rules.csv の白7の待ちは1秒（60ステップ）")]
+        public void Project_White_Delay_Is_One_Second()
         {
             var rules = SlotRules.Load(SlotTestRules.ProjectTable(SlotRules.FileName));
 
-            Assert.That(new SlotEffects(rules).BlueDelaySteps, Is.EqualTo(SimulationClock.StepsPerSecond));
+            Assert.That(new SlotEffects(rules).WhiteDelaySteps, Is.EqualTo(SimulationClock.StepsPerSecond));
         }
 
         [Test]
-        [Description("AC-109: 青7の間（3秒=180ステップ）敵は進まず、時間が切れると再び進む")]
-        public void Blue_Stops_Enemies_Until_It_Ends()
+        [Description("AC-109: 白7の間（3秒=180ステップ）敵は進まず、時間が切れると再び進む")]
+        public void White_Stops_Enemies_Until_It_Ends()
         {
             var field = Create("0,melee,S1,g,0\n");
             field.Advance(1);
             var distance = field.Enemies[0].Distance;
 
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
             field.Advance(180);
-            var stopped = (field.Enemies[0].Distance, field.Effects.IsActive(SlotSymbol.Blue7));
+            var stopped = (field.Enemies[0].Distance, field.Effects.IsActive(SlotSymbol.White7));
             field.Advance(1);
 
             Assert.That((stopped, field.Enemies[0].Distance > distance), Is.EqualTo(((distance, false), true)));
@@ -227,7 +227,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         {
             var field = Create("0.5,melee,S1,g,0\n");
 
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
             field.Advance(180);
 
             Assert.That((field.Enemies.Count, field.Enemies[0].Distance), Is.EqualTo((1, 0.0)));
@@ -240,7 +240,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             var field = Create("0,ranged,S1,g,0\n");
             var tank = Place(field, "tank", 1, 0);
 
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
             field.Advance(180);
 
             Assert.That((tank.Hp, field.Enemies[0].Distance), Is.EqualTo((tank.MaxHp, 0.0)));
@@ -254,7 +254,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             var sword = SwordHitByBrute(field);
             var hp = sword.Hp;
 
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
             field.Advance(179);
 
             Assert.That(sword.Hp, Is.EqualTo(hp));
@@ -281,7 +281,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         public void Poison_Works_While_Stopped()
         {
             var field = Create("0,melee,S1,g,0\n");
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
             field.ApplySlot(SlotSymbol.Yellow7);
 
             field.Advance(180);
@@ -763,7 +763,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         public void Only_Running_Effects_Are_Excluded_From_The_Draw()
         {
             var field = Create("0,quaker,S1,g,0\n");
-            foreach (var symbol in new[] { SlotSymbol.Red7, SlotSymbol.Green7, SlotSymbol.Blue7, SlotSymbol.Yellow7, SlotSymbol.Bar })
+            foreach (var symbol in new[] { SlotSymbol.Red7, SlotSymbol.Green7, SlotSymbol.White7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Blue7 })
             {
                 field.ApplySlot(symbol);
             }
@@ -771,9 +771,68 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             var effects = field.Effects;
             Assert.That(new[]
             {
-                effects.CanRoll(SlotSymbol.Red7), effects.CanRoll(SlotSymbol.Green7), effects.CanRoll(SlotSymbol.Blue7),
+                effects.CanRoll(SlotSymbol.Red7), effects.CanRoll(SlotSymbol.Green7), effects.CanRoll(SlotSymbol.White7),
                 effects.CanRoll(SlotSymbol.Yellow7), effects.CanRoll(SlotSymbol.Bar), effects.CanRoll(SlotSymbol.Coin),
-            }, Is.EqualTo(new[] { true, true, false, false, false, true }));
+                effects.CanRoll(SlotSymbol.Blue7),
+            }, Is.EqualTo(new[] { true, true, false, false, false, true, false }));
+        }
+
+        [Test]
+        [Description("spec 023 AC-003: 青7の間（10秒=600ステップ）味方の攻撃速度が1.5倍（剣士の間隔60→40ステップ）、時間が切れると元に戻る")]
+        public void Blue_Speeds_Up_Unit_Attacks_Until_It_Ends()
+        {
+            // 剣士に brute をブロックさせ、白7で長く止めて（止まった敵は攻撃しない）剣士だけが殴り続ける状態にする。
+            var field = new Battlefield(BattleFixtures.LoadWave("0,brute,S1,g,0\n"), BattleFixtures.LoadRanges(), 10,
+                new SeededRandom(1), new SlotEffects(SlotTestRules.Create(whiteStopSeconds: 100)));
+            var sword = SwordHitByBrute(field);
+            field.ApplySlot(SlotSymbol.White7);
+            var sped = 0;
+            field.BlueSped += () => sped++;
+            var hits = 0;
+            field.UnitAttacked += (unit, _) =>
+            {
+                if (unit == sword) hits++;
+            };
+
+            field.ApplySlot(SlotSymbol.Blue7);
+            var started = (field.Effects.IsSpeedUp, field.Effects.SpeedRate, field.Effects.SpeedStepsLeft, sped);
+            field.Advance(600);
+            var during = hits;
+            var ended = (field.Effects.IsSpeedUp, field.Effects.SpeedRate);
+            hits = 0;
+            field.Advance(600);
+
+            // 600ステップで、間隔40なら 1 + (600 - 前の残り) / 40 = 14〜15回、間隔60なら 10回。
+            Assert.That((started, ended, hits, sword.IsAlive), Is.EqualTo(((true, 1.5, 600, 1), (false, 1.0), 10, true)));
+            Assert.That(during, Is.InRange(14, 15));
+        }
+
+        [Test]
+        [Description("spec 023 FR-004: 青7は待ち（1秒）の後に始まり、発動を通知する。待ちの間も抽選から外れる")]
+        public void Blue_Speed_Starts_After_Its_Delay()
+        {
+            var field = new Battlefield(BattleFixtures.LoadWave("0,quaker,S1,g,0\n"), BattleFixtures.LoadRanges(), 10,
+                new SeededRandom(1), new SlotEffects(SlotTestRules.Create(blueDelaySeconds: 1)));
+            var sped = 0;
+            field.BlueSped += () => sped++;
+
+            field.ApplySlot(SlotSymbol.Blue7);
+            var waiting = (field.Effects.IsSpeedUp, field.Effects.IsSpeedPending, field.HasPendingSlotEffects,
+                field.Effects.CanRoll(SlotSymbol.Blue7), sped);
+            field.Advance(60);
+
+            Assert.That((waiting, field.Effects.IsSpeedUp, field.Effects.SpeedStepsLeft, sped),
+                Is.EqualTo(((false, true, true, false, 0), true, 600, 1)));
+        }
+
+        [Test]
+        [Description("spec 023 FR-004: 正本の slot_rules.csv の青7は 1.5 倍を 15 秒、待ち1秒")]
+        public void Project_Blue_Speed_Is_One_And_A_Half_For_Fifteen_Seconds()
+        {
+            var effects = new SlotEffects(SlotRules.Load(SlotTestRules.ProjectTable(SlotRules.FileName)));
+
+            Assert.That((effects.BlueSpeedRate, effects.SpeedSteps, effects.BlueDelaySteps),
+                Is.EqualTo((1.5, 15 * SimulationClock.StepsPerSecond, SimulationClock.StepsPerSecond)));
         }
 
         [Test]
@@ -781,7 +840,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         public void Timers_Count_Only_Battle_Steps()
         {
             var field = Create("0,quaker,S1,g,0\n");
-            field.ApplySlot(SlotSymbol.Blue7);
+            field.ApplySlot(SlotSymbol.White7);
             field.ApplySlot(SlotSymbol.Bar);
             var start = (field.Effects.StopStepsLeft, field.Effects.AttackStepsLeft);
 

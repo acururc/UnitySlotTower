@@ -17,7 +17,7 @@ namespace UnitySlotTower.Flow
     /// <summary>
     /// 一時停止中の早見表（T404・T351、spec 016）。一時停止中だけ「?」ボタンを出し、押すと開く。
     /// ページは 遊び方・スロットの回し方・図柄の効果・味方・敵 の5つ（spec 016 FR-001）。タブと ◀ ▶（端で反対の端へ回る）で切り替える。
-    /// 数値は FR-004 の項目だけを開くたびに CSV の値で書く: 青7・黄7・バーの続く秒数、味方のブロック数・コスト・再配置の待ち秒数。
+    /// 数値は FR-004 の項目だけを開くたびに CSV の値で書く: 白7・黄7・バー・青7の続く秒数、味方のブロック数・コスト・再配置の待ち秒数。
     /// 範囲図は右向きで、本人のマスを本体の色に ▶ で示す。各行の動く図は <see cref="HelpDemo"/>。
     /// キーボードは ?（/）キーで開閉（一時停止していなければ一時停止して開く）。◀ で閉じる。再開すると閉じる。
     /// </summary>
@@ -210,7 +210,8 @@ namespace UnitySlotTower.Flow
         private void Refresh()
         {
             var rules = slotCabinet.Rules;
-            SetSeconds(SlotSymbol.Blue7, rules.BlueStopSeconds);
+            SetSeconds(SlotSymbol.White7, rules.WhiteStopSeconds);
+            SetSeconds(SlotSymbol.Blue7, rules.BlueSpeedSeconds);
             SetSeconds(SlotSymbol.Yellow7, rules.YellowPoisonSeconds);
             SetSeconds(SlotSymbol.Bar, rules.BarSeconds);
 

@@ -7,7 +7,7 @@ using UnitySlotTower.Core.Slot;
 namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
-    /// スロットの6図柄の仮の絵（plan 16.3）。2026-12-05 のアイコン画像（<see cref="SpriteFolder"/>）を使う。
+    /// スロットの図柄の仮の絵（plan 16.3）。2026-12-05 のアイコン画像（<see cref="SpriteFolder"/>）を使う。
     /// 攻撃の印（<see cref="Attack"/>）は操作バーのバーの倍率と早見表に使う。
     /// </summary>
     internal static class SlotSymbolArt
@@ -29,13 +29,13 @@ namespace UnitySlotTower.Editor.Setup
         private static Sprite Knob => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
         /// <summary>
-        /// <paramref name="cell"/> の子に6図柄を <see cref="SlotSymbol"/> の順で作り、すべて非表示にする（SlotReelView が番号で切り替える）。
+        /// <paramref name="cell"/> の子に全図柄（spec 023 から7つ）を <see cref="SlotSymbol"/> の順で作り、すべて非表示にする（SlotReelView が番号で切り替える）。
         /// </summary>
         public static void CreateAllSymbols(RectTransform cell)
         {
-            for (var s = SlotSymbol.Red7; s <= SlotSymbol.Coin; s++)
+            for (var s = 0; s < SlotSymbols.Count; s++)
             {
-                Create(s, cell).gameObject.SetActive(false);
+                Create((SlotSymbol)s, cell).gameObject.SetActive(false);
             }
         }
 
@@ -47,7 +47,7 @@ namespace UnitySlotTower.Editor.Setup
         {
             for (var s = SlotSymbol.Red7; s <= SlotSymbol.Yellow7; s++)
             {
-                if (name == SlotSymbols.Ids[(int)s])
+                if (name == SlotSymbols.Ids[(int)s] || name == SlotSymbols.Ids[(int)SlotSymbol.White7])
                 {
                     file = name;
                     return true;

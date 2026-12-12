@@ -10,7 +10,7 @@ namespace UnitySlotTower.Battle
 {
     /// <summary>
     /// 揃ったときの盤面全体の演出（FR-113、spec 002 E-28、plan 50行目、T613）。筐体が揃いを通知したら、盤面（3Dのフィールド）の
-    /// 画面上の範囲に出目ごとの演出を重ねる（赤7は spec 003 の <see cref="Red7BreathEffect"/>、青7は spec 004 の <see cref="Blue7FreezeEffect"/>、緑7は spec 005 の <see cref="Green7HealEffect"/>、黄7は spec 006 の <see cref="Yellow7PoisonEffect"/>、バーは spec 007 の <see cref="BarPowerEffect"/>、コインは spec 009 の <see cref="CoinFountainEffect"/> に移した）。
+    /// 画面上の範囲に出目ごとの演出を重ねる（赤7は spec 003 の <see cref="Red7BreathEffect"/>、白7は spec 004 の <see cref="White7FreezeEffect"/>、緑7は spec 005 の <see cref="Green7HealEffect"/>、黄7は spec 006 の <see cref="Yellow7PoisonEffect"/>、バーは spec 007 の <see cref="BarPowerEffect"/>、コインは spec 009 の <see cref="CoinFountainEffect"/> に移した）。
     /// 今はどの出目もここでは出さない（仮の演出の部品は残してある）。
     /// どの出目でも盤面をうっすら染める。見た目だけで戦闘とレバーは止めない。時間は戦闘の時間（Time.deltaTime）で進む。
     /// 絵は仮（丸と三角）で、本番の絵は M5 で差し替える。部品はこの層の子の「Board」（盤面の範囲で切り抜く）に作って使い回す。
@@ -33,13 +33,15 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0f)] private float raisedHeight = 0.5f;
         [Tooltip("演出の長さ（秒）。")]
         [SerializeField, Min(0.2f)] private float seconds = 1.1f;
-        [Tooltip("どの出目でも盤面を染める一番濃いときの不透明度。青7・黄7はこれより濃い。")]
+        [Tooltip("どの出目でも盤面を染める一番濃いときの不透明度。黄7はこれより濃い。")]
         [SerializeField, Range(0f, 1f)] private float tintAlpha = 0.14f;
         [SerializeField, Range(0f, 1f)] private float strongTintAlpha = 0.32f;
         [SerializeField] private Color iceColor = new Color(0.55f, 0.85f, 1f);
         [SerializeField] private Color greenColor = new Color(0.45f, 1f, 0.5f);
         [SerializeField] private Color poisonColor = new Color(0.7f, 0.95f, 0.25f);
         [SerializeField] private Color arrowColor = new Color(1f, 0.9f, 0.35f);
+        [Tooltip("青7（攻撃速度アップ、spec 023 の仮の演出）の盤面の色と味方の上の矢印の色。")]
+        [SerializeField] private Color speedColor = new Color(0.3f, 0.6f, 1f);
         [SerializeField] private Color coinColor = new Color(1f, 0.82f, 0.2f);
 
         private readonly List<Image> _circles = new List<Image>();
@@ -119,10 +121,10 @@ namespace UnitySlotTower.Battle
         /// <summary>出目の演出を始める（筐体の揃いの通知と撮影から呼ぶ）。</summary>
         public void Play(SlotSymbol symbol)
         {
-            // 赤7は息吹の演出（Red7BreathEffect、spec 003）、青7は凍結の演出（Blue7FreezeEffect、spec 004）、
+            // 赤7は息吹の演出（Red7BreathEffect、spec 003）、白7は凍結の演出（White7FreezeEffect、spec 004）、
             // 緑7は回復の演出（Green7HealEffect、spec 005）、黄7は毒の演出（Yellow7PoisonEffect、spec 006）、バーは闘気の演出（BarPowerEffect、spec 007）、コインは噴水の演出（CoinFountainEffect、spec 009）が受け持つ。
             var field = battle.Field;
-            if (symbol == SlotSymbol.Red7 || symbol == SlotSymbol.Blue7 || symbol == SlotSymbol.Green7 || symbol == SlotSymbol.Yellow7 || symbol == SlotSymbol.Bar || symbol == SlotSymbol.Coin ||
+            if (symbol == SlotSymbol.Red7 || symbol == SlotSymbol.White7 || symbol == SlotSymbol.Green7 || symbol == SlotSymbol.Yellow7 || symbol == SlotSymbol.Bar || symbol == SlotSymbol.Coin ||
                 field == null || fieldView.Map == null)
             {
                 return;
@@ -158,8 +160,9 @@ namespace UnitySlotTower.Battle
                         extras = TakeMany(pieces, FogCount, poisonColor, _softSprite);
                         break;
                     case SlotSymbol.Bar:
+                    case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（味方の上に青い矢印）。
                         arrows = new TriangleGraphic[units.Count];
-                        for (var i = 0; i < arrows.Length; i++) arrows[i] = TakeTriangle(pieces, arrowColor, cell * 0.6f);
+                        for (var i = 0; i < arrows.Length; i++) arrows[i] = TakeTriangle(pieces, symbol == SlotSymbol.Bar ? arrowColor : speedColor, cell * 0.6f);
                         break;
                     case SlotSymbol.Coin:
                         extras = TakeMany(pieces, CoinCount, coinColor);
@@ -179,7 +182,8 @@ namespace UnitySlotTower.Battle
                             AnimateFog(extras, p, size);
                             break;
                         case SlotSymbol.Bar:
-                            AnimateArrows(arrows, units, p, cell);
+                        case SlotSymbol.Blue7:
+                            AnimateArrows(arrows, units, p, cell, color);
                             break;
                         case SlotSymbol.Coin:
                             AnimateCoins(extras, p, size, cell);
@@ -205,7 +209,7 @@ namespace UnitySlotTower.Battle
             }
         }
 
-        // 敵に色を重ねる（青7＝氷、黄7＝毒）。敵を追い、最後に消える。
+        // 敵に色を重ねる（白7＝氷、黄7＝毒）。敵を追い、最後に消える。
         private void AnimateEnemyColor(Image[] marks, List<BattleEnemy> enemies, Color color, float p, float cell)
         {
             var alpha = 0.75f * Mathf.Clamp01(p / 0.15f) * Mathf.Clamp01((1f - p) / 0.3f);
@@ -239,19 +243,19 @@ namespace UnitySlotTower.Battle
         }
 
         // 上向きの矢印: 味方の頭上に出て少し上がりながら消える。
-        private void AnimateArrows(TriangleGraphic[] arrows, List<BattleUnit> units, float p, float cell)
+        private void AnimateArrows(TriangleGraphic[] arrows, List<BattleUnit> units, float p, float cell, Color arrowTint)
         {
             for (var i = 0; i < arrows.Length; i++)
             {
                 if (!units[i].IsAlive)
                 {
-                    SetAlpha(arrows[i], arrowColor, 0f);
+                    SetAlpha(arrows[i], arrowTint, 0f);
                     continue;
                 }
 
                 var basePosition = ToBoard(fieldView.CellTopToWorld(units[i].Cell));
                 arrows[i].rectTransform.anchoredPosition = basePosition + new Vector2(0f, cell * (0.9f + 0.5f * p));
-                SetAlpha(arrows[i], arrowColor, Mathf.Clamp01(p / 0.15f) * Mathf.Clamp01((1f - p) / 0.35f));
+                SetAlpha(arrows[i], arrowTint, Mathf.Clamp01(p / 0.15f) * Mathf.Clamp01((1f - p) / 0.35f));
             }
         }
 
@@ -316,7 +320,8 @@ namespace UnitySlotTower.Battle
         {
             switch (symbol)
             {
-                case SlotSymbol.Blue7: return iceColor;
+                case SlotSymbol.White7: return iceColor;
+                case SlotSymbol.Blue7: return speedColor;
                 case SlotSymbol.Green7: return greenColor;
                 case SlotSymbol.Yellow7: return poisonColor;
                 case SlotSymbol.Bar: return arrowColor;

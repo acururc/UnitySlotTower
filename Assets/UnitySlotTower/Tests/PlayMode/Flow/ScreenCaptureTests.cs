@@ -119,6 +119,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             battle.Field.Effects.StartStop();
             battle.Field.Effects.StartPoison();
             battle.Field.Effects.StartAttack();
+            battle.Field.Effects.StartSpeed(); // spec 023: 青7の攻撃速度（稲妻の人）
             yield return Capture(prefix + "-effects");
             // 揃ったときの盤面全体の演出（T613、FR-113）。攻撃力0の味方を2体置き（敵を倒さない）、出目ごとに演出の途中を撮る。
             battle.Wallet.Add(500);
@@ -128,7 +129,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(board, Is.Not.Null, "Game シーンに盤面全体の演出がない（Build Slot Board Effect (T613)）");
             var lights = Object.FindAnyObjectByType<UnitySlotTower.Slot.SlotCabinetLights>();
             Assert.That(lights, Is.Not.Null, "Game シーンに外枠の LED がない（Build Cabinet Frame (T614)）");
-            foreach (var symbol in new[] { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin })
+            foreach (var symbol in new[] { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin, SlotSymbol.White7 })
             {
                 yield return Capture(null);
                 board.Play(symbol);

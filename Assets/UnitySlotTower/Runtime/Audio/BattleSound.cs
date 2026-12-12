@@ -39,7 +39,8 @@ namespace UnitySlotTower
             {
                 battle.NodeBegan += OnNodeBegan;
                 battle.RedStruck += OnRed;
-                battle.BlueFroze += OnBlue;
+                battle.WhiteFroze += OnWhite;
+                battle.BlueSped += OnBlue;
                 battle.GreenHealed += OnGreen;
                 battle.YellowBurst += OnYellow;
                 battle.BarBurst += OnBar;
@@ -73,7 +74,8 @@ namespace UnitySlotTower
             {
                 battle.NodeBegan -= OnNodeBegan;
                 battle.RedStruck -= OnRed;
-                battle.BlueFroze -= OnBlue;
+                battle.WhiteFroze -= OnWhite;
+                battle.BlueSped -= OnBlue;
                 battle.GreenHealed -= OnGreen;
                 battle.YellowBurst -= OnYellow;
                 battle.BarBurst -= OnBar;
@@ -209,6 +211,7 @@ namespace UnitySlotTower
         }
 
         private static void OnRed() => GameAudio.Play(SoundId.Red7);
+        private static void OnWhite() => GameAudio.Play(SoundId.White7);
         private static void OnBlue() => GameAudio.Play(SoundId.Blue7);
         private static void OnGreen() => GameAudio.Play(SoundId.Green7);
         private static void OnYellow() => GameAudio.Play(SoundId.Yellow7);

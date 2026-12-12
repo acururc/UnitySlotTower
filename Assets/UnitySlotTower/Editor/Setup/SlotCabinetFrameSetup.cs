@@ -108,7 +108,7 @@ namespace UnitySlotTower.Editor.Setup
             var symbolColors = new[]
             {
                 SlotSymbolArt.SevenColors[0], SlotSymbolArt.SevenColors[1], SlotSymbolArt.SevenColors[2],
-                SlotSymbolArt.SevenColors[3], new Color(0.95f, 0.95f, 1f), SlotSymbolArt.CoinColor,
+                SlotSymbolArt.SevenColors[3], new Color(0.95f, 0.95f, 1f), SlotSymbolArt.CoinColor, UnitySlotTower.Battle.SlotAlignEffect.WhiteIce, // 白7（spec 023）
             };
             colors.arraySize = symbolColors.Length;
             for (var i = 0; i < symbolColors.Length; i++)

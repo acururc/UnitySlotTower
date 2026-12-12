@@ -14,7 +14,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
     {
         private static Battlefield Create(string waveRows) =>
             new Battlefield(BattleFixtures.LoadWave(waveRows), BattleFixtures.LoadRanges(), 10, new SeededRandom(1),
-                new SlotEffects(SlotTestRules.Create(redDelaySeconds: 1, blueDelaySeconds: 1, greenDelaySeconds: 1,
+                new SlotEffects(SlotTestRules.Create(redDelaySeconds: 1, whiteDelaySeconds: 1, greenDelaySeconds: 1,
                     yellowDelaySeconds: 1, barDelaySeconds: 1, coinDelaySeconds: 1.5)));
 
         [Test]
@@ -51,19 +51,19 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("spec 017 D-08: 青7・黄7・バー・緑7・コインも止めたまま発動し、時間の効果の長さは減らない（戦闘の再開から丸々続く）")]
+        [Description("spec 017 D-08: 白7・黄7・バー・緑7・コインも止めたまま発動し、時間の効果の長さは減らない（戦闘の再開から丸々続く）")]
         public void Timed_Effects_Start_While_Stopped_Without_Using_Their_Duration()
         {
             var field = Create("0,melee,S1,g,0\n");
             field.Advance(1);
             var fired = 0;
-            field.BlueFroze += () => fired++;
+            field.WhiteFroze += () => fired++;
             field.YellowBurst += () => fired++;
             field.BarBurst += () => fired++;
             field.GreenHealed += () => fired++;
             field.CoinGained += () => fired++;
 
-            foreach (var symbol in new[] { SlotSymbol.Blue7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Green7, SlotSymbol.Coin })
+            foreach (var symbol in new[] { SlotSymbol.White7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Green7, SlotSymbol.Coin })
             {
                 field.ApplySlot(symbol);
             }

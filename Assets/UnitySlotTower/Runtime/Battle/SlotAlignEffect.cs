@@ -21,7 +21,10 @@ namespace UnitySlotTower.Battle
         [SerializeField] private UnitBarIcon[] icons;
         [Tooltip("光と玉の絵（丸）。")]
         [SerializeField] private Sprite glowSprite;
-        [Tooltip("図柄の順（赤7・青7・緑7・黄7・バー・コイン）の光の色。")]
+        // 白7（spec 023）の色。白7を足す前のシーンの配列にはないので、そのときに使う。
+        public static readonly Color WhiteIce = new Color(0.8f, 0.95f, 1f);
+
+        [Tooltip("図柄の順（赤7・青7・緑7・黄7・バー・コイン・白7）の光の色。白7がない古い配列は WhiteIce。")]
         [SerializeField] private Color[] symbolColors =
         {
             new Color(1f, 0.45f, 0.45f),
@@ -30,6 +33,7 @@ namespace UnitySlotTower.Battle
             new Color(1f, 0.95f, 0.45f),
             new Color(1f, 1f, 1f),
             new Color(1f, 0.85f, 0.3f),
+            new Color(0.8f, 0.95f, 1f),
         };
         [Tooltip("玉が飛び始めるまで（秒）。")]
         [SerializeField, Min(0f)] private float flyDelay = 0.12f;
@@ -69,8 +73,10 @@ namespace UnitySlotTower.Battle
                     return status.AttackRateRect;
                 case SlotSymbol.Coin:
                     return status.MoneyRateRect;
-                case SlotSymbol.Blue7:
+                case SlotSymbol.White7:
                     return status.StopEffectRect;
+                case SlotSymbol.Blue7:
+                    return status.SpeedEffectRect;
                 case SlotSymbol.Yellow7:
                     return status.PoisonEffectRect;
             }
@@ -98,7 +104,7 @@ namespace UnitySlotTower.Battle
         private async Awaitable Play(SlotSymbol symbol, RectTransform target)
         {
             _playing++;
-            var color = symbolColors[(int)symbol % symbolColors.Length];
+            var color = (int)symbol < symbolColors.Length ? symbolColors[(int)symbol] : WhiteIce;
             var orbs = new Image[SlotMachine.ReelCount];
             var from = new Vector2[SlotMachine.ReelCount];
             var cells = new RectTransform[SlotMachine.ReelCount];

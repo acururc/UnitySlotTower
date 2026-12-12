@@ -15,9 +15,10 @@ namespace UnitySlotTower.Battle
         public const int Money = 1;
         public const int Stop = 2;
         public const int Poison = 3;
-        public const int Count = 4;
+        public const int Speed = 4;
+        public const int Count = 5;
 
-        [Tooltip("攻撃力倍率・お金の倍率・停止・毒の順。それぞれ CanvasGroup を持つ。")]
+        [Tooltip("攻撃力倍率・お金の倍率・停止・毒・攻撃速度（spec 023）の順。それぞれ CanvasGroup を持つ。")]
         [SerializeField] private CanvasGroup[] items = new CanvasGroup[Count];
 
         [SerializeField, Min(0f)] private float spacing = 12f;
@@ -42,7 +43,10 @@ namespace UnitySlotTower.Battle
         public bool IsActive(int index) => _active[index];
 
         /// <summary>部品がこの欄に並ぶか（お金の倍率は所持金の隣に出すので欄に持たない、spec 021 変更10）。</summary>
-        public bool Holds(int index) => items[index] != null;
+        public bool Holds(int index) => Item(index) != null;
+
+        // 古いシーンの配列は短いことがある（spec 023 で攻撃速度を足す前）。
+        private CanvasGroup Item(int index) => index < items.Length ? items[index] : null;
 
         /// <summary>部品の見えている割合（0 で隠れている、1 で出きった）。</summary>
         public float Shown(int index) => _shown[index];
@@ -92,9 +96,9 @@ namespace UnitySlotTower.Battle
         {
             for (var i = 0; i < Count; i++)
             {
-                if (items[i] != null)
+                if (Item(i) != null)
                 {
-                    items[i].alpha = 0f;
+                    Item(i).alpha = 0f;
                 }
             }
 
@@ -122,7 +126,7 @@ namespace UnitySlotTower.Battle
             }
         }
 
-        private float Height(int index) => items[index] != null ? ((RectTransform)items[index].transform).rect.height : 0f;
+        private float Height(int index) => Item(index) != null ? ((RectTransform)Item(index).transform).rect.height : 0f;
 
         private void LateUpdate()
         {
@@ -141,7 +145,7 @@ namespace UnitySlotTower.Battle
         {
             for (var i = 0; i < Count; i++)
             {
-                var item = items[i];
+                var item = Item(i);
                 if (item == null)
                 {
                     continue;

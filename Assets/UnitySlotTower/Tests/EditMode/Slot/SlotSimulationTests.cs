@@ -67,7 +67,7 @@ namespace UnitySlotTower.Tests.EditMode.Slot
         {
             var machine = ProjectMachine(1);
             Func<SlotSymbol, bool> filter = symbol => !excluded.Contains(symbol);
-            var weights = new[] { 3, 3, 3, 3, 4, 4 };
+            var weights = new[] { 3, 3, 3, 3, 3, 2, 3 };
             foreach (var symbol in excluded)
             {
                 weights[(int)symbol] = 0;

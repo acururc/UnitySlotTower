@@ -18,7 +18,7 @@ namespace UnitySlotTower.Tests.EditMode.Slot
             var table = Project();
             Assert.That(table.Patterns.Count, Is.EqualTo(20));
             Assert.That(Enumerable.Range(0, SlotSymbols.Count).Select(i => table.Count((SlotSymbol)i)),
-                Is.EqualTo(new[] { 3, 3, 3, 3, 4, 4 }));
+                Is.EqualTo(new[] { 3, 3, 3, 3, 3, 2, 3 }));
             Assert.That(table.Count(null), Is.Zero);
         }
 

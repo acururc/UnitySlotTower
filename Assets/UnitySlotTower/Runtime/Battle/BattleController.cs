@@ -36,7 +36,7 @@ namespace UnitySlotTower.Battle
         [SerializeField] private SlotCabinet slotCabinet;
         [Tooltip("赤7の息吹が爆発したときに戦闘だけを止める実時間の秒数（ヒットストップ、spec 003 D-05）。")]
         [SerializeField, Min(0f)] private float hitStopSeconds = 0.1f;
-        [Tooltip("青7で盤面が凍りついたときに戦闘だけを止める実時間の秒数（ヒットストップ、spec 004 D-06）。")]
+        [Tooltip("白7で盤面が凍りついたときに戦闘だけを止める実時間の秒数（ヒットストップ、spec 004 D-06）。")]
         [SerializeField, Min(0f)] private float blueHitStopSeconds = 0.1f;
 
         private SimulationClock _clock;
@@ -103,8 +103,8 @@ namespace UnitySlotTower.Battle
         /// <summary>赤7のダメージが入った（息吹の爆発、spec 003 FR-001）。戦闘のステップの中から呼ばれる。</summary>
         public event Action RedStruck;
 
-        /// <summary>青7で盤面が凍りついた（停止の始まり、spec 004 FR-003）。戦闘のステップかレバーの結果の中から呼ばれる。</summary>
-        public event Action BlueFroze;
+        /// <summary>白7で盤面が凍りついた（停止の始まり、spec 004 FR-003）。戦闘のステップかレバーの結果の中から呼ばれる。</summary>
+        public event Action WhiteFroze;
 
         /// <summary>緑7の回復が入った（光の柱、spec 005 FR-001）。戦闘のステップかレバーの結果の中から呼ばれる。ヒットストップはしない（FR-003）。</summary>
         public event Action GreenHealed;
@@ -117,6 +117,9 @@ namespace UnitySlotTower.Battle
 
         /// <summary>バーの闘気が爆発した（攻撃力アップの始まり、spec 007 FR-003）。戦闘のステップかレバーの結果の中から呼ばれる。ヒットストップはしない（FR-002）。</summary>
         public event Action BarBurst;
+
+        /// <summary>青7の攻撃速度アップが始まった（spec 023 FR-004）。戦闘のステップかレバーの結果の中から呼ばれる。ヒットストップはしない。</summary>
+        public event Action BlueSped;
 
         /// <summary>味方が攻撃した（spec 007 FR-004、闘気の火花）。戦闘のステップの中から呼ばれる。</summary>
         public event Action<BattleUnit, BattleEnemy> UnitAttacked;
@@ -316,11 +319,12 @@ namespace UnitySlotTower.Battle
             {
                 Field.BaseReached -= OnBaseReached;
                 Field.RedStruck -= OnRedStruck;
-                Field.BlueFroze -= OnBlueFroze;
+                Field.WhiteFroze -= OnWhiteFroze;
                 Field.GreenHealed -= OnGreenHealed;
                 Field.YellowBurst -= OnYellowBurst;
                 Field.PoisonTicked -= OnPoisonTicked;
                 Field.BarBurst -= OnBarBurst;
+                Field.BlueSped -= OnBlueSped;
                 Field.UnitAttacked -= OnUnitAttacked;
                 Field.CoinGained -= OnCoinGained;
                 Field.ShowcaseHeld -= OnShowcaseHeld;
@@ -365,11 +369,12 @@ namespace UnitySlotTower.Battle
             {
                 Field.BaseReached -= OnBaseReached;
                 Field.RedStruck -= OnRedStruck;
-                Field.BlueFroze -= OnBlueFroze;
+                Field.WhiteFroze -= OnWhiteFroze;
                 Field.GreenHealed -= OnGreenHealed;
                 Field.YellowBurst -= OnYellowBurst;
                 Field.PoisonTicked -= OnPoisonTicked;
                 Field.BarBurst -= OnBarBurst;
+                Field.BlueSped -= OnBlueSped;
                 Field.UnitAttacked -= OnUnitAttacked;
                 Field.CoinGained -= OnCoinGained;
                 Field.ShowcaseHeld -= OnShowcaseHeld;
@@ -385,11 +390,12 @@ namespace UnitySlotTower.Battle
             NodeCount++;
             Field.BaseReached += OnBaseReached;
             Field.RedStruck += OnRedStruck;
-            Field.BlueFroze += OnBlueFroze;
+            Field.WhiteFroze += OnWhiteFroze;
             Field.GreenHealed += OnGreenHealed;
             Field.YellowBurst += OnYellowBurst;
             Field.PoisonTicked += OnPoisonTicked;
             Field.BarBurst += OnBarBurst;
+            Field.BlueSped += OnBlueSped;
             Field.UnitAttacked += OnUnitAttacked;
             Field.CoinGained += OnCoinGained;
             Field.ShowcaseHeld += OnShowcaseHeld;
@@ -477,10 +483,10 @@ namespace UnitySlotTower.Battle
             Run.ApplySlot(symbol, slotCabinet.LastAlignedRate);
         }
 
-        /// <summary>ステージ1の見せ場の決め打ちの三重当たり（中段 赤7・上段 青7・下段 黄7、spec 015 FR-002）。</summary>
+        /// <summary>ステージ1の見せ場の決め打ちの三重当たり（中段 赤7・上段 白7・下段 黄7、spec 015 FR-002）。</summary>
         public static readonly SlotLineHit[] ShowcaseHits =
         {
-            new SlotLineHit(0, SlotSymbol.Red7), new SlotLineHit(-1, SlotSymbol.Blue7), new SlotLineHit(1, SlotSymbol.Yellow7),
+            new SlotLineHit(0, SlotSymbol.Red7), new SlotLineHit(-1, SlotSymbol.White7), new SlotLineHit(1, SlotSymbol.Yellow7),
         };
 
         private bool _showcaseLeverPulled;
@@ -594,11 +600,11 @@ namespace UnitySlotTower.Battle
             RedStruck?.Invoke();
         }
 
-        // 青7で盤面が凍りついた（spec 004 FR-002）: 戦闘を一瞬止め、表示へ知らせる。赤7と重なったら長いほうを残す。
-        private void OnBlueFroze()
+        // 白7で盤面が凍りついた（spec 004 FR-002）: 戦闘を一瞬止め、表示へ知らせる。赤7と重なったら長いほうを残す。
+        private void OnWhiteFroze()
         {
             _hitStopLeft = Mathf.Max(_hitStopLeft, blueHitStopSeconds);
-            BlueFroze?.Invoke();
+            WhiteFroze?.Invoke();
         }
 
         // 緑7の光の柱が立った（spec 005 FR-001）: 表示へ知らせるだけ（揺れ・ヒットストップなし、FR-003）。
@@ -609,6 +615,9 @@ namespace UnitySlotTower.Battle
 
         // バーの闘気が爆発した・味方が攻撃した（spec 007）: 表示へ知らせるだけ（ヒットストップなし、FR-002）。
         private void OnBarBurst() => BarBurst?.Invoke();
+
+        // 青7の攻撃速度アップが始まった（spec 023）: 表示へ知らせるだけ。
+        private void OnBlueSped() => BlueSped?.Invoke();
 
         private void OnUnitAttacked(BattleUnit unit, BattleEnemy enemy) => UnitAttacked?.Invoke(unit, enemy);
 

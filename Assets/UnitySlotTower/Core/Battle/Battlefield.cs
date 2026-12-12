@@ -121,7 +121,7 @@ namespace UnitySlotTower.Core.Battle
         /// ただし赤7のダメージは <see cref="SlotEffects.RedDelaySteps"/> だけ戦闘を進めてから入る（spec 003 FR-005、息吹が爆発する瞬間）。
         /// 待っている間に出た敵にも当たり、ステージが先に終わって進めなくなれば入らない。
         /// 緑7は配置中の味方の HP を最大 HP × 率だけ回復（最大値で止め、ライフは回復しない）。回復は <see cref="SlotEffects.GreenDelaySteps"/>
-        /// だけ戦闘を進めてから、その時点の味方に入る（spec 005 FR-002、光の柱が立つ瞬間）。青7・黄7・バーは時間の効果を始め、コインは倍率を上げる。
+        /// だけ戦闘を進めてから、その時点の味方に入る（spec 005 FR-002、光の柱が立つ瞬間）。白7・黄7・バー・青7は時間の効果を始め、コインは倍率を上げる。
         /// </summary>
         public void ApplySlot(SlotSymbol symbol, double rate = 1)
         {
@@ -150,10 +150,10 @@ namespace UnitySlotTower.Core.Battle
                     }
 
                     break;
-                case SlotSymbol.Blue7:
+                case SlotSymbol.White7:
                     if (Effects.QueueStop(rate))
                     {
-                        BlueFroze?.Invoke();
+                        WhiteFroze?.Invoke();
                     }
 
                     break;
@@ -173,6 +173,13 @@ namespace UnitySlotTower.Core.Battle
                     if (Effects.QueuePoison(rate))
                     {
                         YellowBurst?.Invoke();
+                    }
+
+                    break;
+                case SlotSymbol.Blue7:
+                    if (Effects.QueueSpeed(rate))
+                    {
+                        BlueSped?.Invoke();
                     }
 
                     break;
@@ -199,14 +206,17 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>赤7のダメージが入った（息吹の爆発、spec 003 FR-001）。ダメージを入れた後、倒した敵を消す前に呼ぶ。</summary>
         public event Action RedStruck;
 
-        /// <summary>青7の停止が始まった（盤面が凍りついた、spec 004 FR-003）。待ちが 0 なら <see cref="ApplySlot"/> の中から呼ぶ。</summary>
-        public event Action BlueFroze;
+        /// <summary>白7の停止が始まった（盤面が凍りついた、spec 004 FR-003）。待ちが 0 なら <see cref="ApplySlot"/> の中から呼ぶ。</summary>
+        public event Action WhiteFroze;
 
         /// <summary>黄7の毒が始まった（毒の沼が弾けた、spec 006 FR-003）。待ちが 0 なら <see cref="ApplySlot"/> の中から呼ぶ。</summary>
         public event Action YellowBurst;
 
         /// <summary>バーの攻撃力アップが始まった（闘気が爆発した、spec 007 FR-003）。待ちが 0 なら <see cref="ApplySlot"/> の中から呼ぶ。</summary>
         public event Action BarBurst;
+
+        /// <summary>青7の攻撃速度アップが始まった（spec 023 FR-004）。待ちが 0 なら <see cref="ApplySlot"/> の中から呼ぶ。</summary>
+        public event Action BlueSped;
 
         /// <summary>コインの所持金の倍率が1段上がった（金貨が所持金の表示に吸い込まれた、spec 009 FR-003）。待ちが 0 なら <see cref="ApplySlot"/> の中から呼ぶ。</summary>
         public event Action CoinGained;
@@ -345,7 +355,7 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>
         /// 1 ステップごとに 出現 → 移動（ゴール到着で退場・ライフ減少） → 敵の攻撃 → HP0 の味方の消滅 → 味方の行動
         /// → 毒 → 待っている赤7 → HP0 の敵の消滅（ドロップ） の順で処理し、出目の効果の残り時間を1ステップ減らす。
-        /// 停止中（青7）は移動と敵の攻撃を飛ばす。ゲームオーバーになったら残りのステップは進めない。
+        /// 停止中（白7）は移動と敵の攻撃を飛ばす。ゲームオーバーになったら残りのステップは進めない。
         /// 見せ場のウェーブ（<see cref="WaveDefinition.SlotShowcase"/>）を出し終わったステップの後は、<see cref="ReleaseShowcase"/> まで進めない（spec 011 FR-031）。
         /// </summary>
         public void Advance(int steps)
@@ -381,6 +391,12 @@ namespace UnitySlotTower.Core.Battle
                     BarBurst?.Invoke();
                 }
 
+                // 青7の攻撃速度アップ（spec 023 FR-004）: 次のステップから丸々 SpeedSteps 続く。
+                if (Effects != null && Effects.StepSpeedDelay())
+                {
+                    BlueSped?.Invoke();
+                }
+
                 // コインの金貨が吸い込まれる（spec 009 FR-003）: 倍率は次に倒した敵から効く。
                 if (Effects != null)
                 {
@@ -390,10 +406,10 @@ namespace UnitySlotTower.Core.Battle
                     }
                 }
 
-                // 青7の凍結（spec 004 FR-003）: 停止は次のステップから丸々 StopSteps 続く。
+                // 白7の凍結（spec 004 FR-003）: 停止は次のステップから丸々 StopSteps 続く。
                 if (Effects != null && Effects.StepStopDelay())
                 {
-                    BlueFroze?.Invoke();
+                    WhiteFroze?.Invoke();
                 }
 
                 StepRedStrikes();
@@ -406,11 +422,11 @@ namespace UnitySlotTower.Core.Battle
         }
 
         /// <summary>
-        /// 出目の効果の発動待ちがある（赤7の爆発・緑7の回復・青7の凍結・黄7の沼・バーの闘気・コインの金貨、spec 017 FR-001）。
+        /// 出目の効果の発動待ちがある（赤7の爆発・緑7の回復・白7の凍結・黄7の沼・バーの闘気・青7の攻撃速度・コインの金貨、spec 017 FR-001）。
         /// </summary>
         public bool HasPendingSlotEffects =>
             _redStrikes.Count > 0 || _greenHeals.Count > 0 ||
-            (Effects != null && (Effects.IsStopPending || Effects.IsPoisonPending || Effects.IsAttackPending || Effects.PendingCoins > 0));
+            (Effects != null && (Effects.IsStopPending || Effects.IsPoisonPending || Effects.IsAttackPending || Effects.IsSpeedPending || Effects.PendingCoins > 0));
 
         /// <summary>
         /// 揃いのターン（spec 017 FR-001・D-08）: 戦闘を止めたまま、出目の効果の発動待ちだけを <paramref name="steps"/> ステップ進める。
@@ -433,6 +449,11 @@ namespace UnitySlotTower.Core.Battle
                         BarBurst?.Invoke();
                     }
 
+                    if (Effects.StepSpeedDelay())
+                    {
+                        BlueSped?.Invoke();
+                    }
+
                     for (var gained = Effects.StepCoinDelay(); gained > 0; gained--)
                     {
                         CoinGained?.Invoke();
@@ -440,7 +461,7 @@ namespace UnitySlotTower.Core.Battle
 
                     if (Effects.StepStopDelay())
                     {
-                        BlueFroze?.Invoke();
+                        WhiteFroze?.Invoke();
                     }
                 }
 
@@ -477,7 +498,7 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>見せ場がまだ終わっていない（この間はキャラを置けない、spec 015 FR-006）。</summary>
         public bool IsShowcasePending => HasShowcase && !ShowcaseFinished;
 
-        /// <summary>見せ場の群れが全滅し、青7と黄7の効果を消した（spec 015 FR-007）。<see cref="Advance"/> の中から呼ぶ。</summary>
+        /// <summary>見せ場の群れが全滅し、白7と黄7の効果を消した（spec 015 FR-007）。<see cref="Advance"/> の中から呼ぶ。</summary>
         public event Action ShowcaseEnded;
 
         /// <summary>この戦闘の見せ場を起こさない（止めない・配置も止めない・見せ場の群れは普通の敵として扱う）。テスト用（BattleController.SkipShowcase）。</summary>
@@ -734,7 +755,7 @@ namespace UnitySlotTower.Core.Battle
         }
 
         /// <summary>
-        /// 攻撃間隔ごとに、範囲内の敵を攻撃する。対象がなければ待たずに次のステップで探す。
+        /// 攻撃間隔ごとに、範囲内の敵を攻撃する。対象がなければ待たずに次のステップで探す。青7の効果中は間隔を攻撃速度の倍率で割る（spec 023 FR-004）。
         /// バッファーは攻撃せず、<see cref="EffectiveAtk"/> で範囲内の味方の攻撃力を上げる。
         /// 攻撃力0の職（タンク）も攻撃しない（FR-109）。ブロックはする。
         /// </summary>
@@ -772,7 +793,7 @@ namespace UnitySlotTower.Core.Battle
                     unit.Definition.Role, target.Definition.RangedDamageRate));
 
                 unit.AttackCooldownSteps = (int)Math.Round(
-                    unit.Definition.AttackInterval * SimulationClock.StepsPerSecond);
+                    unit.Definition.AttackInterval * SimulationClock.StepsPerSecond / (Effects?.SpeedRate ?? 1));
                 UnitAttacked?.Invoke(unit, target);
             }
         }

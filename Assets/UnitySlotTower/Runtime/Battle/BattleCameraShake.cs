@@ -46,7 +46,7 @@ namespace UnitySlotTower.Battle
                 for (var t = 0f; t < seconds; t += Time.deltaTime)
                 {
                     var k = 1f - t / seconds;
-                    // 重なったら、そのフレームで一番強い揺れを使う（足し合わせると赤7と青7が同時のとき揺れすぎる）。
+                    // 重なったら、そのフレームで一番強い揺れを使う（足し合わせると赤7と白7が同時のとき揺れすぎる）。
                     _amplitude = Mathf.Max(_amplitude, amplitude * k * k);
                     await Awaitable.NextFrameAsync(token);
                 }

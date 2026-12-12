@@ -10,7 +10,7 @@ namespace UnitySlotTower.Battle
     /// <summary>
     /// 揃ったラインのリールの上の演出（spec 017 FR-003・FR-005・FR-007）。筐体のリールの段（<see cref="SlotCabinet.LineSwept"/>）で、
     /// そのラインの3マスを左から右へ「先頭」が走る。走っている間はリール窓を暗くし、通った跡に出目の色の帯を残す。
-    /// 先頭が通ったマスはそのまま出目ごとに燃え続ける（赤7 炎・青7 凍る・緑7 光の柱・黄7 毒の泡・バー 闘気・コイン 金貨）。
+    /// 先頭が通ったマスはそのまま出目ごとに燃え続ける（赤7 炎・白7 凍る・緑7 光の柱・黄7 毒の泡・バーと青7 闘気・コイン 金貨）。
     /// 走り終えると右端に出目の玉が溜まり、その回の最後のラインが走り終えたら玉がカーブを描いて戦闘モニターへ飛び上がる
     /// （視線をリールから盤面へ運ぶ）。賭け枚数が多いほど粒が多く大きく、揺れが強い。
     /// 粒は UI の RawImage を使い回し、光るものは加算（<see cref="additiveShader"/>）。時間は Time.deltaTime なので一時停止で止まり、倍速で速い。
@@ -372,7 +372,8 @@ namespace UnitySlotTower.Battle
             switch (symbol)
             {
                 case SlotSymbol.Red7: return new Color(1f, 0.35f, 0.08f);
-                case SlotSymbol.Blue7: return new Color(0.45f, 0.8f, 1f);
+                case SlotSymbol.White7: return new Color(0.8f, 0.95f, 1f);
+                case SlotSymbol.Blue7: return new Color(0.25f, 0.5f, 1f);
                 case SlotSymbol.Green7: return new Color(0.35f, 1f, 0.45f);
                 case SlotSymbol.Yellow7: return new Color(0.75f, 0.35f, 1f);
                 case SlotSymbol.Bar: return new Color(0.7f, 0.88f, 1f);
@@ -407,7 +408,7 @@ namespace UnitySlotTower.Battle
                         Rng(0.35f, 0.55f), h * 0.8f * k, h * 0.2f * k, new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.1f, 0f, 0f),
                         aspect: 0.7f, drag: 1.2f);
                     break;
-                case SlotSymbol.Blue7:
+                case SlotSymbol.White7:
                     // 冷気の先端から氷の破片が飛ぶ。
                     var dir = UnityEngine.Random.insideUnitCircle.normalized;
                     Spawn(starTexture, center + dir * h * 0.2f, dir * h * Rng(2f, 4f), Rng(0.25f, 0.4f), h * 0.45f * k, h * 0.1f * k,
@@ -438,6 +439,7 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
+                case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
                 case SlotSymbol.Bar:
                     // 闘気の衝撃が横に走る（集中線）。
                     Spawn(sparkTexture, new Vector2(x - h * Rng(0f, 0.6f), cell.center.y + Jitter(h * 0.5f)),
@@ -487,7 +489,7 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
-                case SlotSymbol.Blue7:
+                case SlotSymbol.White7:
                     // マスが凍る: 冷たい光が張りつき、雪がちらつく。
                     if (Chance(0.4f))
                     {
@@ -531,6 +533,7 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
+                case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
                 case SlotSymbol.Bar:
                     // 白い闘気が燃え上がり、稲妻のような火花が散る。
                     Spawn(flameTexture, new Vector2(cell.center.x + Jitter(h * 0.4f), cell.yMin), new Vector2(0f, h * Rng(3f, 4.5f)),
@@ -587,7 +590,7 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
-                case SlotSymbol.Blue7:
+                case SlotSymbol.White7:
                     // 氷の結晶が一気に生える。
                     for (var i = 0; i < 7; i++)
                     {
@@ -627,6 +630,7 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
+                case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
                 case SlotSymbol.Bar:
                     // 衝撃波の輪と魔法陣。
                     Spawn(barCircleTexture, c, Vector2.zero, 0.5f, h * 0.6f * k, h * 2.2f * k,
@@ -678,7 +682,7 @@ namespace UnitySlotTower.Battle
                     case SlotSymbol.Red7:
                         Spawn(flameTexture, p, up, Rng(0.4f, 0.6f), h * 0.8f * k, h * 0.2f * k, new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.1f, 0f, 0f), aspect: 0.6f, align: true, drag: 1f);
                         break;
-                    case SlotSymbol.Blue7:
+                    case SlotSymbol.White7:
                         Spawn(starTexture, p, up + Rnd(h * 2f), Rng(0.4f, 0.7f), h * 0.4f * k, h * 0.1f * k, new Color(0.95f, 1f, 1f, 1f), new Color(0.4f, 0.75f, 1f, 0f), aspect: 0.35f, align: true, gravity: -h * 3f);
                         break;
                     case SlotSymbol.Green7:
@@ -687,6 +691,7 @@ namespace UnitySlotTower.Battle
                     case SlotSymbol.Yellow7:
                         Spawn(circleTexture, p, up * 0.6f, Rng(0.4f, 0.6f), h * 0.1f * k, h * 0.35f * k, new Color(0.8f, 1f, 0.2f, 0.9f), new Color(0.6f, 0.2f, 0.9f, 0f), additive: false);
                         break;
+                    case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
                     case SlotSymbol.Bar:
                         Spawn(sparkTexture, p, up * 1.5f, Rng(0.15f, 0.25f), h * 0.8f * k, h * 0.3f * k, new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), aspect: 4f, align: true);
                         break;
@@ -895,7 +900,7 @@ namespace UnitySlotTower.Battle
                 case SlotSymbol.Red7:
                     Spawn(flameTexture, p, velocity + Rnd(h * 0.5f), Rng(0.2f, 0.35f), h * 0.7f, h * 0.15f, new Color(1f, 0.8f, 0.3f, 1f), new Color(1f, 0.1f, 0f, 0f), aspect: 0.7f);
                     break;
-                case SlotSymbol.Blue7:
+                case SlotSymbol.White7:
                     Spawn(twinkleTexture, p, velocity + Rnd(h * 0.5f), Rng(0.3f, 0.5f), h * 0.3f, 0f, new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), spin: Jitter(300f));
                     break;
                 case SlotSymbol.Coin:

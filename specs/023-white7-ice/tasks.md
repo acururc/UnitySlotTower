@@ -1,0 +1,6 @@
+# 023 タスク
+
+- [x] T001 (FR-001, FR-002, FR-003, FR-004, FR-005) Core とデータ: White7 を末尾に足し、停止を白7へ（`white_stop_seconds`・`white_delay_seconds`）、青7の攻撃速度（`blue_speed_step` 0.5・`blue_speed_seconds` 15・`blue_delay_seconds` 1、`Battlefield.Act` の間隔を `SpeedRate` で割る）、リール 7 コマ、抽選（7 は各 3・バー 3・コイン 2）、報酬 `white_up`。EditMode テストを直し、速度のテストを足す — 検証: EditMode 706 件で文字の atlas 以外は成功（2026-12-13）。`Create Text Mode Font (T352)` を再実行して atlas を更新
+- [x] T002 (FR-003, FR-004, FR-006, FR-008, FR-009) Runtime: `Blue7FreezeEffect`→`White7FreezeEffect`（GUID そのまま）、`WhiteFroze`・`BlueSped`、欄の `SlotSkillTray.Speed`、`OperationBarStatus.speedEffectGroup/Ring`、白7の色 `SlotAlignEffect.WhiteIce`、青7の仮の演出（リールの粒はバーと同じ、盤面は青い矢印）、音（`SoundId.White7` に旧青7の音、青7は `digital_powerUp2`）、早見表の秒数 — 検証: コンパイル成功
+- [x] T003 (FR-001, FR-006, FR-007, FR-009) Editor の Setup とシーン: `Apply White7 And Icons (spec 023)`（リールのマス 15 個に白7、欄に `Speed Effect`、ハート・拳）、`Build Help Pages (spec 016)`、`SoundCatalog` の作り直し — 検証: リールのマス 15 個に白7。画像 `Artifacts/Automation/Editor/t359/20261213-001702/`（effects: ハート・拳・欄の白7と稲妻の人、board-blue7: 青い矢印、help-symbols: 7 種の札と秒数 6・15・5・15）
+- [x] T004 (全体) EditMode・PlayMode 全件・ハーネス・画像の最終確認、HANDOFF — 検証: EditMode 706/706、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8（2026-12-13）

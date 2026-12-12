@@ -11,7 +11,7 @@ namespace UnitySlotTower.Battle
     /// 操作バーの状態表示とボタン（T308・T349・T365、plan 16.8・17.2・17.5）: ライフ・所持金・残りの敵の数、
     /// 撤退（T384 から選んだ味方の詳細の板 UnitDetailPanel の中。出し入れは板がする）・一時停止（一時停止中は色を変える）・倍速（×1・×2・×3）、
     /// この戦闘のバーの攻撃力倍率とコインの所持金倍率（×1.2 など。倍率なしのときは薄く ×1.0）、
-    /// 時間のある効果（青7の停止・黄7の毒・バーの攻撃力）の残り時間の円（T611、spec 002 FR-113）。
+    /// 時間のある効果（白7の停止・黄7の毒・バーの攻撃力・青7の攻撃速度）の残り時間の円（T611、spec 002 FR-113）。
     /// </summary>
     public sealed class OperationBarStatus : MonoBehaviour
     {
@@ -39,7 +39,7 @@ namespace UnitySlotTower.Battle
         [Tooltip("倍速のボタン（FR-011）と倍率の数字（×2）。")]
         [SerializeField] private Button speedButton;
         [SerializeField] private TMP_Text speedText;
-        [Tooltip("青7の停止のアイコン（T611、上端の帯）。発動中だけ濃く、残り時間を円のゲージで出す。")]
+        [Tooltip("白7の停止のアイコン（T611、上端の帯）。発動中だけ濃く、残り時間を円のゲージで出す。")]
         [SerializeField] private CanvasGroup stopEffectGroup;
         [SerializeField] private Image stopEffectRing;
         [Tooltip("黄7の毒のアイコン（T611）。")]
@@ -47,6 +47,9 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Image poisonEffectRing;
         [Tooltip("バーの攻撃力の残り時間の円（T611、攻撃力の印のまわり）。")]
         [SerializeField] private Image attackRateRing;
+        [Tooltip("青7の攻撃速度アップのアイコン（spec 023 FR-006、稲妻の人）。発動中だけ欄に出し、残り時間を円で出す。")]
+        [SerializeField] private CanvasGroup speedEffectGroup;
+        [SerializeField] private Image speedEffectRing;
 
         private Color _pauseNormalColor;
         private int _shownLife = -1;
@@ -82,8 +85,17 @@ namespace UnitySlotTower.Battle
         /// <summary>いま表示している所持金（テスト用）。</summary>
         public int ShownMoney => _shownMoney;
 
-        /// <summary>青7の停止のアイコン（揃った時の演出の行き先: T611）。</summary>
+        /// <summary>白7の停止のアイコン（揃った時の演出の行き先: T611）。</summary>
         public RectTransform StopEffectRect => (RectTransform)stopEffectGroup.transform;
+
+        /// <summary>青7の攻撃速度のアイコン（揃った時の演出の行き先: spec 023 FR-006）。なければ null。</summary>
+        public RectTransform SpeedEffectRect => speedEffectGroup != null ? (RectTransform)speedEffectGroup.transform : null;
+
+        /// <summary>攻撃速度の残り時間の円の割合（効果がないときは0）。</summary>
+        public float SpeedRingFill => speedEffectRing != null ? RingFill(speedEffectRing) : 0f;
+
+        /// <summary>攻撃速度のアイコンが発動中か。</summary>
+        public bool IsSpeedEffectShown => skillTray != null && skillTray.IsActive(SlotSkillTray.Speed);
 
         /// <summary>黄7の毒のアイコン（揃った時の演出の行き先: T611）。</summary>
         public RectTransform PoisonEffectRect => (RectTransform)poisonEffectGroup.transform;
@@ -149,6 +161,10 @@ namespace UnitySlotTower.Battle
             SetTimer(SlotSkillTray.Stop, stopEffectGroup, stopEffectRing, boosts?.StopStepsLeft ?? 0, boosts?.StopSteps ?? 0);
             SetTimer(SlotSkillTray.Poison, poisonEffectGroup, poisonEffectRing, boosts?.PoisonStepsLeft ?? 0, boosts?.PoisonSteps ?? 0);
             SetTimer(-1, null, attackRateRing, boosts?.AttackStepsLeft ?? 0, boosts?.AttackSteps ?? 0);
+            if (speedEffectGroup != null)
+            {
+                SetTimer(SlotSkillTray.Speed, speedEffectGroup, speedEffectRing, boosts?.SpeedStepsLeft ?? 0, boosts?.SpeedSteps ?? 0);
+            }
 
             if (battle.IsPaused != _shownPaused)
             {

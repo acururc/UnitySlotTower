@@ -87,12 +87,12 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         [TestCase(1.0, 180)]
         [TestCase(1.2, 216)]
         [TestCase(1.5, 270)]
-        [Description("018 FR-003: 青7の停止は3秒×倍率（表示の分母も同じ）")]
+        [Description("018 FR-003: 白7の停止は3秒×倍率（表示の分母も同じ）")]
         public void Stop_Duration_Scales_With_Rate(double rate, int steps)
         {
             var field = Create("0,melee,S1,g,0\n");
 
-            field.ApplySlot(SlotSymbol.Blue7, rate);
+            field.ApplySlot(SlotSymbol.White7, rate);
 
             Assert.That((field.Effects.StopStepsLeft, field.Effects.StopSteps), Is.EqualTo((steps, steps)));
         }

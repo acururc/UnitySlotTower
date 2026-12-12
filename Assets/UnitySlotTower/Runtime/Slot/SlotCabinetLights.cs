@@ -32,11 +32,11 @@ namespace UnitySlotTower.Slot
         [Tooltip("windowLights と同じ順の、LED の後ろのにじみ。")]
         [SerializeField] private Image[] windowGlows;
 
-        [Tooltip("SlotSymbol の順（赤7・青7・緑7・黄7・バー・コイン）。")]
+        [Tooltip("SlotSymbol の順（赤7・青7・緑7・黄7・バー・コイン・白7）。白7がない古い配列は SlotAlignEffect.WhiteIce。")]
         [SerializeField] private Color[] symbolColors =
         {
             new Color(1f, 0.15f, 0.15f), new Color(0.25f, 0.5f, 1f), new Color(0.2f, 0.9f, 0.3f),
-            new Color(1f, 0.85f, 0.1f), new Color(0.95f, 0.95f, 1f), new Color(1f, 0.8f, 0.15f),
+            new Color(1f, 0.85f, 0.1f), new Color(0.95f, 0.95f, 1f), new Color(1f, 0.8f, 0.15f), new Color(0.8f, 0.95f, 1f),
         };
 
         [SerializeField] private Color offColor = new Color(0.02f, 0.05f, 0.12f);
@@ -212,8 +212,8 @@ namespace UnitySlotTower.Slot
         public void Flash(SlotSymbol symbol, int power)
         {
             var index = (int)symbol;
-            _flashColor = index >= 0 && index < symbolColors.Length ? symbolColors[index] : idleColor;
-            var big = symbol == SlotSymbol.Red7 || symbol == SlotSymbol.Blue7 || symbol == SlotSymbol.Green7 ||
+            _flashColor = index >= 0 && index < symbolColors.Length ? symbolColors[index] : symbol == SlotSymbol.White7 ? Battle.SlotAlignEffect.WhiteIce : idleColor;
+            var big = symbol == SlotSymbol.Red7 || symbol == SlotSymbol.Blue7 || symbol == SlotSymbol.Green7 || symbol == SlotSymbol.White7 ||
                       symbol == SlotSymbol.Yellow7;
             var extra = Mathf.Max(0, Mathf.Clamp(power, SlotMachine.MinBet, SlotMachine.MaxBet) - 1);
             _waves = Mathf.Max(1, (big ? bigWaveCount : waveCount) + wavesPerBet * extra);

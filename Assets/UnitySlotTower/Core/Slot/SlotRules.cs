@@ -18,9 +18,18 @@ namespace UnitySlotTower.Core.Slot
 
         /// <summary>赤7が揃ってからダメージが入る（息吹が爆発する）までの戦闘の秒数（spec 003 FR-005）。0 ならすぐ。</summary>
         public double RedDelaySeconds { get; private set; }
-        public double BlueStopSeconds { get; private set; }
+        public double WhiteStopSeconds { get; private set; }
 
-        /// <summary>青7が揃ってから停止が始まる（盤面が凍りつく）までの戦闘の秒数（spec 004 FR-003）。0 ならすぐ。</summary>
+        /// <summary>白7が揃ってから停止が始まる（盤面が凍りつく）までの戦闘の秒数（spec 004 FR-003）。0 ならすぐ。</summary>
+        public double WhiteDelaySeconds { get; private set; }
+
+        /// <summary>青7の攻撃速度の倍率の上げ幅（倍率は 1 + 幅 × 図柄の倍率、spec 023 FR-004）。</summary>
+        public double BlueSpeedStep { get; private set; }
+
+        /// <summary>青7の攻撃速度アップの秒数（spec 023 FR-004）。</summary>
+        public double BlueSpeedSeconds { get; private set; }
+
+        /// <summary>青7が揃ってから攻撃速度アップが始まるまでの戦闘の秒数（spec 023）。0 ならすぐ。</summary>
         public double BlueDelaySeconds { get; private set; }
 
         public double GreenHealRate { get; private set; }
@@ -154,7 +163,10 @@ namespace UnitySlotTower.Core.Slot
                 StopIntervalSeconds = values.GetDouble("stop_interval_seconds"),
                 RedHpRate = values.GetDouble("red_hp_rate"),
                 RedDelaySeconds = values.GetDouble("red_delay_seconds"),
-                BlueStopSeconds = values.GetDouble("blue_stop_seconds"),
+                WhiteStopSeconds = values.GetDouble("white_stop_seconds"),
+                WhiteDelaySeconds = values.GetDouble("white_delay_seconds"),
+                BlueSpeedStep = values.GetDouble("blue_speed_step"),
+                BlueSpeedSeconds = values.GetDouble("blue_speed_seconds"),
                 BlueDelaySeconds = values.GetDouble("blue_delay_seconds"),
                 GreenHealRate = values.GetDouble("green_heal_rate"),
                 GreenDelaySeconds = values.GetDouble("green_delay_seconds"),

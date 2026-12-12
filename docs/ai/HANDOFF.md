@@ -2,18 +2,16 @@
 
 ## 現在の作業
 
-更新: 2026-12-09 Asia/Tokyo / 状態: **spec 022（ステージ・背景を世界観に合わせる）は T001〜T012 すべて完了。次の作業は未定（ユーザーに聞く）。**
-- 正本: [`specs/022-stage-worldview/spec.md`](../../specs/022-stage-worldview/spec.md)（承認済み）、`plan.md`、`tasks.md`（各タスクの結果と画像のパス）。全マップの画像 `Artifacts/Automation/Editor/s022/s022-all-summary.png`。
-- 仕組み: `stages.csv` の `theme`（1〜3 city、4〜7 facility、8 core）→ `BattleFieldView.Show(map, theme)` が `looks`（`StageLook`）から選ぶ。マップの外: 暗い地面、すぐ周りに `outerNearPieces`、囲む道路、奥は通りで区切った街区に `outerFarPieces`、道路に `streetProps`。並びは `MapSeed` で変わり、`cityIrregular`（0〜1、中枢だけ 0.8）で奥の通りをずらし・途切れさせ、建物の向き・高さ・位置を揺らす。通れないマスは `blockedPieces` を `PiecePacker` で埋める。
-- 見た目は Setup `Tools/UnitySlotTower/Setup/Stage Looks (S022)`（`Editor/Setup/StageLookSetup.cs` の `BuildCity`・`BuildFacility`・`BuildCore`）で作る。Play 中は失敗する（先に `editor stop`）。再実行で City・Facility のプレハブに fileID だけの差分が出るので、6桁以上の数字を伏せて sort して diff し、同じなら `git checkout` で戻す。マスの色は `StageLook.groundColor`/`highGroundColor` が掛かる。
-- 舞台ごとのユーザーの好み: 中枢は「近未来感が強すぎ」→荒廃（錆の鈍い鋼、光はまばらで暗め、白い光なし、壊れた・倒れたサーバー）。奥の背景は規則的すぎない。台の上の端末・明るい格子の柱は人影や目立ちすぎになるので避けた。
-- 素材: `Art/Stage/AmbientCG/`（4種）、`Art/Stage/Quaternius/ZombieKit/`・`SciFiKit/`（すべて `docs/ASSET_LICENSES.md` に記録）。未展開の入手済み素材 `C:\Users\PC_User\Documents\UnitySlotTowerDownloads\`（Downtown City MegaKit など）。方針「合わなかったら違う素材に変える」。
-- 撮影のこつ: ステージ1は暗幕（`Shade *` の Graphic）を無効にする。別ステージは `RunController.State.AdvanceStage()`（StageIndex は1始まり）と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。置く光は `State.Money.Add(500)` の後 `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。code execute は `-f ファイル` で渡す（引数の引用符が崩れるため）。
-- 2026-12-09 の spec 外の小修正: 勝利の帯の簡易リザルトとタップで次へ（`BattleController.ContinueFromVictory`、表示 `BattleIntroView`、集計 `BattleNodeRun.Summary`）、敵が出尽くした後の撤退は返金なし（`UnitDeployment.RetreatRefund`）。
-- 検証（最終）: EditMode 703/703、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8（2026-12-09）。Unity 自動操作は停止済み（Editor は開いたまま）。
-- ブランチ: main に直接コミットして origin へ push。CSV は CRLF。
+更新: 2026-12-13 Asia/Tokyo / 状態: **spec 023（白7＝氷、青7＝攻撃速度、残りのアイコン）は T001〜T004 すべて完了。次の作業は未定（ユーザーに聞く）。**
+- 正本: [`specs/023-white7-ice/spec.md`](../../specs/023-white7-ice/spec.md)（2026-12-12 承認、FR-001〜FR-009）、`plan.md`、`tasks.md`（結果と画像のパス）。画像 `Artifacts/Automation/Editor/t359/20261213-001702/`。
+- 仕組み: `SlotSymbol.White7` は値を変えないよう末尾（7種、リール 7 コマ）。停止は白7（`white_stop_seconds`・`White7FreezeEffect`・`WhiteFroze`・`SoundId.White7`）、青7は攻撃速度（`blue_speed_*`、`SlotEffects.SpeedRate`、`BlueSped`、欄 `SlotSkillTray.Speed`、仮の演出はリールの粒がバーと同じ・盤面は青い矢印、仮の音 `digital_powerUp2`）。ハート＝ライフの印、拳＝攻撃力の印、稲妻の人＝欄の攻撃速度。シーンへは Setup `Apply White7 And Icons (spec 023)`（何度でも同じ）→ `Build Help Pages (spec 016)`。文言を足したら `Create Text Mode Font (T352)`。
+- 残りの気づき（未対応）: 早見表の図柄のページで青7と緑7の間だけ区切り線が見えない（見た目のみ）。青7の演出と音は仮で、本番は後で決める。
+- 前の spec 022（ステージ・背景）と 2026-12-11 の図柄の仮アイコン差し替えは完了済み。
+- 検証（最終）: EditMode 706/706、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。Unity 自動操作は停止済み（Editor は開いたまま）。
+- ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意
+- 撮影のこつ: ステージ1は暗幕（`Shade *` の Graphic）を無効にする。別ステージは `RunController.State.AdvanceStage()`（StageIndex は1始まり）と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。置く光は `State.Money.Add(500)` の後 `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。code execute は `-f ファイル` で渡す（引数の引用符が崩れるため）。
 - テストの手順（ラッパーはリポジトリ直下から）: refresh → 約25秒 → code execute で `scriptCompilationFailed` と `isCompiling` を確認 → `tests --async` を1回 → 同じ job_id を前景のループで poll（[`UNITY_AUTOMATION.md`](UNITY_AUTOMATION.md) の Tests 節）。PlayMode 全件は約5分。`poll-test --wait` はすぐ返ることがあるので、ループに Start-Sleep を入れる。スクリプトは毎回 `$env:TEMP` などに作り直す。
 - 入力のテストは SetUp で実機のマウス・キーボードを止める。SetUp が失敗すると TearDown が走らず Editor の Game ビューを触れなくなる（2026-11-27 に発生）。`PlayModeTestSetup` の OneTimeTearDown で戻すようにした。それでも触れなければ code execute で `InputSystem.devices` を見て `EnableDevice`・`Test Keyboard*` を `RemoveDevice`。
 - PlayMode の実行中に Play を止めて打ち切ると、ジョブが `tests_running` のまま残り、Editor の再起動まで新しいテストを流せない。止めずに最後まで待つ。

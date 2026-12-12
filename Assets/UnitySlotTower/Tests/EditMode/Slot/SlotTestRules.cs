@@ -9,22 +9,23 @@ namespace UnitySlotTower.Tests.EditMode.Slot
     /// <summary>テスト用の slot_rules・リール・抽選表。</summary>
     internal static class SlotTestRules
     {
-        /// <summary>plan 16.3 の仮の並び（左・中・右）。</summary>
-        public const string PlanLeft = "red7 blue7 green7 yellow7 bar coin";
-        public const string PlanCenter = "red7 green7 bar blue7 coin yellow7";
-        public const string PlanRight = "red7 bar yellow7 green7 blue7 coin";
+        /// <summary>plan 16.3 の仮の並び（左・中・右、spec 023 で白7を足した slot_reels.csv と同じ）。</summary>
+        public const string PlanLeft = "red7 blue7 green7 yellow7 bar coin white7";
+        public const string PlanCenter = "red7 green7 bar blue7 white7 coin yellow7";
+        public const string PlanRight = "red7 bar yellow7 white7 green7 blue7 coin";
 
-        public static SlotRules Create(double redHpRate = 0.2, double blueStopSeconds = 3,
+        public static SlotRules Create(double redHpRate = 0.2, double whiteStopSeconds = 3,
             double greenHealRate = 0.5, double yellowHpRate = 0.04, double yellowPoisonTickSeconds = 1,
             double yellowPoisonSeconds = 5, double barAttackStep = 1, double barSeconds = 10,
-            double coinStep = 0.1, double coinCap = 1.5, double redDelaySeconds = 0, double blueDelaySeconds = 0,
+            double coinStep = 0.1, double coinCap = 1.5, double redDelaySeconds = 0, double whiteDelaySeconds = 0,
             double greenDelaySeconds = 0, double yellowDelaySeconds = 0, double barDelaySeconds = 0, double coinDelaySeconds = 0,
             double bossDamageRate = 0.5, double lineHitRate = 0.6, double lineGapSeconds = 0.4, int showcaseCoins = 3,
             double reelLineSeconds = 0.5, double alignTurnTailSeconds = 0.6, double multiHitRate2 = 1.2, double multiHitRate3 = 1.5,
-            double multiHitPauseSeconds = 0, string coinRates = null) =>
+            double multiHitPauseSeconds = 0, string coinRates = null, double blueSpeedStep = 0.5, double blueSpeedSeconds = 10,
+            double blueDelaySeconds = 0) =>
             SlotRules.Load(CsvParser.Parse(SlotRules.FileName,
                 "key,value\nfirst_stop_seconds,1\nstop_interval_seconds,0.4\n" +
-                $"red_hp_rate,{N(redHpRate)}\nred_delay_seconds,{N(redDelaySeconds)}\nblue_stop_seconds,{N(blueStopSeconds)}\nblue_delay_seconds,{N(blueDelaySeconds)}\ngreen_heal_rate,{N(greenHealRate)}\n" +
+                $"red_hp_rate,{N(redHpRate)}\nred_delay_seconds,{N(redDelaySeconds)}\nwhite_stop_seconds,{N(whiteStopSeconds)}\nwhite_delay_seconds,{N(whiteDelaySeconds)}\nblue_speed_step,{N(blueSpeedStep)}\nblue_speed_seconds,{N(blueSpeedSeconds)}\nblue_delay_seconds,{N(blueDelaySeconds)}\ngreen_heal_rate,{N(greenHealRate)}\n" +
                 $"green_delay_seconds,{N(greenDelaySeconds)}\nyellow_delay_seconds,{N(yellowDelaySeconds)}\n" +
                 $"yellow_hp_rate,{N(yellowHpRate)}\nyellow_poison_tick_seconds,{N(yellowPoisonTickSeconds)}\n" +
                 $"yellow_poison_seconds,{N(yellowPoisonSeconds)}\nbar_attack_step,{N(barAttackStep)}\nbar_seconds,{N(barSeconds)}\nbar_delay_seconds,{N(barDelaySeconds)}\n" +

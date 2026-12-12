@@ -247,20 +247,20 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((fountain.IsFrameBottomShown, fountain.FrameBlocksClicks), Is.EqualTo((true, false)), "縁が残らない・縁がクリックを受ける");
             yield return WaitForEffect(effect);
 
-            // 青7 → 停止のアイコン、黄7 → 毒のアイコン（T611、上端の帯）。発動中はアイコンが濃く、残り時間の円が出る。
+            // 白7 → 停止のアイコン、黄7 → 毒のアイコン（T611、上端の帯）。発動中はアイコンが濃く、残り時間の円が出る。
             _cabinet.Wallet.Add(3);
             Assert.That((status.IsStopEffectShown, status.StopRingFill), Is.EqualTo((false, 0f)), "揃う前から停止のアイコンが発動中");
-            // 青7は盤面全体の演出の代わりに冷気が出て、待ち時間の後に凍りついて停止が始まる（spec 004）。
-            var freeze = Object.FindAnyObjectByType<Blue7FreezeEffect>();
-            Assert.That(freeze, Is.Not.Null, "Game シーンに青7の凍結の演出がない（Build Blue7 Freeze Effect (spec 004)）");
+            // 白7は盤面全体の演出の代わりに冷気が出て、待ち時間の後に凍りついて停止が始まる（spec 004）。
+            var freeze = Object.FindAnyObjectByType<White7FreezeEffect>();
+            Assert.That(freeze, Is.Not.Null, "Game シーンに白7の凍結の演出がない（Build White7 Freeze Effect (spec 004)）");
             var blueBoardCount = board.PlayCount;
             var freezes = freeze.FreezeCount;
-            Select(SlotSymbol.Blue7);
+            Select(SlotSymbol.White7);
             yield return SpinAndStopAll();
             yield return null;
-            Assert.That((effect.LastSymbol, effect.LastTarget), Is.EqualTo(((SlotSymbol?)SlotSymbol.Blue7, status.StopEffectRect)));
+            Assert.That((effect.LastSymbol, effect.LastTarget), Is.EqualTo(((SlotSymbol?)SlotSymbol.White7, status.StopEffectRect)));
             Assert.That((freeze.PlayCount, freeze.IsChilling, board.PlayCount, freeze.FreezeCount, _battle.Field.Effects.IsStopped),
-                Is.EqualTo((1, true, blueBoardCount, freezes, false)), "青7で冷気が始まらない・盤面全体の演出が出る・すぐ止まる");
+                Is.EqualTo((1, true, blueBoardCount, freezes, false)), "白7で冷気が始まらない・盤面全体の演出が出る・すぐ止まる");
             Assert.That(freeze.ActiveParticleCount, Is.GreaterThan(0), "予兆の粒が出ない");
             yield return WaitForFreeze(freeze, freezes);
 
@@ -567,8 +567,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((breath.IsPlaying, breath.ActiveParticleCount), Is.EqualTo((false, 0)), "赤7の息吹の演出が終わらない・粒が残る");
         }
 
-        // 青7の凍結を待つ（待ち時間は slot_rules.csv の blue_delay_seconds、戦闘の時間）。
-        private static IEnumerator WaitForFreeze(Blue7FreezeEffect freeze, int freezes)
+        // 白7の凍結を待つ（待ち時間は slot_rules.csv の white_delay_seconds、戦闘の時間）。
+        private static IEnumerator WaitForFreeze(White7FreezeEffect freeze, int freezes)
         {
             var until = Time.realtimeSinceStartup + 5f;
             while (freeze.FreezeCount == freezes && Time.realtimeSinceStartup < until)
@@ -576,11 +576,11 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 yield return null;
             }
 
-            Assert.That(freeze.FreezeCount, Is.EqualTo(freezes + 1), "青7で盤面が凍りつかない");
+            Assert.That(freeze.FreezeCount, Is.EqualTo(freezes + 1), "白7で盤面が凍りつかない");
         }
 
         // 冷気・氷・揺れ・粒がすべて終わる（部品が残らない、spec 004 AC-005）。
-        private static IEnumerator WaitForFreezeEnd(Blue7FreezeEffect freeze)
+        private static IEnumerator WaitForFreezeEnd(White7FreezeEffect freeze)
         {
             var until = Time.realtimeSinceStartup + 6f;
             while (freeze.IsPlaying && Time.realtimeSinceStartup < until)
@@ -588,7 +588,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 yield return null;
             }
 
-            Assert.That((freeze.IsPlaying, freeze.ActiveParticleCount), Is.EqualTo((false, 0)), "青7の凍結の演出が終わらない・粒が残る");
+            Assert.That((freeze.IsPlaying, freeze.ActiveParticleCount), Is.EqualTo((false, 0)), "白7の凍結の演出が終わらない・粒が残る");
         }
 
         // バーの闘気が爆発するのを待つ（待ち時間は slot_rules.csv の bar_delay_seconds、戦闘の時間）。

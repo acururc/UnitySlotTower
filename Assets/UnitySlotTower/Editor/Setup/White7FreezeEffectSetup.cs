@@ -10,19 +10,19 @@ using R = UnitySlotTower.Editor.Setup.Red7BreathEffectSetup;
 namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
-    /// spec 004（T803）: 開いている Game シーンに青7の凍結の演出（<see cref="Blue7FreezeEffect"/>）とパーティクルを作る。
+    /// spec 004（T803）: 開いている Game シーンに白7の凍結の演出（<see cref="White7FreezeEffect"/>）とパーティクルを作る。
     /// 材質の作り方と部品の作り方は赤7の Setup（<see cref="Red7BreathEffectSetup"/>）と同じ。
     /// パーティクルの値はここが初期値で、作った後は Inspector で調整してよい（もう一度実行すると初期値に戻る）。何度実行しても同じ結果になる。
     /// </summary>
-    internal static class Blue7FreezeEffectSetup
+    internal static class White7FreezeEffectSetup
     {
-        private const string RootName = "Blue7 Freeze Effect";
+        private const string RootName = "Blue7 Freeze Effect"; // 名前と素材の名前は spec 023 で白7に移す前のまま（シーンと素材を作り直さないため）。
         private const string ShaderName = "UnitySlotTower/VFX Particle";
 
         private static readonly Color Frost = new Color(0.6f, 0.88f, 1f);
         private static readonly Color DeepIce = new Color(0.25f, 0.55f, 1f);
 
-        [MenuItem("Tools/UnitySlotTower/Setup/Build Blue7 Freeze Effect (spec 004)")]
+        [MenuItem("Tools/UnitySlotTower/Setup/Build White7 Freeze Effect (spec 004)")]
         private static void Build()
         {
             var cabinet = Object.FindAnyObjectByType<SlotCabinet>(FindObjectsInactive.Include);
@@ -65,7 +65,7 @@ namespace UnitySlotTower.Editor.Setup
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
             var layer = fieldView.gameObject.layer;
             root.layer = layer;
-            var effect = root.AddComponent<Blue7FreezeEffect>();
+            var effect = root.AddComponent<White7FreezeEffect>();
 
             var warning = R.Create(root.transform, "Warning", glow, layer, 200, true, ps =>
             {
@@ -237,7 +237,7 @@ namespace UnitySlotTower.Editor.Setup
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[SlotTower Setup] 青7の凍結の演出を作った（spec 004、レイヤー {LayerMask.LayerToName(layer)}、カメラ {camera.name}）。");
+            Debug.Log($"[SlotTower Setup] 白7の凍結の演出を作った（spec 004、レイヤー {LayerMask.LayerToName(layer)}、カメラ {camera.name}）。");
         }
 
         // 地面に平らに置く（上から見た模様）。

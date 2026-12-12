@@ -429,7 +429,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         {
             var run = Create();
 
-            run.ApplySlot(SlotSymbol.Blue7);
+            run.ApplySlot(SlotSymbol.White7);
             run.ApplySlot(SlotSymbol.Yellow7);
 
             Assert.That((run.Field.Effects.IsStopped, run.Field.Effects.IsPoisoned), Is.EqualTo((true, true)));

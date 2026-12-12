@@ -8,7 +8,7 @@ using UnitySlotTower.Slot;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// 黄7の毒の演出（spec 006 FR-001・FR-002・FR-004、plan 3章）。<see cref="Blue7FreezeEffect"/> と同じく 3D のフィールドの上の
+    /// 黄7の毒の演出（spec 006 FR-001・FR-002・FR-004、plan 3章）。<see cref="White7FreezeEffect"/> と同じく 3D のフィールドの上の
     /// パーティクルを戦闘カメラで写す。揃うと盤面の地面のあちこちと敵の足元（敵に付いて動く）に毒の沼が湧き、泡がぼこぼこ立つ。Core が毒を始めた瞬間
     /// （<see cref="BattleController.YellowBurst"/>）に沼が弾けて飛沫と毒の霧が上がり、カメラが弱く揺れる（ヒットストップなし）。
     /// 毒の間は敵ごとに紫のオーラ（粒）を付け、毒のダメージ（<see cref="BattleController.PoisonTicked"/>）ごとに点滅させる。
@@ -77,7 +77,7 @@ namespace UnitySlotTower.Battle
 
         [Header("揺れ")]
         [SerializeField, Min(0f)] private float shakeSeconds = 0.5f;
-        [Tooltip("揺れの幅（ワールド）。青7より弱く（spec 006 D-04）。")]
+        [Tooltip("揺れの幅（ワールド）。白7（旧青7）より弱く（spec 006 D-04）。")]
         [SerializeField, Min(0f)] private float shakeAmplitude = 0.45f;
 
         private readonly ParticleSystem.Particle[] _auraParticles = new ParticleSystem.Particle[MaxAuras];

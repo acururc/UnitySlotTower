@@ -13,7 +13,7 @@ namespace UnitySlotTower.Tests.EditMode.Slot
     {
         private static readonly SlotSymbol[] AllSymbols =
         {
-            SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin,
+            SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin, SlotSymbol.White7,
         };
 
         private static readonly SlotSymbol?[] EvenPatterns =

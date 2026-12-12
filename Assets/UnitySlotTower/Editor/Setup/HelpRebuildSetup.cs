@@ -62,6 +62,7 @@ namespace UnitySlotTower.Editor.Setup
         private static readonly Color Spark = new Color(1f, 0.95f, 0.6f);
         private static readonly Color Blast = new Color(1f, 0.55f, 0.15f);
         private static readonly Color Ice = new Color(0.55f, 0.85f, 1f);
+        private static readonly Color SpeedColor = new Color(0.3f, 0.6f, 1f);
         private static readonly Color Poison = new Color(0.7f, 0.9f, 0.2f);
         private static readonly Color Heal = new Color(0.3f, 0.85f, 0.35f);
         private static readonly Color LifeColor = new Color(0.95f, 0.35f, 0.45f);
@@ -475,9 +476,9 @@ namespace UnitySlotTower.Editor.Setup
             s.Box("Window", 0.45f, 0.5f, 0.9f, 0.9f, Window);
             SlotSymbol[][] strips =
             {
-                new[] { SlotSymbol.Coin, SlotSymbol.Bar, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Coin, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Red7, SlotSymbol.Coin },
-                new[] { SlotSymbol.Bar, SlotSymbol.Green7, SlotSymbol.Coin, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Blue7, SlotSymbol.Coin, SlotSymbol.Red7, SlotSymbol.Bar },
-                new[] { SlotSymbol.Yellow7, SlotSymbol.Coin, SlotSymbol.Bar, SlotSymbol.Blue7, SlotSymbol.Coin, SlotSymbol.Green7, SlotSymbol.Blue7, SlotSymbol.Red7, SlotSymbol.Green7 },
+                new[] { SlotSymbol.Coin, SlotSymbol.Bar, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.White7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Red7, SlotSymbol.Coin },
+                new[] { SlotSymbol.Bar, SlotSymbol.Green7, SlotSymbol.Coin, SlotSymbol.Yellow7, SlotSymbol.White7, SlotSymbol.Blue7, SlotSymbol.Coin, SlotSymbol.Red7, SlotSymbol.Bar },
+                new[] { SlotSymbol.Yellow7, SlotSymbol.Coin, SlotSymbol.Bar, SlotSymbol.Blue7, SlotSymbol.Coin, SlotSymbol.Green7, SlotSymbol.White7, SlotSymbol.Red7, SlotSymbol.Green7 },
             };
             float[] stops = { 0.35f, 0.45f, 0.55f };
             for (var r = 0; r < 3; r++)
@@ -513,7 +514,7 @@ namespace UnitySlotTower.Editor.Setup
         // ---------------- 3. 図柄の効果 ----------------
 
         private static readonly SlotSymbol[] EffectOrder =
-            { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin };
+            { SlotSymbol.Red7, SlotSymbol.White7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin };
 
         private static void BuildSymbols(RectTransform page, SerializedObject fields)
         {
@@ -529,7 +530,7 @@ namespace UnitySlotTower.Editor.Setup
                 var parts = Row(page, id, i, EffectOrder.Length, "help2_" + id.ToLowerInvariant());
                 var card = Card(parts, 140f, new Color(0.9f, 0.9f, 0.93f));
                 SlotSymbolArt.Create(symbol, Rect("Symbol", card, new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.92f)));
-                if (symbol == SlotSymbol.Blue7 || symbol == SlotSymbol.Yellow7 || symbol == SlotSymbol.Bar)
+                if (symbol == SlotSymbol.White7 || symbol == SlotSymbol.Blue7 || symbol == SlotSymbol.Yellow7 || symbol == SlotSymbol.Bar)
                 {
                     var (icon, value) = Value(parts, "Seconds", 0);
                     Clock(icon);
@@ -541,7 +542,8 @@ namespace UnitySlotTower.Editor.Setup
                 switch (symbol)
                 {
                     case SlotSymbol.Red7: Red7(s); break;
-                    case SlotSymbol.Blue7: Blue7(s); break;
+                    case SlotSymbol.White7: White7(s); break;
+                    case SlotSymbol.Blue7: Blue7Speed(s); break;
                     case SlotSymbol.Green7: Green7(s); break;
                     case SlotSymbol.Yellow7: Yellow7(s); break;
                     case SlotSymbol.Bar: BarDemo(s); break;
@@ -567,7 +569,7 @@ namespace UnitySlotTower.Editor.Setup
             s.Finish(2.4f);
         }
 
-        private static void Blue7(Stage s)
+        private static void White7(Stage s)
         {
             GroundLine(s);
             for (var i = 0; i < 3; i++)
@@ -640,6 +642,22 @@ namespace UnitySlotTower.Editor.Setup
                 .At(0.95f, 0.25f, 0.82f, 1f, 1f).At(1f, 0.25f, 0.82f, 1f, 0f);
             Sparks(s, 0.33f, 0.42f, 0.12f, 0.15f);
             Sparks(s, 0.33f, 0.42f, 0.32f, 0.6f, 0.8f);
+            s.Finish(2.8f);
+        }
+
+        // spec 023: 青7が揃うと味方の攻撃が速くなる（はじめは間があき、青い矢印の後は続けて当たる）。
+        private static void Blue7Speed(Stage s)
+        {
+            GroundLine(s);
+            s.Ally("Sword", 1, out _).At(0f, 0.25f, 0.43f);
+            var enemy = s.Enemy("Enemy", Melee, 0.3f, out var gauge);
+            enemy.At(0f, 0.4f, 0.4f);
+            gauge.Bar(0f, 1f).Bar(0.12f, 1f).Bar(0.14f, 0.85f).Bar(0.5f, 0.85f).Bar(0.52f, 0.7f).Bar(0.62f, 0.7f).Bar(0.64f, 0.55f)
+                .Bar(0.74f, 0.55f).Bar(0.76f, 0.4f).Bar(0.86f, 0.4f).Bar(0.88f, 0.25f).Bar(0.97f, 0.25f).Bar(1f, 1f);
+            var up = s.Animate(s.Tri("Up", 0.25f, 0.82f, 0.18f, 0.2f, SpeedColor, Direction.Up), 0.18f, 0.2f);
+            up.At(0f, 0.25f, 0.82f, 1f, 0f).At(0.36f, 0.25f, 0.82f, 1f, 0f).At(0.41f, 0.25f, 0.82f, 1.4f, 1f).At(0.46f, 0.25f, 0.82f, 1f, 1f)
+                .At(0.95f, 0.25f, 0.82f, 1f, 1f).At(1f, 0.25f, 0.82f, 1f, 0f);
+            Sparks(s, 0.33f, 0.42f, 0.12f, 0.14f, 0.52f, 0.64f, 0.76f, 0.88f);
             s.Finish(2.8f);
         }
 
