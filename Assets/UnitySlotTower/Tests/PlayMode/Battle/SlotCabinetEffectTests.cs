@@ -591,6 +591,60 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((freeze.IsPlaying, freeze.ActiveParticleCount), Is.EqualTo((false, 0)), "白7の凍結の演出が終わらない・粒が残る");
         }
 
+        [UnityTest]
+        [Description("spec 024 AC-001・AC-002: 青7で風の筋 → 竜巻で攻撃速度アップ → 足元の渦と攻撃ごとの残像 → 切れて消え、部品が残らない。盤面の仮の矢印は出ない")]
+        public IEnumerator Aligning_Blue7_Plays_The_Gale_And_Speeds_Up_Attacks()
+        {
+            yield return LoadGame();
+            var gale = Object.FindAnyObjectByType<Blue7GaleEffect>();
+            Assert.That(gale, Is.Not.Null, "Game シーンに青7の疾風の演出がない（Build Blue7 Gale Effect (spec 024)）");
+            var board = Object.FindAnyObjectByType<SlotBoardEffect>();
+            var boardCount = board.PlayCount;
+            var whirls = gale.WhirlCount;
+            Select(SlotSymbol.Blue7);
+            yield return SpinAndStopAll();
+            yield return null;
+            Assert.That((gale.PlayCount, gale.IsGusting, board.PlayCount, gale.WhirlCount, _battle.Field.Effects.SpeedRate),
+                Is.EqualTo((1, true, boardCount, whirls, 1d)), "青7で風が吹かない・盤面の矢印が出る・すぐ攻撃速度が上がる");
+
+            var until = Time.realtimeSinceStartup + 5f;
+            while (gale.WhirlCount == whirls && Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            Assert.That((gale.WhirlCount, _battle.Field.Effects.IsSpeedUp), Is.EqualTo((whirls + 1, true)), "竜巻が来ない・攻撃速度が上がらない");
+            yield return null;
+            Assert.That((gale.IsGusting, gale.SwirlCount), Is.EqualTo((false, AliveUnits())), "竜巻の後も風の筋が続く・味方に渦が付かない");
+
+            // 効果の間は味方ごとに渦、攻撃ごとに残像。切れると渦が消え、部品が残らない（AC-002）。
+            Select(null);
+            var attacks = 0;
+            var field = _battle.Field;
+            void Count(BattleUnit unit, BattleEnemy enemy) => attacks++;
+            field.UnitAttacked += Count;
+            var afterimages = gale.AfterimageCount;
+            var fades = gale.FadeCount;
+            until = Time.realtimeSinceStartup + (float)_cabinet.Rules.BlueSpeedSeconds + 15f;
+            while (field.Effects.IsSpeedUp && Time.realtimeSinceStartup < until)
+            {
+                Assert.That(gale.SwirlCount, Is.EqualTo(AliveUnits()), "渦の数が味方の数と合わない");
+                yield return null;
+            }
+
+            field.UnitAttacked -= Count;
+            yield return null;
+            Assert.That((field.Effects.IsSpeedUp, gale.SwirlCount, gale.FadeCount, gale.AfterimageCount - afterimages >= attacks),
+                Is.EqualTo((false, 0, fades + 1, true)), $"攻撃速度アップが切れない・渦が残る・消えない・残像が攻撃の数（{attacks}）より少ない");
+            until = Time.realtimeSinceStartup + 6f;
+            while (gale.IsPlaying && Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            Assert.That((gale.IsPlaying, gale.ActiveParticleCount), Is.EqualTo((false, 0)), "青7の疾風の演出が終わらない・粒が残る");
+        }
+
         // バーの闘気が爆発するのを待つ（待ち時間は slot_rules.csv の bar_delay_seconds、戦闘の時間）。
         private static IEnumerator WaitForBarBurst(BarPowerEffect power, int bursts)
         {

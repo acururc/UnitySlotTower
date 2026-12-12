@@ -122,10 +122,10 @@ namespace UnitySlotTower.Battle
         public void Play(SlotSymbol symbol)
         {
             // 赤7は息吹の演出（Red7BreathEffect、spec 003）、白7は凍結の演出（White7FreezeEffect、spec 004）、
-            // 緑7は回復の演出（Green7HealEffect、spec 005）、黄7は毒の演出（Yellow7PoisonEffect、spec 006）、バーは闘気の演出（BarPowerEffect、spec 007）、コインは噴水の演出（CoinFountainEffect、spec 009）が受け持つ。
+            // 緑7は回復の演出（Green7HealEffect、spec 005）、黄7は毒の演出（Yellow7PoisonEffect、spec 006）、バーは闘気の演出（BarPowerEffect、spec 007）、コインは噴水の演出（CoinFountainEffect、spec 009）、青7は疾風の演出（Blue7GaleEffect、spec 024）が受け持つ。
             var field = battle.Field;
             if (symbol == SlotSymbol.Red7 || symbol == SlotSymbol.White7 || symbol == SlotSymbol.Green7 || symbol == SlotSymbol.Yellow7 || symbol == SlotSymbol.Bar || symbol == SlotSymbol.Coin ||
-                field == null || fieldView.Map == null)
+                symbol == SlotSymbol.Blue7 || field == null || fieldView.Map == null)
             {
                 return;
             }
@@ -160,9 +160,8 @@ namespace UnitySlotTower.Battle
                         extras = TakeMany(pieces, FogCount, poisonColor, _softSprite);
                         break;
                     case SlotSymbol.Bar:
-                    case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（味方の上に青い矢印）。
                         arrows = new TriangleGraphic[units.Count];
-                        for (var i = 0; i < arrows.Length; i++) arrows[i] = TakeTriangle(pieces, symbol == SlotSymbol.Bar ? arrowColor : speedColor, cell * 0.6f);
+                        for (var i = 0; i < arrows.Length; i++) arrows[i] = TakeTriangle(pieces, arrowColor, cell * 0.6f);
                         break;
                     case SlotSymbol.Coin:
                         extras = TakeMany(pieces, CoinCount, coinColor);
@@ -182,7 +181,6 @@ namespace UnitySlotTower.Battle
                             AnimateFog(extras, p, size);
                             break;
                         case SlotSymbol.Bar:
-                        case SlotSymbol.Blue7:
                             AnimateArrows(arrows, units, p, cell, color);
                             break;
                         case SlotSymbol.Coin:

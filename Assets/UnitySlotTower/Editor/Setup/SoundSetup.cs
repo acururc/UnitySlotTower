@@ -40,7 +40,7 @@ namespace UnitySlotTower.Editor.Setup
             (SoundId.Miss, new[] { "synth_miss" }, 0.6f, 1),
             (SoundId.Red7, new[] { "scifi_explosionCrunch_000" }, 1f, 2),
             (SoundId.White7, new[] { "impact_impactGlass_heavy_000" }, 1f, 2),
-            (SoundId.Blue7, new[] { "digital_powerUp2" }, 1f, 2), // spec 023: 攻撃速度アップの仮の音
+            (SoundId.Blue7, new[] { "digital_zapThreeToneUp" }, 1f, 2), // spec 024: 攻撃速度アップ（竜巻の瞬間）
             (SoundId.Green7, new[] { "digital_powerUp3" }, 1f, 2),
             (SoundId.Yellow7, new[] { "scifi_slime_000" }, 1f, 2),
             (SoundId.Bar, new[] { "digital_phaserUp3" }, 1f, 2),

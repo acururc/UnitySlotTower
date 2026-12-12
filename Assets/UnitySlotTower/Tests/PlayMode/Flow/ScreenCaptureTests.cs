@@ -147,6 +147,24 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                 }
             }
 
+            // spec 024: 青7の疾風（風の筋 → 竜巻 → 足元の渦）。上の帯の撮影で始めた攻撃速度アップは止めてから撮る。
+            var gale = Object.FindAnyObjectByType<Blue7GaleEffect>();
+            Assert.That(gale, Is.Not.Null, "Game シーンに青7の疾風の演出がない（Build Blue7 Gale Effect (spec 024)）");
+            battle.Field.Effects.StartSpeed(0);
+            yield return Capture(null, 0.3f);
+            var whirls = gale.WhirlCount;
+            gale.Play();
+            battle.Field.ApplySlot(SlotSymbol.Blue7);
+            yield return Capture(prefix + "-gale-gust", 0.5f);
+            var galeUntil = Time.realtimeSinceStartup + 5f;
+            while (gale.WhirlCount == whirls && Time.realtimeSinceStartup < galeUntil)
+            {
+                yield return null;
+            }
+
+            yield return Capture(prefix + "-gale-whirl", 0.2f);
+            yield return Capture(prefix + "-gale-swirl", 1.2f);
+
             battle.SetPaused(true);
             var help = Object.FindAnyObjectByType<HelpScreen>();
             help.Open();

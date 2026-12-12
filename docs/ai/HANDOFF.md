@@ -2,12 +2,13 @@
 
 ## 現在の作業
 
-更新: 2026-12-13 Asia/Tokyo / 状態: **spec 023（白7＝氷、青7＝攻撃速度、残りのアイコン）は T001〜T004 すべて完了。次の作業は未定（ユーザーに聞く）。**
-- 正本: [`specs/023-white7-ice/spec.md`](../../specs/023-white7-ice/spec.md)（2026-12-12 承認、FR-001〜FR-009）、`plan.md`、`tasks.md`（結果と画像のパス）。画像 `Artifacts/Automation/Editor/t359/20261213-001702/`。
-- 仕組み: `SlotSymbol.White7` は値を変えないよう末尾（7種、リール 7 コマ）。停止は白7（`white_stop_seconds`・`White7FreezeEffect`・`WhiteFroze`・`SoundId.White7`）、青7は攻撃速度（`blue_speed_*`、`SlotEffects.SpeedRate`、`BlueSped`、欄 `SlotSkillTray.Speed`、仮の演出はリールの粒がバーと同じ・盤面は青い矢印、仮の音 `digital_powerUp2`）。ハート＝ライフの印、拳＝攻撃力の印、稲妻の人＝欄の攻撃速度。シーンへは Setup `Apply White7 And Icons (spec 023)`（何度でも同じ）→ `Build Help Pages (spec 016)`。文言を足したら `Create Text Mode Font (T352)`。
-- 残りの気づき（未対応）: 早見表の図柄のページで青7と緑7の間だけ区切り線が見えない（見た目のみ）。青7の演出と音は仮で、本番は後で決める。
-- 前の spec 022（ステージ・背景）と 2026-12-11 の図柄の仮アイコン差し替えは完了済み。
-- 検証（最終）: EditMode 706/706、PlayMode 成功88・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。Unity 自動操作は停止済み（Editor は開いたまま）。
+更新: 2026-12-13 Asia/Tokyo / 状態: **spec 024（青7の疾風の演出と音）は T001〜T004 完了。ユーザーが画像と音を見て強さ・音を決める待ち。**
+- 正本: [`specs/024-blue7-gale/spec.md`](../../specs/024-blue7-gale/spec.md)（2026-12-13 承認、FR-001〜FR-007）、`plan.md`、`tasks.md`。画像 `Artifacts/Automation/Editor/t359/20261213-010850/`（gale-gust・gale-whirl・gale-swirl）。
+- 仕組み: `Blue7GaleEffect`（`Aligned` の青7で風の筋と集まる粒 → `BlueSped` で竜巻 → `IsSpeedUp` の間は足元の渦と攻撃ごとの残像）。Setup `Build Blue7 Gale Effect (spec 024)`（何度でも同じ、渦の絵は `MagicCircleTextures.Blue7Swirl`）。`SlotBoardEffect` は青7を出さない。リールの光の青7は青い風の筋。音は `digital_zapThreeToneUp`（Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、音だけ変えるときは Title を git で戻す）。
+- 未決: 風の筋と竜巻はまだ控えめ（2回目の撮影で粒を大きく・多くした）。強めるなら `Blue7GaleEffectSetup` の startSize と `Blue7GaleEffect` の数を上げて Setup を再実行する。
+- 早見表の区切り線: 撮影は約 0.46 倍に縮むので、2px の線が行の位置によって消えていた（青7/緑7・緑7/黄7の間）。3px にして直した（`HelpRebuildSetup.Row`）。画像で7行すべてに出ることを確認済み。
+- 前の spec 023（白7＝氷、青7＝攻撃速度）は完了済み。
+- 検証: EditMode 706/706、PlayMode 成功89・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。粒の大きさ・数の調整はテストの後（テストの再実行なし）。Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意

@@ -60,7 +60,7 @@ MonoBehaviour:
     maxVoices: 2
   - id: 7
     clips:
-    - {fileID: 8300000, guid: dbd4a5323bc48ae4795c1eb4d4b682c9, type: 3}
+    - {fileID: 8300000, guid: 4cbc102aa246d9c4b9db53893d2596d1, type: 3}
     volume: 1
     maxVoices: 2
   - id: 8

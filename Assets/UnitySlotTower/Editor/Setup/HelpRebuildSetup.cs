@@ -248,7 +248,8 @@ namespace UnitySlotTower.Editor.Setup
             var row = Rect(name, page, new Vector2(0f, (top - height) / H), new Vector2(1f, top / H));
             if (index < count - 1)
             {
-                Img("Divider", row, new Vector2(ColA0 / W, 0f), new Vector2(ColB1 / W, 2f / height), new Color(1f, 1f, 1f, 0.08f));
+                // 3px: 縮小表示（撮影は約 0.46 倍）でも 1px 以上残り、行の位置によって線が消えないようにする。
+                Img("Divider", row, new Vector2(ColA0 / W, 0f), new Vector2(ColB1 / W, 3f / height), new Color(1f, 1f, 1f, 0.08f));
             }
 
             var parts = new RowParts { Row = row, Height = height };

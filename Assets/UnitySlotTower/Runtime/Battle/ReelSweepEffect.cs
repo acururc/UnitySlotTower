@@ -439,7 +439,12 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
-                case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
+                case SlotSymbol.Blue7:
+                    // spec 024: 青い疾風の筋が横に吹き抜ける（バーより細く長く速い）。
+                    Spawn(sparkTexture, new Vector2(x - h * Rng(0.2f, 1f), cell.center.y + Jitter(h * 0.6f)),
+                        new Vector2(h * Rng(9f, 14f), Jitter(h * 0.6f)), Rng(0.12f, 0.2f), h * 1.2f * k, h * 0.6f * k,
+                        new Color(0.75f, 0.95f, 1f, 1f), new Color(0.15f, 0.45f, 1f, 0f), aspect: 7f, align: true);
+                    break;
                 case SlotSymbol.Bar:
                     // 闘気の衝撃が横に走る（集中線）。
                     Spawn(sparkTexture, new Vector2(x - h * Rng(0f, 0.6f), cell.center.y + Jitter(h * 0.5f)),
@@ -533,7 +538,16 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
-                case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
+                case SlotSymbol.Blue7:
+                    // spec 024: 風が渦を巻いて斜めに昇る。
+                    {
+                        var side = Chance(0.5f) ? 1f : -1f;
+                        Spawn(sparkTexture, new Vector2(cell.center.x - side * h * 0.4f, cell.yMin + h * Rng(0f, 0.5f)),
+                            new Vector2(side * h * Rng(2.5f, 4f), h * Rng(2f, 3.5f)), Rng(0.2f, 0.32f), h * 0.9f * k, h * 0.4f * k,
+                            new Color(0.8f, 0.97f, 1f, 0.95f), new Color(0.2f, 0.5f, 1f, 0f), aspect: 5f, align: true, drag: 1f);
+                    }
+
+                    break;
                 case SlotSymbol.Bar:
                     // 白い闘気が燃え上がり、稲妻のような火花が散る。
                     Spawn(flameTexture, new Vector2(cell.center.x + Jitter(h * 0.4f), cell.yMin), new Vector2(0f, h * Rng(3f, 4.5f)),
@@ -630,7 +644,18 @@ namespace UnitySlotTower.Battle
                     }
 
                     break;
-                case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
+                case SlotSymbol.Blue7:
+                    // spec 024: 横に広がる風の輪と、渦を巻いて飛ぶ筋。
+                    Spawn(circleTexture, c, Vector2.zero, 0.25f, h * 1.5f * k, h * 4f * k, new Color(0.6f, 0.9f, 1f, 0.6f), new Color(0.2f, 0.5f, 1f, 0f), aspect: 0.12f);
+                    for (var i = 0; i < count; i++)
+                    {
+                        var dir = UnityEngine.Random.insideUnitCircle.normalized;
+                        var curl = new Vector2(-dir.y, dir.x);
+                        Spawn(sparkTexture, c + dir * h * 0.25f, (dir + curl * 0.8f) * h * Rng(5f, 9f), Rng(0.15f, 0.25f), h * 0.8f * k, h * 0.25f * k,
+                            new Color(0.8f, 0.97f, 1f, 1f), new Color(0.2f, 0.5f, 1f, 0f), aspect: 5f, align: true);
+                    }
+
+                    break;
                 case SlotSymbol.Bar:
                     // 衝撃波の輪と魔法陣。
                     Spawn(barCircleTexture, c, Vector2.zero, 0.5f, h * 0.6f * k, h * 2.2f * k,
@@ -691,7 +716,9 @@ namespace UnitySlotTower.Battle
                     case SlotSymbol.Yellow7:
                         Spawn(circleTexture, p, up * 0.6f, Rng(0.4f, 0.6f), h * 0.1f * k, h * 0.35f * k, new Color(0.8f, 1f, 0.2f, 0.9f), new Color(0.6f, 0.2f, 0.9f, 0f), additive: false);
                         break;
-                    case SlotSymbol.Blue7: // spec 023: 攻撃速度の仮の演出（バーの闘気と同じ）。
+                    case SlotSymbol.Blue7: // spec 024: 青い風の筋が右上へ吹き抜ける。
+                        Spawn(sparkTexture, p, new Vector2(up.x * 2f + h * 2f, up.y), Rng(0.15f, 0.25f), h * 1f * k, h * 0.3f * k, new Color(0.8f, 0.97f, 1f, 1f), new Color(0.2f, 0.5f, 1f, 0f), aspect: 6f, align: true);
+                        break;
                     case SlotSymbol.Bar:
                         Spawn(sparkTexture, p, up * 1.5f, Rng(0.15f, 0.25f), h * 0.8f * k, h * 0.3f * k, new Color(1f, 1f, 1f, 1f), new Color(0.5f, 0.8f, 1f, 0f), aspect: 4f, align: true);
                         break;

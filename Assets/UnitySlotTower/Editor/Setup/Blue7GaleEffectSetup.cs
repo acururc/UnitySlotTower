@@ -1,0 +1,199 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnitySlotTower.Battle;
+using UnitySlotTower.Slot;
+using Object = UnityEngine.Object;
+using R = UnitySlotTower.Editor.Setup.Red7BreathEffectSetup;
+
+namespace UnitySlotTower.Editor.Setup
+{
+    /// <summary>
+    /// spec 024: 開いている Game シーンに青7の疾風の演出（<see cref="Blue7GaleEffect"/>）とパーティクルを作る。
+    /// 作り方はバーの Setup（<see cref="BarPowerEffectSetup"/>）と同じ。足元の渦の絵は自作（<see cref="MagicCircleTextures.Blue7Swirl"/>）、ほかは Kenney を流用。
+    /// パーティクルの値はここが初期値で、作った後は Inspector で調整してよい（もう一度実行すると初期値に戻る）。何度実行しても同じ結果になる。
+    /// </summary>
+    internal static class Blue7GaleEffectSetup
+    {
+        private const string RootName = "Blue7 Gale Effect";
+        private const string ShaderName = "UnitySlotTower/VFX Particle";
+
+        private static readonly Color Pale = new Color(0.8f, 0.97f, 1f);
+        private static readonly Color Deep = new Color(0.15f, 0.45f, 1f);
+
+        [MenuItem("Tools/UnitySlotTower/Setup/Build Blue7 Gale Effect (spec 024)")]
+        private static void Build()
+        {
+            var cabinet = Object.FindAnyObjectByType<SlotCabinet>(FindObjectsInactive.Include);
+            var battle = Object.FindAnyObjectByType<BattleController>(FindObjectsInactive.Include);
+            var fieldView = Object.FindAnyObjectByType<BattleFieldView>(FindObjectsInactive.Include);
+            if (cabinet == null || battle == null || fieldView == null)
+            {
+                Debug.LogError("[SlotTower Setup] Game シーンの筐体・戦闘・フィールドが見つからない。");
+                return;
+            }
+
+            var shader = Shader.Find(ShaderName);
+            if (shader == null)
+            {
+                Debug.LogError($"[SlotTower Setup] シェーダー {ShaderName} が見つからない。");
+                return;
+            }
+
+            var glow = R.Material(shader, "Blue7 Gale Glow", "circle_05", additive: true);
+            var streak = R.Material(shader, "Blue7 Gale Streak", "spark_04", additive: true);
+            var wisp = R.Material(shader, "Blue7 Gale Wisp", "smoke_04", additive: true);
+            var swirlMaterial = MagicCircleTextures.Blue7Swirl(shader);
+
+            var scene = fieldView.gameObject.scene;
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                if (go.name == RootName)
+                {
+                    Object.DestroyImmediate(go);
+                }
+            }
+
+            var root = new GameObject(RootName);
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+            var layer = fieldView.gameObject.layer;
+            root.layer = layer;
+            var effect = root.AddComponent<Blue7GaleEffect>();
+
+            // 盤面を横切る風の筋: 細く長く、飛ぶ向きに伸ばす。
+            var gustStreaks = R.Create(root.transform, "Gust Streaks", streak, layer, 600, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.5f);
+                main.startColor = new Color(0.7f, 0.92f, 1f, 1f);
+                R.Fade(ps, Pale, Deep, 0.1f);
+                Stretch(ps, 0.12f, 5f);
+            });
+
+            // 溜めの粒: 味方の足元へ渦を巻いて集まる。
+            var gatherMotes = R.Create(root.transform, "Gather Motes", glow, layer, 800, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = 0.4f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+                main.startColor = new Color(0.6f, 0.9f, 1f, 1f);
+                R.Fade(ps, Color.white, Deep, 0.2f);
+                R.Grow(ps, 1f, 0.4f);
+            });
+
+            // 竜巻の筋: 渦を巻いて昇る。
+            var whirlStreaks = R.Create(root.transform, "Whirl Streaks", streak, layer, 1500, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+                main.startColor = new Color(0.75f, 0.95f, 1f, 1f);
+                main.gravityModifier = -0.2f;
+                R.Fade(ps, Pale, Deep, 0.02f);
+                Stretch(ps, 0.08f, 2f);
+            });
+
+            // 竜巻の柱: 縦長の煙の絵を回しながら立てる。大きさは実行時に入れる（縦長）。
+            var whirlPillar = R.Create(root.transform, "Whirl Pillar", wisp, layer, 64, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = 0.75f;
+                main.startSize3D = true;
+                main.startSizeX = 1.6f;
+                main.startSizeY = 5f;
+                main.startSizeZ = 1f;
+                var color = ps.colorOverLifetime;
+                color.enabled = true;
+                color.color = R.Gradient(
+                    new[] { (Color.white, 0f), (new Color(0.5f, 0.85f, 1f), 0.3f), (Deep, 1f) },
+                    new[] { (0f, 0f), (1f, 0.08f), (0.9f, 0.5f), (0f, 1f) });
+                var size = ps.sizeOverLifetime;
+                size.enabled = true;
+                size.separateAxes = true;
+                size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.3f, 1.1f), new Keyframe(1f, 1.4f)));
+                size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.3f), new Keyframe(0.25f, 1f), new Keyframe(1f, 1.15f)));
+                size.z = 1f;
+                var renderer = ps.GetComponent<ParticleSystemRenderer>();
+                renderer.renderMode = ParticleSystemRenderMode.VerticalBillboard;
+            });
+
+            // 竜巻の輪: 足元から地面に広がる。
+            var whirlRing = R.Create(root.transform, "Whirl Ring", glow, layer, 64, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = 0.45f;
+                main.startSize = 4f;
+                main.startColor = new Color(0.6f, 0.9f, 1f, 1f);
+                R.Fade(ps, Color.white, Deep, 0.02f);
+                R.Grow(ps, 0.2f, 1.4f);
+                Flat(ps);
+            });
+
+            // 足元の渦: 位置・大きさ・色・回転は実行時に毎フレーム入れる（放出はしない）。
+            var swirl = R.Create(root.transform, "Swirl", swirlMaterial, layer, 64, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = 100f;
+                Flat(ps);
+            });
+
+            // 渦から昇る筋。
+            var swirlStreaks = R.Create(root.transform, "Swirl Streaks", streak, layer, 600, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.2f, 0.3f);
+                main.startColor = new Color(0.7f, 0.92f, 1f, 0.9f);
+                R.Fade(ps, Pale, Deep, 0.1f);
+                Stretch(ps, 0.08f, 2f);
+            });
+
+            // 攻撃の残像の筋: 敵の向きへ速く伸びる。
+            var afterimages = R.Create(root.transform, "Afterimages", streak, layer, 600, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.2f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.4f);
+                main.startColor = new Color(0.75f, 0.95f, 1f, 1f);
+                R.Fade(ps, Pale, Deep, 0.01f);
+                Stretch(ps, 0.07f, 2f);
+            });
+
+            var serialized = new SerializedObject(effect);
+            serialized.FindProperty("cabinet").objectReferenceValue = cabinet;
+            serialized.FindProperty("battle").objectReferenceValue = battle;
+            serialized.FindProperty("fieldView").objectReferenceValue = fieldView;
+            serialized.FindProperty("gustStreaks").objectReferenceValue = gustStreaks;
+            serialized.FindProperty("gatherMotes").objectReferenceValue = gatherMotes;
+            serialized.FindProperty("whirlStreaks").objectReferenceValue = whirlStreaks;
+            serialized.FindProperty("whirlPillar").objectReferenceValue = whirlPillar;
+            serialized.FindProperty("whirlRing").objectReferenceValue = whirlRing;
+            serialized.FindProperty("swirl").objectReferenceValue = swirl;
+            serialized.FindProperty("swirlStreaks").objectReferenceValue = swirlStreaks;
+            serialized.FindProperty("afterimages").objectReferenceValue = afterimages;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[SlotTower Setup] 青7の疾風の演出を作った（spec 024、レイヤー {LayerMask.LayerToName(layer)}）。");
+        }
+
+        // 地面に平らに置く（上から見た模様）。粒より下（奥）に描く。
+        private static void Flat(ParticleSystem ps)
+        {
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            renderer.sortingFudge = 5f;
+        }
+
+        // 飛ぶ向きに伸ばす（風の筋）。
+        private static void Stretch(ParticleSystem ps, float velocityScale, float lengthScale)
+        {
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = velocityScale;
+            renderer.lengthScale = lengthScale;
+        }
+    }
+}

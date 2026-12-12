@@ -75,6 +75,23 @@ namespace UnitySlotTower.Editor.Setup
             c.Ring(0.5f, 0.008f);
         });
 
+        /// <summary>青7の足元の風の渦の材質（spec 024）。中心から外へ細くなる螺旋の腕と、とぎれた輪。</summary>
+        internal static Material Blue7Swirl(Shader shader) => Build(shader, "Blue7 Swirl", c =>
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                c.Spiral(i * Mathf.PI * 0.5f, 0.12f, 0.95f, 0.75f, 0.07f, 0.012f);
+            }
+
+            for (var i = 0; i < 6; i++)
+            {
+                var a = i * Mathf.PI / 3f;
+                c.Spiral(a, 0.78f, 0.9f, 0.08f, 0.02f, 0.006f);
+            }
+
+            c.Ring(0.08f, 0.02f);
+        });
+
         /// <summary>
         /// 魔法陣の層のパーティクル（地面に平ら、放出はせず実行時に置く）。置いた粒の寿命が短いときは、明るく 1→grow 倍に広がりながら消える。
         /// </summary>
@@ -159,6 +176,22 @@ namespace UnitySlotTower.Editor.Setup
                     var a = phase + i * Mathf.PI * 2f / sides;
                     var b = phase + (i + 1) * Mathf.PI * 2f / sides;
                     Segment(radius * Mathf.Cos(a), radius * Mathf.Sin(a), radius * Mathf.Cos(b), radius * Mathf.Sin(b), width);
+                }
+            }
+
+            // 螺旋の腕: 角度 phase・半径 from から、turns 回りながら半径 to まで。幅は widthFrom から widthTo へ細くなる。
+            internal void Spiral(float phase, float from, float to, float turns, float widthFrom, float widthTo)
+            {
+                const int steps = 48;
+                for (var i = 0; i < steps; i++)
+                {
+                    var u0 = i / (float)steps;
+                    var u1 = (i + 1) / (float)steps;
+                    var a0 = phase + u0 * turns * Mathf.PI * 2f;
+                    var a1 = phase + u1 * turns * Mathf.PI * 2f;
+                    var r0 = Mathf.Lerp(from, to, u0);
+                    var r1 = Mathf.Lerp(from, to, u1);
+                    Segment(r0 * Mathf.Cos(a0), r0 * Mathf.Sin(a0), r1 * Mathf.Cos(a1), r1 * Mathf.Sin(a1), Mathf.Lerp(widthFrom, widthTo, u0));
                 }
             }
 
