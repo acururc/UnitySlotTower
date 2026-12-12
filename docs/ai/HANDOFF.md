@@ -7,8 +7,9 @@
 - 仕組み: `Blue7GaleEffect`（`Aligned` の青7で風の筋と集まる粒 → `BlueSped` で竜巻 → `IsSpeedUp` の間は足元の渦と攻撃ごとの残像）。Setup `Build Blue7 Gale Effect (spec 024)`（何度でも同じ、渦の絵は `MagicCircleTextures.Blue7Swirl`）。`SlotBoardEffect` は青7を出さない。リールの光の青7は青い風の筋。音は `digital_zapThreeToneUp`（Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、音だけ変えるときは Title を git で戻す）。
 - 未決: 風の筋と竜巻はまだ控えめ（2回目の撮影で粒を大きく・多くした）。強めるなら `Blue7GaleEffectSetup` の startSize と `Blue7GaleEffect` の数を上げて Setup を再実行する。
 - 早見表の区切り線: 撮影は約 0.46 倍に縮むので、2px の線が行の位置によって消えていた（青7/緑7・緑7/黄7の間）。3px にして直した（`HelpRebuildSetup.Row`）。画像で7行すべてに出ることを確認済み。
+- 左上の効果の欄（Skill Tray）を 1.4 倍にした（ユーザー: 効果のアイコンをもっと大きく）。欄の pivot を左上にして localScale を掛ける（`BattleHudLayoutSetup.TrayScale`、シーンにも同じ値を直接入れた）。1.5 倍だと文字ありで「攻撃力」がライフの下地に重なる。画像 `Artifacts/Automation/Editor/t359/20261213-011902/`（effects）。
 - 前の spec 023（白7＝氷、青7＝攻撃速度）は完了済み。
-- 検証: EditMode 706/706、PlayMode 成功89・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。粒の大きさ・数の調整はテストの後（テストの再実行なし）。Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。
+- 検証（欄の拡大の後）: EditMode 706/706、PlayMode 成功89・スキップ1・失敗0（2026-12-13）。Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意

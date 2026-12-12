@@ -35,6 +35,9 @@ namespace UnitySlotTower.Editor.Setup
         // 文字ありの上の帯は少し高くする（ボタンの名前が下の段に入るため）。
         private const float TextBandScale = 1.3f;
 
+        // 発動中のスキルの欄の拡大率。
+        internal const float TrayScale = 1.4f; // 1.5 だと文字ありで「攻撃力」が上中央のライフの下地に重なる
+
         /// <summary>新しい配置が入っていれば、古い帯・操作バーの Setup を止めてエラーを出す（true を返す）。</summary>
         internal static bool BlockOld(string setup)
         {
@@ -155,6 +158,9 @@ namespace UnitySlotTower.Editor.Setup
             }
 
             Anchor(tray, new Vector2(0.008f, 0.06f), new Vector2(0.36f, 0.94f));
+            // 2026-12-13 ユーザー: 効果のアイコンをもっと大きく。欄ごと左上を基準に拡大する（部品の大きさは揃いの演出が弾ませるので触らない）。
+            tray.pivot = new Vector2(0f, 1f);
+            tray.localScale = Vector3.one * TrayScale;
             var items = new[]
             {
                 (CanvasGroup)serialized.FindProperty("attackRateGroup").objectReferenceValue,
