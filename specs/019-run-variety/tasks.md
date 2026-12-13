@@ -16,5 +16,5 @@
 - [x] T010 (FR-302・AC-302) `run_rewards.csv` を5種類の7の+1段だけにし、実データで「候補は5種類の7だけ・3つ未満ならその数」を EditMode で確かめる — 検証: EditMode — 結果: 2026-12-13 EditMode 709/709（`RunRewardsTests.Project_*` 3件を追加）
 - [x] T011 (FR-301・FR-304) `RewardChoiceScreen`（図柄の絵と段の印）、`RunController` の流れ、Setup `Reward Choice Screen (spec 019)` を戻して作り直す — 検証: コンパイル・Setup 実行・ハーネス — 結果: 2026-12-13 コンパイルエラー0、Setup でシーンへ追加のみ（削除なし）、ハーネス 8/8
 - [x] T012 (AC-301・AC-304) `RewardChoiceTests`（クリック・キーボード・段の印・ステージ8で出ない）と `PlayModeTestSetup` の既定 — 検証: PlayMode — 結果: 2026-12-13 PlayMode 成功93・スキップ1（撮影）・失敗0（`RewardChoiceTests` 4件）
-- [ ] T013 (AC-304) 3択の画面の画像をユーザーが確認 — 検証: Editor 画像 — 撮影済み `Artifacts/Automation/Editor/reward/reward-choice.png`、ユーザーの確認待ち
+- [x] T013 (AC-304) 3択の画面の画像をユーザーが確認 — 検証: Editor 画像 — 結果: spec 025 T005 の画像で置き換え、2026-12-13 ユーザー承認
 - [ ] T014 (AC-307) 通しプレイ2周で選んだ図柄で賭け方が変わったかをユーザーが確認 — 検証: ユーザー確認
