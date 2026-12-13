@@ -113,7 +113,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("GAME_ANALYSIS 所見2（2026-12-03）: 毎段で役目の数字が上がる。剣士・弓は段階2で攻撃2倍、タンクは HP、バッファーは倍率")]
+        [Description("GAME_ANALYSIS 所見2（2026-12-03）: 毎段で役目の数字が上がる。剣士・弓は攻撃が毎段1ずつ、タンクは HP、バッファーは倍率が毎段0.5ずつ（2026-12-13 所見2: 四捨五入で空振りしない）")]
         public void Project_Upgrade_Stats_Raise_Each_Role_Every_Level()
         {
             var units = UnitTable.Load(CsvParser.Parse(UnitTable.FileName,
@@ -131,13 +131,13 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             var archer = units.Get("archer");
             var tank = units.Get("tank");
             var buffer = units.Get("buffer");
-            Assert.That(Each(l => l.AtkOf(sword), "sword"), Is.EqualTo(new[] { 1, 2, 2, 3, 4 }));
-            Assert.That(Each(l => l.AtkOf(archer), "archer"), Is.EqualTo(new[] { 1, 2, 2, 3, 4 }));
+            Assert.That(Each(l => l.AtkOf(sword), "sword"), Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
+            Assert.That(Each(l => l.AtkOf(archer), "archer"), Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
             Assert.That(Each(l => l.MaxHpOf(sword), "sword"), Is.EqualTo(new[] { 20, 24, 30, 36, 44 }));
             Assert.That(Each(l => l.MaxHpOf(tank), "tank"), Is.EqualTo(new[] { 30, 42, 54, 69, 90 }));
             Assert.That(Each(l => l.AtkOf(tank), "tank"), Is.EqualTo(new[] { 0, 0, 0, 0, 0 }));
             Assert.That(Each(l => (int)System.Math.Round(l.BuffRateOf(buffer) * 10), "buffer"),
-                Is.EqualTo(new[] { 20, 22, 24, 27, 30 }));
+                Is.EqualTo(new[] { 20, 25, 30, 35, 40 }));
         }
     }
 

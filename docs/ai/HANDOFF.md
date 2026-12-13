@@ -2,11 +2,12 @@
 
 ## 現在の作業
 
-更新: 2026-12-13 Asia/Tokyo / 状態: **spec 024（青7の疾風の演出と音）は完了（ユーザーが画像を見て「このまま完了」と決定）。進行中の作業なし。次の作業はユーザーの指示待ち。**
+更新: 2026-12-13 Asia/Tokyo / 状態: **ゲーム分析（[`docs/GAME_ANALYSIS.md`](../GAME_ANALYSIS.md)）の上位1・2を CSV で対応済み（ユーザーが「spec なしで CSV を直してよい」と許可）。通しプレイでの手応えは未確認。上位3（報酬の選択を戻す）は spec 019 の再開として、ユーザーが選んだら spec から。**
+- 対応した値: `stages.csv` の HP 倍率 ステージ2 1→1.6・3 1.3→2。`unit_upgrades.csv` の剣士・弓の攻撃倍率 1/2/3/4/5、バッファーの buff_mult 1/1.25/1.5/1.75/2（倍率 2/2.5/3/3.5/4）。数字は `.agents/skills/game-analysis/scripts/econ_check.py` で見る。
 - 直近の spec: [`specs/024-blue7-gale/spec.md`](../../specs/024-blue7-gale/spec.md)（完了）。最終画像 `Artifacts/Automation/Editor/t359/20261213-143247/`（notext-gale-*）。強さを後で上げるなら `Blue7GaleEffectSetup` の startSize と `Blue7GaleEffect` の数を上げて Setup `Build Blue7 Gale Effect (spec 024)` を再実行する。
 - 音を変えるときは Setup `Sound (spec 014)` を使う。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
-- 最後の検証: EditMode 706/706、PlayMode 成功89・スキップ1・失敗0（2026-12-13）。Unity 自動操作は停止済み（8080 閉）。
+- 最後の検証: CSV 調整後に EditMode 706/706、PlayMode 成功89・スキップ1・失敗0（2026-12-13）。Unity 自動操作は停止済み（8080 閉）。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意
