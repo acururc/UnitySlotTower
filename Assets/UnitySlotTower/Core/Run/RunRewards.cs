@@ -49,6 +49,21 @@ namespace UnitySlotTower.Core.Run
             return rate;
         }
 
+        /// <summary>図柄の抽選の重みに足す数: Σ(量 × 回数)（spec 025 FR-001）。</summary>
+        public int WeightBonus(SlotSymbol symbol)
+        {
+            var bonus = 0;
+            foreach (var reward in _table.All)
+            {
+                if (reward.Kind == RunRewardKind.Weight && reward.Symbol == symbol)
+                {
+                    bonus += (int)reward.Amount * Taken(reward.Id);
+                }
+            }
+
+            return bonus;
+        }
+
         /// <summary>召喚の待ち時間に掛ける倍率: 1 - Σ(量 × 回数)。</summary>
         public double CooldownRate(string unitId)
         {

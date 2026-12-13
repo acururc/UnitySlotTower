@@ -65,6 +65,9 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>フィールド上の味方の総数。</summary>
         public int DeployedCount { get; private set; }
 
+        /// <summary>同時に置ける味方の上限（game_config.csv の deploy_limit、spec 025 FR-004）。</summary>
+        public int DeployLimit => _deployLimit;
+
         /// <summary>残りの無料の召喚の回数（FR-108）。</summary>
         public int FreeSummons { get; private set; }
 

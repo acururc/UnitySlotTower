@@ -103,6 +103,7 @@ namespace UnitySlotTower.Slot
                 RandomOverride ?? new SeededRandom((ulong)DateTime.UtcNow.Ticks), Rules.LineHitRate)
             {
                 SelectedBet = _selectedBet,
+                WeightBonus = _weightBonus,
             };
             _machine.LineAligned += hit => _pendingHits.Enqueue(hit);
             _pendingHits.Clear();
@@ -111,6 +112,22 @@ namespace UnitySlotTower.Slot
         }
 
         public CoinWallet Wallet => _wallet;
+
+        private Func<SlotSymbol, int> _weightBonus;
+
+        /// <summary>いまの抽選器での図柄の重み（抽選表の個数 + 足し分、spec 025）。抽選器がなければ 0。</summary>
+        public int DrawWeight(SlotSymbol symbol) => _machine != null ? _machine.Weight(symbol) : 0;
+
+        /// <summary>図柄の抽選の重みに足す数（3択の報酬、spec 025 FR-001）。抽選器を作り直しても引き継ぐ。</summary>
+        public Func<SlotSymbol, int> WeightBonus
+        {
+            get => _weightBonus;
+            set
+            {
+                _weightBonus = value;
+                if (_machine != null) _machine.WeightBonus = value;
+            }
+        }
 
         /// <summary>コインの表示から差し引く枚数（飛んでいる途中のコイン、spec 009）。</summary>
         public int CreditHeldBack { get; set; }

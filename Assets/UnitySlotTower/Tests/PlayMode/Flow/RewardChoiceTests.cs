@@ -99,7 +99,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                 .GetValue(screen);
 
         [UnityTest]
-        [Description("AC-304 (G-11): 札は図柄の絵と段の印（いま→後）だけ。最大2段なので印は2つずつ")]
+        [Description("AC-304 (G-11)・spec 025 AC-001: 札は図柄の絵・揃う割合（いま→後の %）・段の印（いま→後）。最大2段なので印は2つずつ")]
         public IEnumerator Cards_Show_The_Symbol_And_Level_Pips()
         {
             _run.State.ApplyReward(_run.State.RewardTable.Get("red_up"));
@@ -113,8 +113,15 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                 Assert.That(cards[i].icon.enabled && cards[i].icon.sprite != null, Is.True, $"札{i + 1}に図柄の絵がない");
                 Assert.That(cards[i].nowPips.Count(p => p.gameObject.activeSelf), Is.EqualTo(2));
                 Assert.That(cards[i].afterPips.Count(p => p.gameObject.activeSelf), Is.EqualTo(2));
-                Assert.That(cards[i].button.GetComponentsInChildren<TMPro.TMP_Text>(), Is.Empty, "札に文字がある");
+                Assert.That(cards[i].button.GetComponentsInChildren<TMPro.TMP_Text>(),
+                    Is.EquivalentTo(new[] { cards[i].nowShare, cards[i].afterShare }), "札に % 以外の文字がある");
             }
+
+            // spec 025 FR-002: 赤7は1段取って重み5/全体22 → 選ぶと 7/24。青7は 3/22 → 5/24。
+            Assert.That((screen.NowPercentOf(0), screen.AfterPercentOf(0)), Is.EqualTo((23, 29)));
+            Assert.That((screen.NowPercentOf(1), screen.AfterPercentOf(1)), Is.EqualTo((14, 21)));
+            Assert.That((cards[0].nowShare.text, cards[0].afterShare.text), Is.EqualTo(("23%", "29%")));
+            Assert.That(cards[1].afterShare.color, Is.Not.EqualTo(cards[1].nowShare.color), "増える側の色");
 
             Assert.That(cards[0].icon.sprite.name, Is.EqualTo("red7"));
             // 赤7: いま ●○、後 ●●（2つ目は増える段の色）。青7: いま ○○、後 ●○。
@@ -146,8 +153,8 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That((_battle.IsFinished, _battle.Run.IsRunCleared, screen.IsOpen), Is.EqualTo((true, true, false)),
                 "ステージ8のクリアで3択が出たか、リザルトへ進まない");
             // 先頭固定の乱数で赤7・赤7・青7・青7・緑7・緑7・黄7 の順に取る（最大段で候補から外れる）。
-            Assert.That(_run.State.Rewards.SymbolRate(SlotSymbol.Red7), Is.EqualTo(1.5).Within(1e-9));
-            Assert.That(_run.State.Rewards.SymbolRate(SlotSymbol.Yellow7), Is.EqualTo(1.25).Within(1e-9));
+            Assert.That(_run.State.Rewards.WeightBonus(SlotSymbol.Red7), Is.EqualTo(4));
+            Assert.That(_run.State.Rewards.WeightBonus(SlotSymbol.Yellow7), Is.EqualTo(2));
         }
 
         [UnityTest]
@@ -163,8 +170,8 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
 
             Assert.That(screen.IsOpen, Is.False);
             Assert.That(_run.State.StageIndex, Is.EqualTo(2));
-            Assert.That(_battle.Run.Field.Effects.SymbolRate(SlotSymbol.Blue7), Is.EqualTo(1.25).Within(1e-9),
-                "選んだ青7+1段がステージ2の効果に入っていない");
+            Assert.That((Object.FindAnyObjectByType<UnitySlotTower.Slot.SlotCabinet>().DrawWeight(SlotSymbol.Blue7), _battle.Run.Field.Effects.SymbolRate(SlotSymbol.Blue7)), Is.EqualTo((5, 1d)),
+                "選んだ青7+1段が抽選の重み（3→5）に入っていないか、効果の強さが変わった");
         }
 
         [UnityTest]
@@ -180,7 +187,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             yield return Press(Key.Enter, () => !screen.IsOpen);
 
             Assert.That(_run.State.StageIndex, Is.EqualTo(2));
-            Assert.That(_run.State.Rewards.SymbolRate(SlotSymbol.Green7), Is.EqualTo(1.25).Within(1e-9));
+            Assert.That(_run.State.Rewards.WeightBonus(SlotSymbol.Green7), Is.EqualTo(2));
         }
 
         // 1フレームだけ押すと取りこぼすことがあるので、効果が出るまで押し続けて離す（ResultFlowTests と同じ）。

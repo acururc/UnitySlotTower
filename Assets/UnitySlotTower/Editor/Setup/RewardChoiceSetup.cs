@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
     /// ステージクリアの報酬の3択（spec 019 T007・T011、G-11）を Game シーンに作り、RunController と BattleController（run_rewards.csv）に
-    /// つないで保存する。札は図柄の絵と段の印（いま ▶ 後）だけ。何度実行しても作り直して同じ結果になる。枠の見た目は仮。
+    /// つないで保存する。札は図柄の絵・揃う割合（いま ▶ 後の %、spec 025）・段の印（いま ▶ 後）。何度実行しても作り直して同じ結果になる。枠の見た目は仮。
     /// </summary>
     internal static class RewardChoiceSetup
     {
@@ -25,8 +26,13 @@ namespace UnitySlotTower.Editor.Setup
         private static readonly Color PanelColor = new Color(0.03f, 0.035f, 0.05f, 0.88f);
         private static readonly Color FrameColor = new Color(1f, 0.85f, 0.2f);
 
+        private const string NumberFontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
+        // 選ぶと増える数字の色（RewardChoiceScreen の gainedPip と同じ）。
+        private static readonly Color GainColor = new Color(0.45f, 1f, 0.45f);
+
         private static Sprite _knob;
         private static Sprite _box;
+        private static TMP_FontAsset _numbers;
 
         [MenuItem("Tools/UnitySlotTower/Setup/Reward Choice Screen (spec 019)")]
         private static void Build()
@@ -43,6 +49,7 @@ namespace UnitySlotTower.Editor.Setup
 
             _knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
             _box = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            _numbers = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
 
             var old = root.Find(RootName);
             if (old != null)
@@ -75,7 +82,7 @@ namespace UnitySlotTower.Editor.Setup
             for (var i = 0; i < RunController.RewardChoiceCount; i++)
             {
                 var left = 0.05f + i * 0.315f;
-                BuildCard(area, i, new Vector2(left, 0.45f), new Vector2(left + 0.27f, 0.75f), cards.GetArrayElementAtIndex(i));
+                BuildCard(area, i, new Vector2(left, 0.42f), new Vector2(left + 0.27f, 0.78f), cards.GetArrayElementAtIndex(i));
             }
 
             serialized.FindProperty("inputActions").objectReferenceValue =
@@ -122,11 +129,18 @@ namespace UnitySlotTower.Editor.Setup
             var rect = image.rectTransform;
 
             // 図柄の絵（開いたときに報酬の図柄を入れる）。
-            var icon = CreateImage("Icon", rect, new Vector2(0.1f, 0.38f), new Vector2(0.9f, 0.94f), Color.white, null);
+            var icon = CreateImage("Icon", rect, new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.95f), Color.white, null);
             icon.preserveAspect = true;
 
+            // 揃う割合: いま 15% ▶ 後 23%（spec 025 FR-002）。
+            var shareRow = CreateRect("Share", rect, new Vector2(0.02f, 0.27f), new Vector2(0.98f, 0.47f));
+            var nowShare = Number("Now", shareRow, 0f, 0.44f, Color.white);
+            var shareArrow = CreateRect("Arrow", shareRow, new Vector2(0.46f, 0.3f), new Vector2(0.54f, 0.7f));
+            shareArrow.gameObject.AddComponent<TriangleGraphic>().raycastTarget = false;
+            var afterShare = Number("After", shareRow, 0.56f, 1f, GainColor);
+
             // 段の印: いまの段 ●● ▶ 後の段 ●●。
-            var row = CreateRect("Levels", rect, new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.3f));
+            var row = CreateRect("Levels", rect, new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.23f));
             var now = Pips(row, "Now", 0f, 0.42f);
             var arrow = CreateRect("Arrow", row, new Vector2(0.44f, 0.22f), new Vector2(0.56f, 0.78f));
             arrow.gameObject.AddComponent<TriangleGraphic>().raycastTarget = false;
@@ -139,7 +153,23 @@ namespace UnitySlotTower.Editor.Setup
             card.FindPropertyRelative("icon").objectReferenceValue = icon;
             SetArray(card.FindPropertyRelative("nowPips"), now);
             SetArray(card.FindPropertyRelative("afterPips"), after);
+            card.FindPropertyRelative("nowShare").objectReferenceValue = nowShare;
+            card.FindPropertyRelative("afterShare").objectReferenceValue = afterShare;
             card.FindPropertyRelative("frame").objectReferenceValue = frame;
+        }
+
+        private static TextMeshProUGUI Number(string name, RectTransform parent, float left, float right, Color color)
+        {
+            var text = CreateRect(name, parent, new Vector2(left, 0f), new Vector2(right, 1f)).gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = _numbers;
+            text.text = "15%";
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 12;
+            text.fontSizeMax = 72;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = color;
+            text.raycastTarget = false;
+            return text;
         }
 
         private static Image[] Pips(RectTransform parent, string name, float left, float right)

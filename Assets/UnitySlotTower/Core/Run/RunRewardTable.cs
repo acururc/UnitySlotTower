@@ -23,6 +23,9 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>所持金を足す。</summary>
         Money,
+
+        /// <summary>図柄1種の抽選の重みを足す（揃いやすくなる。その周の間、spec 025 FR-001）。</summary>
+        Weight,
     }
 
     /// <summary>報酬の候補1つ（run_rewards.csv の1行）。</summary>
@@ -40,16 +43,16 @@ namespace UnitySlotTower.Core.Run
         public string Id { get; }
         public RunRewardKind Kind { get; }
 
-        /// <summary>図柄の id（symbol）か職の id（upgrade・cooldown）。コイン・所持金は空。</summary>
+        /// <summary>図柄の id（symbol・weight）か職の id（upgrade・cooldown）。コイン・所持金は空。</summary>
         public string Target { get; }
 
-        /// <summary>図柄: 1段で初期値に足す割合。待ち時間: 1回で縮める割合。強化: 使わない。コイン・所持金: 足す数。</summary>
+        /// <summary>図柄: 1段で初期値に足す割合。重み: 1段で足す抽選の重み（整数）。待ち時間: 1回で縮める割合。強化: 使わない。コイン・所持金: 足す数。</summary>
         public double Amount { get; }
 
         /// <summary>1周で取れる回数（0 なら上限なし）。強化は最大段で止まる。</summary>
         public int Max { get; }
 
-        /// <summary>symbol のときの図柄。</summary>
+        /// <summary>symbol・weight のときの図柄。</summary>
         public SlotSymbol Symbol => (SlotSymbol)Array.IndexOf(SlotSymbols.Ids, Target);
     }
 
@@ -58,7 +61,7 @@ namespace UnitySlotTower.Core.Run
     {
         public const string FileName = "run_rewards.csv";
 
-        public static readonly string[] KindIds = { "symbol", "upgrade", "cooldown", "coins", "money" };
+        public static readonly string[] KindIds = { "symbol", "upgrade", "cooldown", "coins", "money", "weight" };
 
         private readonly List<RunReward> _all = new List<RunReward>();
         private readonly Dictionary<string, RunReward> _byId = new Dictionary<string, RunReward>();
@@ -92,6 +95,7 @@ namespace UnitySlotTower.Core.Run
                 switch (kind)
                 {
                     case RunRewardKind.Symbol:
+                    case RunRewardKind.Weight:
                         SlotSymbols.Parse(row, "target");
                         break;
                     case RunRewardKind.Upgrade:
@@ -105,7 +109,8 @@ namespace UnitySlotTower.Core.Run
                 }
 
                 var amount = row.GetDouble("amount");
-                if (amount < 0 || (kind == RunRewardKind.Cooldown && amount >= 1))
+                if (amount < 0 || (kind == RunRewardKind.Cooldown && amount >= 1) ||
+                    (kind == RunRewardKind.Weight && amount != Math.Floor(amount)))
                 {
                     throw row.Error("amount", $"量が範囲外: {amount}");
                 }

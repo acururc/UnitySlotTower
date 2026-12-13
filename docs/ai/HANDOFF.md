@@ -2,14 +2,13 @@
 
 ## 現在の作業
 
-更新: 2026-12-13 Asia/Tokyo / 状態: **ゲーム分析（[`docs/GAME_ANALYSIS.md`](../GAME_ANALYSIS.md)）の上位1〜3を対応済み。上位3は spec 019 G-11（図柄の強化だけの3択、2026-12-13 承認）で実装・テスト済み。残りはユーザー確認: T013（3択の画像 `Artifacts/Automation/Editor/reward/reward-choice.png`）と T014（通しプレイ2周）。通しプレイの手応え（上位1・2の調整を含む）も未確認。**
-- 3択（[`specs/019-run-variety/tasks.md`](../../specs/019-run-variety/tasks.md) T010〜T014）: 候補は `run_rewards.csv` の5種類の7の `*_up` だけ。画面は `RewardChoiceScreen`（図柄の絵＋段の印 いま▶後）、Setup `Reward Choice Screen (spec 019)`。PlayMode は既定で `RunController.SkipRewardChoice = true`、`RewardChoiceTests` だけ出す。枠の見た目は仮。
-- 単純な配置の Bot（4職1体ずつ、スロット・強化なし）ではステージ2〜4で大きくライフを失った（参考程度。画像 `Artifacts/Automation/Editor/balance/`）。難しさの判断はユーザーの通しプレイで。
-- 対応した値: `stages.csv` の HP 倍率 ステージ2 1→1.6・3 1.3→2。`unit_upgrades.csv` の剣士・弓の攻撃倍率 1/2/3/4/5、バッファーの buff_mult 1/1.25/1.5/1.75/2（倍率 2/2.5/3/3.5/4）。数字は `.agents/skills/game-analysis/scripts/econ_check.py` で見る。
-- 直近の spec: [`specs/024-blue7-gale/spec.md`](../../specs/024-blue7-gale/spec.md)（完了）。最終画像 `Artifacts/Automation/Editor/t359/20261213-143247/`（notext-gale-*）。強さを後で上げるなら `Blue7GaleEffectSetup` の startSize と `Blue7GaleEffect` の数を上げて Setup `Build Blue7 Gale Effect (spec 024)` を再実行する。
-- 音を変えるときは Setup `Sound (spec 014)` を使う。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
+更新: 2026-12-13 Asia/Tokyo / 状態: **spec 025（[`specs/025-readable-info/spec.md`](../../specs/025-readable-info/spec.md)、2026-12-13 承認）を実装・テスト済み。残りはユーザー確認 T005（画像 `Artifacts/Automation/Editor/s025/s025-reward.png`・`s025-hud.png`）。spec 019 の T013（旧3択の画像）は 025 で置き換え、T014（通しプレイ2周）と通しプレイの手応えは未確認。**
+- ユーザー判断（2026-12-13）: 敵の強さはいまのまま。3択は効果の強化ではなく「揃いやすさ」（1段で抽選の重み +2、最大2段、3→5→7）。札に数字と記号は出してよい（文は出さない）。
+- 3択: `run_rewards.csv` は `weight,2,2` の5つの7。重みは `RunRewards.WeightBonus` → `SlotCabinet.WeightBonus` → `SlotMachine.WeightBonus`（`RunController` がつなぐ）。札の % は `SlotMachine.HitShare`（ラインが揃ったときの割合、発動中で外れる図柄は考えない）。旧 `symbol` 種類（効果 +25%）は仕組みだけ残る。
+- 表示: 上端の帯の `Stage Plate`（旗 + n/8）、所持金のつまみの子 `Deploy Plate`（白丸 + 配置数/上限、上限で赤）。`OperationBarStatus` の `stageText`・`deployText`。Setup `Stage And Deploy Count (spec 025)` は `Battle HUD Layout (spec 021)` を再実行したら後に再実行する。
+- 最後の検証: EditMode 711/711、PlayMode 成功95・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。Unity 自動操作は停止済み（8080 閉）。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
-- 最後の検証: 3択の実装後に EditMode 709/709、PlayMode 成功93・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。Unity 自動操作は停止済み。
+- 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意
@@ -22,6 +21,7 @@
 - Bash で C# の `\n` を含む置換をするとバックスラッシュが崩れる。そういう置換は Edit ツールで行う。`node -e "..."` の中のバッククォートはシェルに展開されるので、node のコードは quoted heredoc でファイルに書いてから実行する。Git Bash の `sed -i` は CRLF を LF にするので `sed -i -b` を使う。
 - Unity 操作中に PC が落ちた前例がある。操作は1回の呼び出しに詰め込まず分ける。
 - Codex に任せるのは小さく閉じた作業だけ（T604・T605 の委任は失敗）。HANDOFF・tasks を触らせず、テストは数と中身を確かめる。
+- Editor がユーザーの Play 中のまま残っていることがある（Setup の code execute が「during play mode」で失敗する）。止める前にユーザーに確かめる。
 - シーンは Editor の Setup メニューで作り直す。Play を止めるとシーンが dirty になるので、Setup の前に保存済みシーンを開き直す。
 - 撮影: `Tools/UnitySlotTower/Automation/Capture Screens (T359)` → `Artifacts/Automation/Editor/t359/<日時>/`。Game ビューは 1440×1920。
 

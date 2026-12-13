@@ -300,5 +300,44 @@ namespace UnitySlotTower.Tests.EditMode.Slot
             Assert.Throws<ArgumentException>(() =>
                 new SlotMachine(reels, EvenPatterns, new CoinWallet(10), new SeededRandom(1), 0.6));
         }
+
+        [Test]
+        [Description("spec 025 FR-002: 揃ったときの割合は重み/全体。足し分と見込みの extra も入る。個数0の図柄は足しても出ない")]
+        public void Hit_Share_Uses_Weights_And_Bonus()
+        {
+            // EvenPatterns: 7種×3 = 21（ハズレの null は数えない）。
+            Assert.That(SlotMachine.HitShare(EvenPatterns, null, SlotSymbol.Red7), Is.EqualTo(3d / 21).Within(1e-9));
+            Assert.That(SlotMachine.HitShare(EvenPatterns, null, SlotSymbol.Red7, 2), Is.EqualTo(5d / 23).Within(1e-9));
+            Func<SlotSymbol, int> bonus = s => s == SlotSymbol.Red7 ? 2 : s == SlotSymbol.Blue7 ? 4 : 0;
+            Assert.That(SlotMachine.HitShare(EvenPatterns, bonus, SlotSymbol.Red7), Is.EqualTo(5d / 27).Within(1e-9));
+            Assert.That(SlotMachine.HitShare(EvenPatterns, bonus, SlotSymbol.Red7, 2), Is.EqualTo(7d / 29).Within(1e-9));
+
+            var noCoin = EvenPatterns.Where(p => p != SlotSymbol.Coin).ToArray();
+            Func<SlotSymbol, int> coinBonus = s => s == SlotSymbol.Coin ? 5 : 0;
+            Assert.That(SlotMachine.HitShare(noCoin, coinBonus, SlotSymbol.Coin), Is.EqualTo(0));
+            Assert.That(SlotMachine.HitShare(noCoin, coinBonus, SlotSymbol.Red7), Is.EqualTo(3d / 18).Within(1e-9));
+        }
+
+        [Test]
+        [Description("spec 025 FR-001: 重みの足し分で、その図柄の揃う割合が HitShare どおりに上がる")]
+        public void Weight_Bonus_Raises_Draw_Rate_As_Share_Says()
+        {
+            Func<SlotSymbol, int> bonus = s => s == SlotSymbol.Red7 ? 4 : 0;
+            var machine = Machine(hitRate: 1, coins: 100000, seed: 7);
+            machine.WeightBonus = bonus;
+            Assert.That(machine.Weight(SlotSymbol.Red7), Is.EqualTo(7));
+            Assert.That(machine.Weight(SlotSymbol.Blue7), Is.EqualTo(3));
+
+            const int spins = 20000;
+            var red = 0;
+            for (var i = 0; i < spins; i++)
+            {
+                Assert.That(machine.TryLever(), Is.EqualTo(LeverResult.Started));
+                if (machine.Hits[0].Symbol == SlotSymbol.Red7) red++;
+                machine.Settle();
+            }
+
+            Assert.That((double)red / spins, Is.EqualTo(SlotMachine.HitShare(EvenPatterns, bonus, SlotSymbol.Red7)).Within(0.015));
+        }
     }
 }

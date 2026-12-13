@@ -1,16 +1,18 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnitySlotTower.Core.Run;
+using UnitySlotTower.Core.Slot;
 using UnitySlotTower.Slot;
 
 namespace UnitySlotTower.Flow
 {
     /// <summary>
-    /// ステージクリアの報酬の3択（spec 019 FR-301・FR-304、G-11）。札はリールの図柄の絵と段の印（いまの段 ▶ 選んだ後の段）だけで、
-    /// 数字と文は出さない。クリックか、左右と Enter で選ぶ。枠の見た目は仮（デザイナーに任せる）。
+    /// ステージクリアの報酬の3択（spec 019 FR-301、G-11、spec 025 FR-002）。札はリールの図柄の絵、段の印（いまの段 ▶ 選んだ後の段）、
+    /// 「ラインが揃ったときにその図柄になる割合」（いま ▶ 後の %）で、文は出さない。クリックか、左右と Enter で選ぶ。枠の見た目は仮。
     /// </summary>
     public sealed class RewardChoiceScreen : MonoBehaviour
     {
@@ -25,6 +27,10 @@ namespace UnitySlotTower.Flow
             public Image[] nowPips;
             [Tooltip("選んだ後の段の印。")]
             public Image[] afterPips;
+            [Tooltip("いまの揃う割合（%）。")]
+            public TMP_Text nowShare;
+            [Tooltip("選んだ後の揃う割合（%）。")]
+            public TMP_Text afterShare;
             public GameObject frame;
         }
 
@@ -44,6 +50,8 @@ namespace UnitySlotTower.Flow
 
         private readonly List<RunReward> _choices = new List<RunReward>(3);
         private readonly List<int> _levels = new List<int>(3);
+        private readonly List<int> _nowPercents = new List<int>(3);
+        private readonly List<int> _afterPercents = new List<int>(3);
         private Action<RunReward> _onChosen;
         private InputAction _cursor;
         private InputAction _confirm;
@@ -61,6 +69,15 @@ namespace UnitySlotTower.Flow
 
         /// <summary><paramref name="index"/> 番目の札に出したいまの段（選ぶと1つ増える）。</summary>
         public int LevelOf(int index) => _levels[index];
+
+        /// <summary><paramref name="index"/> 番目の札のいまの揃う割合（%、整数。抽選表がなければ -1）。</summary>
+        public int NowPercentOf(int index) => _nowPercents[index];
+
+        /// <summary><paramref name="index"/> 番目の札の選んだ後の揃う割合（%、整数。抽選表がなければ -1）。</summary>
+        public int AfterPercentOf(int index) => _afterPercents[index];
+
+        /// <summary>割合（0〜1）を % の整数に丸める（0.5 は切り上げ）。</summary>
+        public static int ToPercent(double share) => (int)Math.Round(share * 100, MidpointRounding.AwayFromZero);
 
         private void Awake()
         {
@@ -103,10 +120,20 @@ namespace UnitySlotTower.Flow
 
             _choices.Clear();
             _levels.Clear();
+            _nowPercents.Clear();
+            _afterPercents.Clear();
+            var patterns = slotCabinet != null ? slotCabinet.Patterns : null;
+            Func<SlotSymbol, int> bonus = taken != null ? taken.WeightBonus : null;
             for (var i = 0; i < choices.Count && i < cards.Length; i++)
             {
-                _choices.Add(choices[i]);
-                _levels.Add(taken != null ? taken.Taken(choices[i].Id) : 0);
+                var reward = choices[i];
+                _choices.Add(reward);
+                _levels.Add(taken != null ? taken.Taken(reward.Id) : 0);
+                var hasShare = patterns != null && reward.Kind == RunRewardKind.Weight;
+                _nowPercents.Add(hasShare ? ToPercent(SlotMachine.HitShare(patterns, bonus, reward.Symbol)) : -1);
+                _afterPercents.Add(hasShare
+                    ? ToPercent(SlotMachine.HitShare(patterns, bonus, reward.Symbol, (int)reward.Amount))
+                    : -1);
             }
 
             _onChosen = onChosen;
@@ -117,6 +144,8 @@ namespace UnitySlotTower.Flow
                 if (shown)
                 {
                     Show(cards[i], _choices[i], _levels[i]);
+                    ShowShare(cards[i].nowShare, _nowPercents[i]);
+                    ShowShare(cards[i].afterShare, _afterPercents[i]);
                 }
             }
 
@@ -150,6 +179,13 @@ namespace UnitySlotTower.Flow
             var max = reward.Max > 0 ? reward.Max : level + 1;
             ShowPips(card.nowPips, level, level, max);
             ShowPips(card.afterPips, level, level + 1, max);
+        }
+
+        private static void ShowShare(TMP_Text text, int percent)
+        {
+            if (text == null) return;
+            text.gameObject.SetActive(percent >= 0);
+            if (percent >= 0) text.SetText("{0}%", (float)percent);
         }
 
         // 1..kept は取った段、kept+1..filled は選ぶと増える段、残りは空き。max を超える印は隠す。

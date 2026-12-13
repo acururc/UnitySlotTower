@@ -39,6 +39,7 @@ namespace UnitySlotTower.Tests.EditMode.Run
         {
             Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,heal,,1,0\n"));
             Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,symbol,purple7,0.25,2\n"));
+            Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,weight,red7,1.5,2\n"));
             Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,upgrade,wizard,1,0\n"));
             Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,coins,,-3,0\n"));
             Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,coins,,3,0\nx,money,,3,0\n"));
@@ -183,7 +184,7 @@ namespace UnitySlotTower.Tests.EditMode.Run
             var run = CreateWithProjectRewards();
 
             Assert.That(run.RewardTable.All.Select(r => (r.Kind, r.Symbol, r.Max)),
-                Is.EquivalentTo(expected.Select(s => (RunRewardKind.Symbol, s, 2))));
+                Is.EquivalentTo(expected.Select(s => (RunRewardKind.Weight, s, 2))));
             for (ulong seed = 1; seed <= 20; seed++)
             {
                 var drawn = CreateWithProjectRewards(seed).DrawRewards(3);
@@ -209,13 +210,17 @@ namespace UnitySlotTower.Tests.EditMode.Run
         }
 
         [Test]
-        [Description("AC-303: 実データで各7の+1段・+2段が主な数字を初期値の 25% ずつ上げる")]
-        public void Project_Symbol_Levels_Raise_Main_Values_By_A_Quarter()
+        [Description("spec 025 FR-001・AC-001: 実データで各7の1段ごとに抽選の重みが +2（3→5→7）、効果の強さは変わらない。やり直しで戻る")]
+        public void Project_Symbol_Levels_Add_Two_Draw_Weight()
         {
-            var rules = SlotTestRules.Create();
-            var plain = new SlotEffects(rules);
             var run = CreateWithProjectRewards();
             var table = run.RewardTable;
+            var patterns = SlotPatterns.Load(CsvParser.Parse(SlotPatterns.FileName,
+                Data.TablePaths.ReadAll()[SlotPatterns.FileName])).Patterns;
+            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Red7), Is.EqualTo(3d / 20).Within(1e-9));
+            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Red7, 2), Is.EqualTo(5d / 22).Within(1e-9));
+
+            run.RecordStageStart();
             for (var level = 1; level <= 2; level++)
             {
                 foreach (var id in new[] { "red_up", "blue_up", "green_up", "yellow_up", "white_up" })
@@ -223,15 +228,17 @@ namespace UnitySlotTower.Tests.EditMode.Run
                     run.ApplyReward(table.Get(id));
                 }
 
-                var rate = 1 + 0.25 * level;
-                var boosted = new SlotEffects(rules, run.Rewards.SymbolRate);
-                Assert.That(boosted.RedHpRate(1), Is.EqualTo(plain.RedHpRate(1) * rate).Within(1e-9), "赤7");
-                Assert.That(boosted.GreenHealRate, Is.EqualTo(plain.GreenHealRate * rate).Within(1e-9), "緑7");
-                Assert.That(boosted.PoisonHpRate, Is.EqualTo(plain.PoisonHpRate * rate).Within(1e-9), "黄7");
-                Assert.That(boosted.BlueSpeedRate - 1, Is.EqualTo((plain.BlueSpeedRate - 1) * rate).Within(1e-6), "青7");
-                Assert.That(boosted.StopSteps, Is.EqualTo(plain.StopSteps * rate).Within(1), "白7");
-                Assert.That(run.Rewards.SymbolRate(SlotSymbol.Bar), Is.EqualTo(1), "バーは上がらない");
+                foreach (var symbol in new[] { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7 })
+                {
+                    Assert.That(run.Rewards.WeightBonus(symbol), Is.EqualTo(2 * level), symbol.ToString());
+                    Assert.That(run.Rewards.SymbolRate(symbol), Is.EqualTo(1), "効果の強さは変わらない");
+                }
+
+                Assert.That(run.Rewards.WeightBonus(SlotSymbol.Bar), Is.EqualTo(0), "バーは上がらない");
             }
+
+            run.RestoreStageStart();
+            Assert.That(run.Rewards.WeightBonus(SlotSymbol.Red7), Is.EqualTo(0));
         }
 
         [Test]

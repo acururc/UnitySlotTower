@@ -50,8 +50,19 @@ namespace UnitySlotTower.Battle
         [Tooltip("青7の攻撃速度アップのアイコン（spec 023 FR-006、稲妻の人）。発動中だけ欄に出し、残り時間を円で出す。")]
         [SerializeField] private CanvasGroup speedEffectGroup;
         [SerializeField] private Image speedEffectRing;
+        [Tooltip("いまのステージ／全体（3/8、spec 025 FR-003）。null なら出さない。")]
+        [SerializeField] private TMP_Text stageText;
+        [Tooltip("置いている味方の数／上限（5/8、spec 025 FR-004）。null なら出さない。")]
+        [SerializeField] private TMP_Text deployText;
+        [Tooltip("配置数が上限に達したときの数字の色。")]
+        [SerializeField] private Color deployFullColor = new Color(1f, 0.3f, 0.3f);
 
         private Color _pauseNormalColor;
+        private Color _deployNormalColor;
+        private int _shownStage = -1;
+        private int _shownStageCount = -1;
+        private int _shownDeployed = -1;
+        private int _shownDeployLimit = -1;
         private int _shownLife = -1;
         private int _shownMoney = -1;
         private bool _shownPaused;
@@ -84,6 +95,15 @@ namespace UnitySlotTower.Battle
 
         /// <summary>いま表示している所持金（テスト用）。</summary>
         public int ShownMoney => _shownMoney;
+
+        /// <summary>ステージの表示（テスト用、spec 025 FR-003）。</summary>
+        public TMP_Text StageText => stageText;
+
+        /// <summary>配置数の表示（テスト用、spec 025 FR-004）。</summary>
+        public TMP_Text DeployText => deployText;
+
+        /// <summary>配置数が上限のときの色（テスト用）。</summary>
+        public Color DeployFullColor => deployFullColor;
 
         /// <summary>白7の停止のアイコン（揃った時の演出の行き先: T611）。</summary>
         public RectTransform StopEffectRect => (RectTransform)stopEffectGroup.transform;
@@ -119,6 +139,7 @@ namespace UnitySlotTower.Battle
         {
             _pauseNormalColor = pauseBackground.color;
             _lifeScale = lifeText.transform.localScale;
+            if (deployText != null) _deployNormalColor = deployText.color;
             var icon = lifeText.transform.parent.Find("Life Icon");
             var graphics = icon != null ? icon.GetComponentsInChildren<Graphic>(true) : System.Array.Empty<Graphic>();
             _lifeGraphics = new Graphic[graphics.Length + 1];
@@ -154,6 +175,12 @@ namespace UnitySlotTower.Battle
             UpdateLifeFlash();
             SetNumber(moneyText, Mathf.Max(0, run.Wallet.Coins - MoneyHeldBack), ref _shownMoney, NumericText.YenFormat);
             SetNumber(remainingText, run.RemainingEnemies, ref _shownRemaining);
+            SetFraction(stageText, battle.StageNumber, battle.StageCount, ref _shownStage, ref _shownStageCount);
+            if (SetFraction(deployText, run.Summoner.DeployedCount, run.Summoner.DeployLimit, ref _shownDeployed,
+                    ref _shownDeployLimit))
+            {
+                deployText.color = _shownDeployed >= _shownDeployLimit ? deployFullColor : _deployNormalColor;
+            }
             SetNumber(speedText, battle.BattleSpeed, ref _shownSpeed, "×{0}");
             var boosts = run.Field.Effects;
             SetRate(SlotSkillTray.Attack, attackRateGroup, attackRateText, boosts?.AttackRate ?? 1d, ref _shownAttackRate);
@@ -257,6 +284,20 @@ namespace UnitySlotTower.Battle
         }
 
         private static float RingFill(Image ring) => ring != null && ring.enabled ? ring.fillAmount : 0f;
+
+        // 「今/全体」を出す。表示が変わったら true。
+        private static bool SetFraction(TMP_Text text, int value, int total, ref int shownValue, ref int shownTotal)
+        {
+            if (text == null || (value == shownValue && total == shownTotal))
+            {
+                return false;
+            }
+
+            shownValue = value;
+            shownTotal = total;
+            text.SetText("{0}/{1}", (float)value, (float)total);
+            return true;
+        }
 
         private static void SetNumber(TMP_Text text, int value, ref int shown, string format = "{0}")
         {

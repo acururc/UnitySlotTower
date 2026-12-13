@@ -56,6 +56,7 @@ namespace UnitySlotTower.Flow
                 State = new RunState(battle.Config, battle.UpgradeTable, slotCabinet.Rules, battle.RewardTable,
                     RandomOverride ?? new SeededRandom((ulong)DateTime.UtcNow.Ticks));
                 slotCabinet.UseWallet(State.Coins);
+                slotCabinet.WeightBonus = State.Rewards.WeightBonus;
                 battle.NodeCompleted += OnStageCompleted;
                 BeginStage();
             }

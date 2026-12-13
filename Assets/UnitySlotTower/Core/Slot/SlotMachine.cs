@@ -61,6 +61,7 @@ namespace UnitySlotTower.Core.Slot
         private readonly bool[] _used = new bool[SlotSymbols.Count];
         private readonly bool[] _rowAligned = new bool[RowCount];
         private readonly int[] _candidates = new int[SlotSymbols.Count];
+        private readonly int[] _candidateWeights = new int[SlotSymbols.Count];
         private int _selectedBet = MinBet;
 
         public SlotMachine(SlotReels reels, IReadOnlyList<SlotSymbol?> patterns, CoinWallet coins, IRandom random, double lineHitRate)
@@ -267,6 +268,45 @@ namespace UnitySlotTower.Core.Slot
             _hits.Sort((a, b) => Array.IndexOf(LineRows, a.Row).CompareTo(Array.IndexOf(LineRows, b.Row)));
         }
 
+        /// <summary>
+        /// 図柄の抽選の重みに足す数（3択の報酬、spec 025 FR-001）。null なら足さない。抽選のたびに読む。
+        /// </summary>
+        public Func<SlotSymbol, int> WeightBonus { get; set; }
+
+        /// <summary>図柄の抽選の重み（抽選表の個数 + <see cref="WeightBonus"/>）。</summary>
+        public int Weight(SlotSymbol symbol) => WeightOf(_weights, WeightBonus, symbol);
+
+        /// <summary>
+        /// ラインが揃ったときにその図柄になる割合（0〜1。発動中で外れる図柄は考えない、spec 025 FR-002）。
+        /// <paramref name="extra"/> は <paramref name="symbol"/> の重みにさらに足す数（報酬を取った後の見込み）。
+        /// </summary>
+        public static double HitShare(IReadOnlyList<SlotSymbol?> patterns, Func<SlotSymbol, int> bonus, SlotSymbol symbol,
+            int extra = 0)
+        {
+            var counts = new int[SlotSymbols.Count];
+            foreach (var pattern in patterns)
+            {
+                if (pattern.HasValue) counts[(int)pattern.Value]++;
+            }
+
+            var total = 0;
+            for (var s = 0; s < SlotSymbols.Count; s++)
+            {
+                total += WeightOf(counts, bonus, (SlotSymbol)s);
+            }
+
+            var own = WeightOf(counts, bonus, symbol);
+            total += extra;
+            return total > 0 ? (double)(own + extra) / total : 0;
+        }
+
+        // 抽選表にない図柄（個数0）は足し分があっても出さない。
+        private static int WeightOf(int[] counts, Func<SlotSymbol, int> bonus, SlotSymbol symbol)
+        {
+            var count = counts[(int)symbol];
+            return count > 0 ? count + Math.Max(0, bonus?.Invoke(symbol) ?? 0) : 0;
+        }
+
         // 出せる図柄から重みで1つ。なければ null（そのラインは揃わない）。
         private SlotSymbol? Draw(Func<SlotSymbol, bool> canAppear)
         {
@@ -274,10 +314,12 @@ namespace UnitySlotTower.Core.Slot
             var total = 0;
             for (var s = 0; s < SlotSymbols.Count; s++)
             {
-                if (_weights[s] > 0 && !_used[s] && (canAppear == null || canAppear((SlotSymbol)s)))
+                var weight = Weight((SlotSymbol)s);
+                if (weight > 0 && !_used[s] && (canAppear == null || canAppear((SlotSymbol)s)))
                 {
-                    _candidates[count++] = s;
-                    total += _weights[s];
+                    _candidates[count] = s;
+                    _candidateWeights[count++] = weight;
+                    total += weight;
                 }
             }
 
@@ -289,7 +331,7 @@ namespace UnitySlotTower.Core.Slot
             var pick = _random.NextInt(0, total);
             for (var i = 0; i < count; i++)
             {
-                pick -= _weights[_candidates[i]];
+                pick -= _candidateWeights[i];
                 if (pick < 0)
                 {
                     return (SlotSymbol)_candidates[i];
