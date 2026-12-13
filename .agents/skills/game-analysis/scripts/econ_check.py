@@ -5,7 +5,11 @@
   1. ステージごとの敵数・期待所持金・期待コイン（コイン倍率なし／上限）と累計
   2. 使い道の総額（全職の強化を最大まで・配置上限まで最も高い職を置く）との比
   3. 賭け枚数ごとのコイン1枚あたりの効果量の期待値（揃った数の倍率込み、spec 018）・何も揃わない確率
+  4. 配置し直しの費用（配置はステージをまたがない E-16）を含めた使い道と、全部買える時期
+  5. コインの入りと回せる回数（賭け枚数ごと）、回せる間隔の目安
+  6. ステージごとの敵の総HP（stages.csv の HP 倍率込み）と、ステージの長さあたりの圧
 仮定: 敵はすべて倒す。見せ場の群れ（落とさない）は waves.csv に無いので数えない。
+出現のパターン（spec 019）が複数あるステージは、1回に出るのは1つなのでパターンの平均で数える。
 """
 import csv
 import sys
@@ -22,7 +26,11 @@ def rows(folder, name):
 
 
 def kv(folder, name):
-    return {r["key"]: float(r["value"]) for r in rows(folder, name)}
+    out = {}
+    for r in rows(folder, name):
+        parts = r["value"].split()
+        out[r["key"]] = float(parts[0]) if len(parts) == 1 else [float(v) for v in parts]
+    return out
 
 
 def main():
@@ -32,18 +40,34 @@ def main():
     cfg = kv(folder, "game_config.csv")
     rules = kv(folder, "slot_rules.csv")
 
-    count = defaultdict(int)
+    count = defaultdict(float)
     money = defaultdict(float)
     coins = defaultdict(float)
-    for w in rows(folder, "waves.csv"):
+    hp = defaultdict(float)
+    patterns = defaultdict(set)
+    end = defaultdict(float)  # (stage, wave) ごとの最後の出現時刻（ウェーブ開始から）
+    waves = rows(folder, "waves.csv")
+    for w in waves:
+        patterns[int(w["stage"])].add(w.get("pattern") or "1")
+    hp_rate = {int(r["stage"]): float(r["enemy_hp_rate"]) for r in rows(folder, "stages.csv")}
+    for w in waves:
         e = enemies[w["enemy_id"]]
-        n = int(w["count"])
         s = int(w["stage"])
+        n = int(w["count"]) / len(patterns[s])
         count[s] += n
         money[s] += n * float(e["money_rate"]) * (float(e["money_min"]) + float(e["money_max"])) / 2
         coins[s] += n * float(e["coin_rate"]) * (float(e["coin_min"]) + float(e["coin_max"])) / 2
+        hp[s] += n * float(e["max_hp"]) * hp_rate[s]
+        key = (s, int(w["wave"]))
+        end[key] = max(end[key], float(w["time"]) + (int(w["count"]) - 1) * float(w["interval"]))
+    length = defaultdict(float)  # 最後の敵が出るまでの秒数（全滅を待たない場合）
+    start = defaultdict(float)
+    for r in rows(folder, "stage_waves.csv"):
+        s, wv = int(r["stage"]), int(r["wave"])
+        start[s] += float(r["start_after"])
+        length[s] = max(length[s], start[s] + end.get((s, wv), 0))
 
-    cap = rules["coin_cap"]
+    cap = max(rules["coin_rates"])  # コイン図柄の倍率段階（spec 009/011）の最大
     print("1. ステージごとの期待収入（全滅させた場合）")
     print("stage  敵数  所持金(x1)  所持金(上限x%.1f)  コイン  累計所持金(x1)  累計コイン" % cap)
     total_m = cfg["initial_money"]
@@ -51,7 +75,7 @@ def main():
     for s in sorted(count):
         total_m += money[s]
         total_c += coins[s]
-        print(f"{s:>5}  {count[s]:>4}  {money[s]:>10.0f}  {money[s]*cap:>16.0f}  {coins[s]:>6.1f}  {total_m:>14.0f}  {total_c:>10.1f}")
+        print(f"{s:>5}  {count[s]:>4.0f}  {money[s]:>10.0f}  {money[s]*cap:>16.0f}  {coins[s]:>6.1f}  {total_m:>14.0f}  {total_c:>10.1f}")
 
     units = rows(folder, "units.csv")
     upgrades = rows(folder, "unit_upgrades.csv")
@@ -61,6 +85,31 @@ def main():
     print("\n2. 使い道")
     print(f"全職の強化を最大まで: {upgrade_total:.0f} / 配置上限 {cfg['deploy_limit']:.0f} 体を最も高い職で: {board:.0f} / 合計 {sinks:.0f}")
     print(f"累計所持金(x1) / 合計 = {total_m / sinks:.2f}（1 を超えるほど後半はお金で迷わない）")
+
+    avg_cost = sum(float(u["cost"]) for u in units) / len(units)
+    per_stage = cfg["deploy_limit"] * avg_cost
+    stages = sorted(count)
+    recurring = upgrade_total + per_stage * len(stages)
+    print("\n4. 配置し直しを含む使い道（毎ステージ配置上限まで平均費用 %.0f で置く: %.0f/ステージ）" % (avg_cost, per_stage))
+    print(f"全強化 {upgrade_total:.0f} ＋ 配置 {per_stage * len(stages):.0f} ＝ {recurring:.0f}。累計所持金(x1) / これ = {total_m / recurring:.2f}")
+    left = cfg["initial_money"]
+    bought = 0.0
+    print("stage  入り(x1)  配置後の残り  強化に回せる累計  全強化に対する割合")
+    for s in stages:
+        left += money[s] - per_stage
+        print(f"{s:>5}  {money[s]:>8.0f}  {money[s] - per_stage:>12.0f}  {left:>16.0f}  {min(left / upgrade_total, 9.99):>16.0%}")
+
+    print("\n5. コインの入りと回せる回数（コイン図柄・クリア報酬は含めない）")
+    print("stage  長さ(秒)  コイン  1枚賭けの回数  3枚賭けの回数  3枚賭けの間隔(秒)")
+    for s in stages:
+        c = coins[s]
+        print(f"{s:>5}  {length[s]:>8.0f}  {c:>6.1f}  {c:>13.1f}  {c / 3:>13.1f}  {length[s] / max(c / 3, 1e-9):>17.1f}")
+
+    print("\n6. 敵の総HP（HP倍率込み）と圧")
+    print("stage  HP倍率  総HP  総HP/秒（最後の出現まで）")
+    for s in stages:
+        print(f"{s:>5}  {hp_rate[s]:>6.1f}  {hp[s]:>5.0f}  {hp[s] / max(length[s], 1):>10.1f}")
+
 
     hit = rules["line_hit_rate"]
     mult = {0: 0.0, 1: 1.0, 2: rules["multi_hit_rate_2"], 3: rules["multi_hit_rate_3"]}
