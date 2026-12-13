@@ -279,18 +279,14 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             yield return null;
             Canvas.ForceUpdateCanvases();
             Assert.That(speed.gameObject.activeInHierarchy, Is.False);
+            // spec 026 FR-006: ヘルプとホームのボタンは帯ではなく一時停止中の画面の板にある。
+            var pauseScreen = Object.FindAnyObjectByType<PauseScreen>();
+            Assert.That(pauseScreen != null && pauseScreen.IsShown, Is.True);
             foreach (var button in new[] { help.OpenButton, quit.HomeButton })
             {
                 Assert.That(button.gameObject.activeInHierarchy, Is.True);
-                Assert.That(button.transform.parent, Is.EqualTo(status));
-                var corners = new Vector3[4];
-                ((RectTransform)button.transform).GetWorldCorners(corners);
-                foreach (var corner in corners)
-                {
-                    var point = band.InverseTransformPoint(corner);
-                    Assert.That(point.x, Is.InRange(band.rect.xMin - 0.1f, band.rect.xMax + 0.1f));
-                    Assert.That(point.y, Is.InRange(band.rect.yMin - 0.1f, band.rect.yMax + 0.1f));
-                }
+                Assert.That(button.transform.IsChildOf(band), Is.False, $"{button.name} が帯にある");
+                Assert.That(button.transform.IsChildOf(pauseScreen.transform), Is.True, $"{button.name} が一時停止の板にない");
             }
 
             help.OpenButton.onClick.Invoke();

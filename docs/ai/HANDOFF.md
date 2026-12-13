@@ -2,18 +2,18 @@
 
 ## 現在の作業
 
-更新: 2026-12-13 Asia/Tokyo / 状態: **spec 025（[`specs/025-readable-info/spec.md`](../../specs/025-readable-info/spec.md)、2026-12-13 承認）完了（T005 画像確認も 2026-12-13 ユーザー承認。3択の札の段の丸に配置案内の ▼ がかぶるのはそのままでよい）。spec 019 の T013 は 025 T005 で完了扱い、T014（通しプレイ2周）と通しプレイの手応えは未確認。**
-- ユーザー判断（2026-12-13）: 敵の強さはいまのまま。3択は効果の強化ではなく「揃いやすさ」（1段で抽選の重み +2、最大2段、3→5→7）。札に数字と記号は出してよい（文は出さない）。
-- 3択: `run_rewards.csv` は `weight,2,2` の5つの7。重みは `RunRewards.WeightBonus` → `SlotCabinet.WeightBonus` → `SlotMachine.WeightBonus`（`RunController` がつなぐ）。札の % は `SlotMachine.HitShare`（ラインが揃ったときの割合、発動中で外れる図柄は考えない）。旧 `symbol` 種類（効果 +25%）は仕組みだけ残る。
-- 表示: 上端の帯の `Stage Plate`（旗 + n/8）、所持金のつまみの子 `Deploy Plate`（白丸 + 配置数/上限、上限で赤）。`OperationBarStatus` の `stageText`・`deployText`。Setup `Stage And Deploy Count (spec 025)` は `Battle HUD Layout (spec 021)` を再実行したら後に再実行する。
-- 最後の検証: EditMode 711/711、PlayMode 成功95・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。Unity 自動操作は停止済み（8080 閉）。
+更新: 2026-12-13 Asia/Tokyo / 状態: **spec 026（[`specs/026-pause-menu/spec.md`](../../specs/026-pause-menu/spec.md)、2026-12-13 承認）は T001・T002 完了、T003（一時停止中の画面の画像 `Artifacts/Automation/Editor/pause/pause-026c.png`）のユーザー確認待ち。** spec 025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+- 一時停止中の画面: `Runtime/Flow/PauseScreen.cs`（暗幕・板・再開ボタン・キーボードの選択）。帯のヘルプ・ホームのボタンと `Sound Volume` は板の子へ移した（出し分けは元の `HelpScreen`・`QuitToTitle`・`SoundVolumePanel` のまま）。`Pause Screen` は `Portrait Root` の最後の子。暗幕は見た目だけで、クリックを止める `Blocker` は帯の下まで（帯の一時停止ボタンは押せる）。
+- Setup `Pause Screen (spec 026)` は、`Sound (spec 014)`・`Pause Menu (T423)`・ヘルプの Setup・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで再実行する。移したボタンの `TextModeLayout` の位置も板の中へ書き換える。
+- 3択: `run_rewards.csv` は `weight,2,2` の5つの7（spec 025）。表示: 上端の帯の `Stage Plate`、所持金のつまみの子 `Deploy Plate`。
+- 最後の検証: EditMode 711/711、PlayMode 成功99・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。Unity 自動操作は停止済み（8080 閉）。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
 - 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意
 - 撮影のこつ: ステージ1は暗幕（`Shade *` の Graphic）を無効にする。別ステージは `RunController.State.AdvanceStage()`（StageIndex は1始まり）と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。置く光は `State.Money.Add(500)` の後 `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。code execute は `-f ファイル` で渡す（引数の引用符が崩れるため）。
-- テストの手順（ラッパーはリポジトリ直下から）: refresh → 約25秒 → code execute で `scriptCompilationFailed` と `isCompiling` を確認 → `tests --async` を1回 → 同じ job_id を前景のループで poll（[`UNITY_AUTOMATION.md`](UNITY_AUTOMATION.md) の Tests 節）。PlayMode 全件は約5分。`poll-test --wait` はすぐ返ることがあるので、ループに Start-Sleep を入れる。スクリプトは毎回 `$env:TEMP` などに作り直す。
+- テストの手順（ラッパーはリポジトリ直下から）: refresh → 約25秒 → code execute で `scriptCompilationFailed` と `isCompiling` を確認 → 対象クラスだけ `raw run_tests`（`groupNames`）を1回 → 同じ job_id を前景のループで poll（[`UNITY_AUTOMATION.md`](UNITY_AUTOMATION.md) の Tests 節、どのクラスかは `unity-verify`）。PlayMode 全件は約5分なので共通部分を変えたときだけ。`poll-test --wait` はすぐ返ることがあるので、ループに Start-Sleep を入れる。スクリプトは毎回 `$env:TEMP` などに作り直す。
 - 入力のテストは SetUp で実機のマウス・キーボードを止める。SetUp が失敗すると TearDown が走らず Editor の Game ビューを触れなくなる（2026-11-27 に発生）。`PlayModeTestSetup` の OneTimeTearDown で戻すようにした。それでも触れなければ code execute で `InputSystem.devices` を見て `EnableDevice`・`Test Keyboard*` を `RemoveDevice`。
 - PlayMode の実行中に Play を止めて打ち切ると、ジョブが `tests_running` のまま残り、Editor の再起動まで新しいテストを流せない。止めずに最後まで待つ。
 - `editor refresh` はラッパーが「invalid JSON」で失敗扱いにするが、refresh 自体は効いている（CLI が JSON の前に文字を出すため）。ラッパーが失敗すると出力が捨てられる。原因を見るときは `.tools/unity-mcp/Scripts/python.exe -B scripts/unity/unity_mcp_runner.py ...` を直接呼ぶ。
