@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-13 Asia/Tokyo / 状態: **spec 025（[`specs/025-readable-info/spec.md`](../../specs/025-readable-info/spec.md)、2026-12-13 承認）を実装・テスト済み。残りはユーザー確認 T005（画像 `Artifacts/Automation/Editor/s025/s025-reward.png`・`s025-hud.png`）。spec 019 の T013（旧3択の画像）は 025 で置き換え、T014（通しプレイ2周）と通しプレイの手応えは未確認。**
+更新: 2026-12-13 Asia/Tokyo / 状態: **spec 025（[`specs/025-readable-info/spec.md`](../../specs/025-readable-info/spec.md)、2026-12-13 承認）完了（T005 画像確認も 2026-12-13 ユーザー承認。3択の札の段の丸に配置案内の ▼ がかぶるのはそのままでよい）。spec 019 の T013（旧3択の画像）は 025 で置き換え、T014（通しプレイ2周）と通しプレイの手応えは未確認。**
 - ユーザー判断（2026-12-13）: 敵の強さはいまのまま。3択は効果の強化ではなく「揃いやすさ」（1段で抽選の重み +2、最大2段、3→5→7）。札に数字と記号は出してよい（文は出さない）。
 - 3択: `run_rewards.csv` は `weight,2,2` の5つの7。重みは `RunRewards.WeightBonus` → `SlotCabinet.WeightBonus` → `SlotMachine.WeightBonus`（`RunController` がつなぐ）。札の % は `SlotMachine.HitShare`（ラインが揃ったときの割合、発動中で外れる図柄は考えない）。旧 `symbol` 種類（効果 +25%）は仕組みだけ残る。
 - 表示: 上端の帯の `Stage Plate`（旗 + n/8）、所持金のつまみの子 `Deploy Plate`（白丸 + 配置数/上限、上限で赤）。`OperationBarStatus` の `stageText`・`deployText`。Setup `Stage And Deploy Count (spec 025)` は `Battle HUD Layout (spec 021)` を再実行したら後に再実行する。

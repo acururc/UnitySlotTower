@@ -6,4 +6,4 @@
 - [x] T002 (FR-002) 札に % の前→後 — 検証: PlayMode・画像 — 結果: `RewardChoiceTests`（赤7 1段で 23%→29%、青7 14%→21%）成功
 - [x] T003 (FR-003) 上端の帯にステージ `n/8` — 検証: PlayMode・画像 — 結果: `StageDeployCountTests` 成功
 - [x] T004 (FR-004) 所持金のつまみの右に配置数 `n/8`、上限で赤 — 検証: PlayMode・画像 — 結果: `StageDeployCountTests` 成功。PlayMode 全体 成功95・スキップ1・失敗0、ハーネス 8/8
-- [ ] T005 (AC-004) 画像をユーザーが確認 — 撮影済み `Artifacts/Automation/Editor/s025/s025-reward.png`・`s025-hud.png`
+- [x] T005 (AC-004) 画像をユーザーが確認（2026-12-13 承認） — 撮影済み `Artifacts/Automation/Editor/s025/s025-reward.png`・`s025-hud.png`
