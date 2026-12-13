@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-13 Asia/Tokyo / 状態: **spec 026（[`specs/026-pause-menu/spec.md`](../../specs/026-pause-menu/spec.md)、2026-12-13 承認）は T001・T002 完了、T004（見た目を案 C ネオン、見本 `Artifacts/design/pause-menu.html`）完了、T003（画像 `Artifacts/Automation/Editor/pause/pause-026e.png`）のユーザー確認待ち。** spec 025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+更新: 2026-12-13 Asia/Tokyo / 状態: **spec 026（[`specs/026-pause-menu/spec.md`](../../specs/026-pause-menu/spec.md)、2026-12-13 承認）は T001・T002 完了、T003・T004 完了で spec 026 完了（画像 `pause-026e.png` を 2026-12-13 ユーザー承認、見た目は案 C ネオン）。次の作業は未定。** spec 025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
 - 一時停止中の画面: `Runtime/Flow/PauseScreen.cs`（暗幕・板・再開ボタン・キーボードの選択）。帯のヘルプ・ホームのボタンと `Sound Volume` は板の子へ移した（出し分けは元の `HelpScreen`・`QuitToTitle`・`SoundVolumePanel` のまま）。`Pause Screen` は `Portrait Root` の最後の子。暗幕は見た目だけで、クリックを止める `Blocker` は帯の下まで（帯の一時停止ボタンは押せる）。
 - Setup `Pause Screen (spec 026)` は、`Sound (spec 014)`・`Pause Menu (T423)`・ヘルプの Setup・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで再実行する。移したボタンの `TextModeLayout` の位置も板の中へ書き換える。
 - 3択: `run_rewards.csv` は `weight,2,2` の5つの7（spec 025）。表示: 上端の帯の `Stage Plate`、所持金のつまみの子 `Deploy Plate`。
