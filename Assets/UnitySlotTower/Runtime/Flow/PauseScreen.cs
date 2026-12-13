@@ -21,7 +21,7 @@ namespace UnitySlotTower.Flow
         [SerializeField] private QuitToTitle quit;
         [SerializeField] private GameObject panel;
         [SerializeField] private Button resumeButton;
-        [Tooltip("キーボードで選んでいるボタンの枠（再開・ヘルプ・ホームの順）。")]
+        [Tooltip("キーボードで選んでいるボタンの明るく光る枠（再開・ヘルプ・ホームの順）。")]
         [SerializeField] private GameObject[] frames = new GameObject[3];
 
         private InputAction _cursor;

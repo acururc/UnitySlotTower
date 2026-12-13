@@ -18,8 +18,19 @@ namespace UnitySlotTower.Editor.Setup
     {
         private const string RootName = "Pause Screen";
         private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
-        private static readonly Color ShadeColor = new Color(0f, 0f, 0f, 0.6f);
-        private static readonly Color FrameColor = new Color(1f, 0.85f, 0.2f);
+        private static readonly Color ShadeColor = new Color(4f / 255f, 6f / 255f, 12f / 255f, NeonFrame.DarkAlpha(0.66f));
+
+        // 案 C ネオンの色と大きさ（見本 pause-menu.html の値。半透明はリニア色空間でも見本どおりに見えるよう NeonFrame で補正）。
+        private const float MockRootWidth = 438f;
+        private static readonly Color Line = new Color(0.373f, 0.816f, 1f, 1f);
+        private static readonly Color LineSelected = new Color(0.788f, 0.949f, 1f, 1f);
+        private static readonly Color IconColor = new Color(0.741f, 0.941f, 1f, 1f);
+        private static readonly Color BoardFill = new Color(8f / 255f, 14f / 255f, 24f / 255f, NeonFrame.DarkAlpha(0.82f));
+        private static readonly Color ButtonFill = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.06f));
+        private static readonly Color SelectedFill = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.22f));
+        private static readonly Color TrackColor = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.2f));
+        private static readonly Color KnobColor = new Color(0.875f, 0.969f, 1f, 1f);
+        private static readonly string[] OldLooks = { UiSkin.SkinName, "Frame", "Pause Frame", "Neon", "Selected" };
 
         [MenuItem("Tools/UnitySlotTower/Setup/Pause Screen (spec 026)")]
         private static void Build()
@@ -66,29 +77,34 @@ namespace UnitySlotTower.Editor.Setup
             var blocker = ImageAt(panel, "Blocker", Vector2.zero, new Vector2(1f, bandBottom), Color.clear);
             blocker.raycastTarget = true;
 
-            var board = ImageAt(panel, "Board", new Vector2(0.12f, 0.3f), new Vector2(0.88f, 0.7f), UiStyle.ScreenFill);
+            // 見た目は案 C ネオン（D4、Artifacts/design/pause-menu.html）。見本の px を Portrait Root の幅に合わせて拡大する。
+            var k = root.rect.width / MockRootWidth;
+            var board = ImageAt(panel, "Board", new Vector2(0.09f, 0.28f), new Vector2(0.91f, 0.86f), Color.clear);
             board.raycastTarget = true;
-            UiSkin.Apply(board, UiStyle.ScreenFill, UiStyle.PanelBorder);
+            Neon(board.transform, BoardFill, Line, 14f * k, 2f * k, 14f * k, 0.75f, 14f * k, 0.25f);
 
-            var resume = ButtonAt(board.transform, "Resume Button", new Vector2(0.25f, 0.62f), new Vector2(0.75f, 0.92f));
-            UiSkin.Apply(resume.GetComponent<Image>(), UiStyle.SectionFill, UiStyle.PanelBorder);
-            var mark = Rect(resume.transform, "Mark", new Vector2(0.38f, 0.18f), new Vector2(0.64f, 0.82f))
+            var resume = ButtonAt(board.transform, "Resume Button", new Vector2(0.096f, 0.651f), new Vector2(0.904f, 0.914f));
+            var mark = Rect(resume.transform, "Mark", new Vector2(0.44f, 0.22f), new Vector2(0.56f, 0.78f))
                 .gameObject.AddComponent<TriangleGraphic>();
             mark.Pointing = TriangleGraphic.Direction.Right;
+            mark.color = IconColor;
             mark.raycastTarget = false;
 
             var open = (RectTransform)help.OpenButton.transform;
             var home = (RectTransform)quit.HomeButton.transform;
-            Place(open, board.transform, new Vector2(0.18f, 0.36f), new Vector2(0.44f, 0.56f));
-            Place(home, board.transform, new Vector2(0.56f, 0.36f), new Vector2(0.82f, 0.56f));
+            Place(open, board.transform, new Vector2(0.096f, 0.394f), new Vector2(0.477f, 0.594f));
+            Place(home, board.transform, new Vector2(0.523f, 0.394f), new Vector2(0.904f, 0.594f));
+
+            var frames = new GameObject[3];
+            var buttons = new[] { resume, help.OpenButton, quit.HomeButton };
+            for (var i = 0; i < buttons.Length; i++)
+            {
+                frames[i] = NeonButton(buttons[i], k);
+            }
 
             var holder = (RectTransform)volume.transform;
-            Place(holder, board.transform, new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.30f));
-
-            var frames = new[]
-            {
-                Underline(resume.transform), Underline(open), Underline(home),
-            };
+            Place(holder, board.transform, new Vector2(0.096f, 0.05f), new Vector2(0.904f, 0.30f));
+            NeonVolume(holder, k);
 
             var component = screen.gameObject.AddComponent<PauseScreen>();
             var fields = new SerializedObject(component);
@@ -146,13 +162,79 @@ namespace UnitySlotTower.Editor.Setup
             EditorUtility.SetDirty(layout);
         }
 
-        private static GameObject Underline(Transform button)
+        private static NeonFrame Neon(Transform parent, Color fill, Color line, float radius, float width,
+            float glowOut, float glowOutAlpha, float glowIn, float glowInAlpha, string name = "Neon")
         {
-            var old = button.Find("Pause Frame");
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-            var frame = ImageAt(button, "Pause Frame", new Vector2(0f, -0.14f), new Vector2(1f, -0.06f), FrameColor).gameObject;
-            frame.SetActive(false);
+            var frame = Rect(parent, name, Vector2.zero, Vector2.one).gameObject.AddComponent<NeonFrame>();
+            frame.color = fill;
+            frame.raycastTarget = false;
+            frame.Configure(radius, width, line, glowOut, glowOutAlpha, glowIn, glowInAlpha);
+            frame.transform.SetAsFirstSibling();
             return frame;
+        }
+
+        /// <summary>ボタンを光る線の枠にし、キーボードで選んだときの明るい枠（返り値、最初は隠す）を重ねる。印は薄い水色。</summary>
+        private static GameObject NeonButton(Button button, float k)
+        {
+            foreach (var name in OldLooks)
+            {
+                var old = button.transform.Find(name);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+
+            var image = button.GetComponent<Image>();
+            image.sprite = null;
+            image.color = Color.clear;
+            image.raycastTarget = true;
+            foreach (var graphic in button.GetComponentsInChildren<Graphic>(true))
+            {
+                if (graphic.name is "Mark" or "Walls" or "Roof") graphic.color = IconColor;
+            }
+
+            var selected = Neon(button.transform, SelectedFill, LineSelected, 10f * k, 2f * k, 18f * k, 0.95f, 0f, 0f, "Selected");
+            var normal = Neon(button.transform, ButtonFill, Line, 10f * k, 2f * k, 10f * k, 0.6f, 0f, 0f);
+            normal.transform.SetAsFirstSibling();
+            selected.transform.SetSiblingIndex(1);
+            selected.gameObject.SetActive(false);
+            button.targetGraphic = normal;
+            return selected.gameObject;
+        }
+
+        /// <summary>音量の箱をなくし、細い水色の線とつまみにする（Sound の Setup が作った作りのまま色と太さだけ変える）。</summary>
+        private static void NeonVolume(RectTransform holder, float k)
+        {
+            var board = holder.Find("Panel");
+            var skin = board != null ? board.Find(UiSkin.SkinName) : null;
+            if (skin != null) Object.DestroyImmediate(skin.gameObject);
+            if (board != null && board.TryGetComponent<Image>(out var boardImage)) boardImage.color = Color.clear;
+
+            foreach (var slider in holder.GetComponentsInChildren<Slider>(true))
+            {
+                var area = (RectTransform)slider.transform;
+                area.anchorMin = new Vector2(0.2f, 0.5f);
+                area.anchorMax = new Vector2(1f, 0.5f);
+                area.offsetMin = new Vector2(0f, -3f * k);
+                area.offsetMax = new Vector2(0f, 3f * k);
+                if (slider.TryGetComponent<Image>(out var track)) track.color = TrackColor;
+                if (slider.fillRect != null && slider.fillRect.TryGetComponent<Image>(out var fill)) fill.color = Line;
+                if (slider.handleRect != null)
+                {
+                    slider.handleRect.anchorMin = new Vector2(slider.handleRect.anchorMin.x, 0.5f);
+                    slider.handleRect.anchorMax = new Vector2(slider.handleRect.anchorMax.x, 0.5f);
+                    slider.handleRect.sizeDelta = new Vector2(20f * k, 20f * k);
+                    if (slider.handleRect.TryGetComponent<Image>(out var knob)) knob.color = KnobColor;
+                }
+            }
+
+            foreach (var name in new[] { "Note Icon", "Speaker Icon" })
+            {
+                foreach (var row in new[] { "Panel/Bgm Row/", "Panel/Se Row/" })
+                {
+                    var icon = holder.Find(row + name);
+                    if (icon == null) continue;
+                    foreach (var graphic in icon.GetComponentsInChildren<Graphic>(true)) graphic.color = IconColor;
+                }
+            }
         }
 
         private static RectTransform Rect(Transform parent, string name, Vector2 min, Vector2 max)

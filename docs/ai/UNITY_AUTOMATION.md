@@ -72,7 +72,7 @@ Run only the affected test classes (which ones: `unity-verify` skill). `editor t
 - `editor console` が0件しか返さないことがある。コンパイル確認は code execute で `EditorUtility.scriptCompilationFailed` と型の有無を見る。`--stacktrace` でもスタックが返らないことがある。
 - `code execute` は codedom（古い C#）: ローカル関数不可、`UnityEngine.Object` と書く、Runtime の型は名前で参照できないので `GetType().FullName` で探す（名前空間は `UnitySlotTower.Battle` 等、`.Runtime.` は付かない）。
 - Editor 非フォーカスだと Play のフレームが進まない。Play 中だけ code execute で `Application.runInBackground = true`。アクティブシーンが SampleScene のことがあるので操作前に確認。
-- camera screenshot は同名があると `-1` 付きで保存するので新しいファイル名を確かめる。半透明 UI は薄く写るので濃さは画像で判断しない。Edit 中の撮影には Screen Space Overlay の UI が写らない。画面は Play 中に code execute で開いて撮る（T350d）。
+- camera screenshot は同名があると `-1` 付きで保存するので新しいファイル名を確かめる。半透明 UI はリニア色空間で混ざるので、HTML の見本より暗い色は薄く、明るい色は強く出る（2026-12-13、spec 026）。見本に合わせるときは `NeonFrame.LightAlpha`・`DarkAlpha` で補正する。Edit 中の撮影には Screen Space Overlay の UI が写らない。画面は Play 中に code execute で開いて撮る（T350d）。
 - Editor メニューで `AddComponent<TextMeshProUGUI>` した直後に設定した自動サイズの範囲が TMP の既定（18〜72）に戻ることがある（T350d、原因未調査）。作った後に値を確かめる。
 - Editor を開いたままシーンファイルを外から書き換えると確認ダイアログやフリーズが起きうる（2026-10-30）。シーン変更は MCP で行う。2026-11-04 に d3d12 Device removed で落ちた（繰り返すならドライバー更新か `-force-d3d11`）。
 - Bash の `python` は Windows ストアの代用品で動かない。
