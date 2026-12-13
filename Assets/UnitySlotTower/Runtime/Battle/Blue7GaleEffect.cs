@@ -29,6 +29,8 @@ namespace UnitySlotTower.Battle
         [Header("パーティクル（Setup が作る）")]
         [Tooltip("盤面を横切る風の筋（飛ぶ向きに伸ばす）。")]
         [SerializeField] private ParticleSystem gustStreaks;
+        [Tooltip("盤面を横切る太い風の帯（ぼかした煙を伸ばす）。")]
+        [SerializeField] private ParticleSystem gustWisps;
         [Tooltip("溜めの間に味方の足元へ渦を巻いて集まる風の粒。")]
         [SerializeField] private ParticleSystem gatherMotes;
         [Tooltip("竜巻: 渦を巻いて昇る風の筋。")]
@@ -46,9 +48,11 @@ namespace UnitySlotTower.Battle
 
         [Header("溜め（風の筋）")]
         [Tooltip("盤面を横切る筋の数（毎秒）。盤面の幅に比例させない（マップが広くても同じくらいの密度に見えるよう、行の数で割る）。")]
-        [SerializeField, Min(0f)] private float gustsPerSecond = 140f;
+        [SerializeField, Min(0f)] private float gustsPerSecond = 220f;
         [Tooltip("筋の速さ（ワールド / 秒）。")]
         [SerializeField] private Vector2 gustSpeed = new Vector2(14f, 22f);
+        [Tooltip("風の筋1本ごとに太い帯も出す割合。")]
+        [SerializeField, Range(0f, 1f)] private float wispChance = 0.25f;
         [Tooltip("集まる粒の数（毎秒、味方1体あたり）。竜巻の直前ほど増える。")]
         [SerializeField, Min(0f)] private float motesPerSecond = 22f;
         [Tooltip("粒が集まってくる距離（マス = 1）。")]
@@ -57,21 +61,21 @@ namespace UnitySlotTower.Battle
         [SerializeField, Min(0f)] private float moteSwirl = 4f;
 
         [Header("竜巻")]
-        [SerializeField, Min(0)] private int whirlStreaksPerUnit = 60;
+        [SerializeField, Min(0)] private int whirlStreaksPerUnit = 90;
         [Tooltip("筋が昇りながら巻く回数と、横向きの速さ（渦の強さ）。")]
         [SerializeField, Min(0f)] private float whirlTurns = 3f;
         [SerializeField, Min(0f)] private float whirlSwirl = 5f;
         [Tooltip("風の柱の幅と高さ（マス = 1）。")]
-        [SerializeField] private Vector2 pillarSize = new Vector2(1.6f, 5f);
+        [SerializeField] private Vector2 pillarSize = new Vector2(2f, 6f);
 
         [Header("効果中")]
         [Tooltip("足元の渦の大きさ（マス = 1）。")]
-        [SerializeField, Min(0f)] private float swirlSize = 1.5f;
+        [SerializeField, Min(0f)] private float swirlSize = 1.8f;
         [Tooltip("渦が回る速さ（度 / 秒）。")]
         [SerializeField] private float swirlDegreesPerSecond = 540f;
         [SerializeField] private Color swirlColor = new Color(0.35f, 0.75f, 1f, 0.85f);
         [Tooltip("渦から昇る筋の数（毎秒、味方1体あたり）。続く効果なので控えめにして戦闘の邪魔をしない。")]
-        [SerializeField, Min(0f)] private float swirlStreaksPerSecond = 6f;
+        [SerializeField, Min(0f)] private float swirlStreaksPerSecond = 10f;
         [Tooltip("攻撃したときの残像の筋の数。")]
         [SerializeField, Min(0)] private int afterimagesPerAttack = 7;
 
@@ -108,7 +112,7 @@ namespace UnitySlotTower.Battle
 
         /// <summary>出ている粒の数（テスト用。演出が終われば 0）。</summary>
         public int ActiveParticleCount =>
-            Count(gustStreaks) + Count(gatherMotes) + Count(whirlStreaks) + Count(whirlPillar) + Count(whirlRing) +
+            Count(gustStreaks) + Count(gustWisps) + Count(gatherMotes) + Count(whirlStreaks) + Count(whirlPillar) + Count(whirlRing) +
             Count(swirl) + Count(swirlStreaks) + Count(afterimages);
 
         private void OnEnable()
@@ -168,6 +172,7 @@ namespace UnitySlotTower.Battle
             try
             {
                 var gustDebt = 0f;
+                var windFromHighX = WindFromHighX(fieldView.Map);
                 var moteDebt = 0f;
                 for (var t = 0f; WhirlCount < whirlIndex && t < delay + WhirlGrace; t += Time.deltaTime)
                 {
@@ -178,16 +183,24 @@ namespace UnitySlotTower.Battle
                         break;
                     }
 
-                    // 風の筋: 盤面の左の外から右へ、行をばらして高さも少しずらす。始めと竜巻の直前は多い。
+                    // 風の筋: 自陣側（出現口と反対の端）の外から敵側へ、行をばらして高さも少しずらす。始めと竜巻の直前は多い。
+                    var fromX = windFromHighX ? map.Width + 1.5 : -1.5;
+                    var toX = windFromHighX ? -1.5 : map.Width + 1.5;
                     gustDebt += gustsPerSecond * (1.2f - 0.6f * Mathf.Sin(Mathf.PI * progress)) * Time.deltaTime;
                     for (; gustDebt >= 1f; gustDebt -= 1f)
                     {
                         var row = UnityEngine.Random.Range(-0.5f, map.Height - 0.5f);
-                        var from = fieldView.PositionToWorld(-1.5, row, false) + Vector3.up * UnityEngine.Random.Range(0.2f, 1.2f);
-                        var to = fieldView.PositionToWorld(map.Width + 1.5, row, false);
+                        var from = fieldView.PositionToWorld(fromX, row, false) + Vector3.up * UnityEngine.Random.Range(0.2f, 1.2f);
+                        var to = fieldView.PositionToWorld(toX, row, false);
                         var direction = (new Vector3(to.x, from.y, to.z) - from).normalized;
-                        Emit(gustStreaks, from + direction * UnityEngine.Random.Range(0f, map.Width * 0.5f),
+                        var start = from + direction * UnityEngine.Random.Range(0f, map.Width * 0.5f);
+                        Emit(gustStreaks, start,
                             direction * UnityEngine.Random.Range(gustSpeed.x, gustSpeed.y) + Vector3.up * UnityEngine.Random.Range(-0.3f, 0.3f));
+                        // 太い風の帯（ぼかした煙）をときどき重ねて、風に厚みを出す。
+                        if (gustWisps != null && UnityEngine.Random.value < wispChance)
+                        {
+                            Emit(gustWisps, start, direction * UnityEngine.Random.Range(gustSpeed.x, gustSpeed.y) * 0.7f);
+                        }
                     }
 
                     // 集まる粒: 味方の足元へ渦を巻いて入る。竜巻の直前ほど多い。
@@ -214,6 +227,31 @@ namespace UnitySlotTower.Battle
             {
                 _gusting--;
             }
+        }
+
+        // 出現口が左半分（x の小さい側）にあれば、風は x の大きい側（自陣）から吹く。出現口がなければ x の大きい側から。
+        private static bool WindFromHighX(BattleMap map)
+        {
+            if (map == null)
+            {
+                return true;
+            }
+
+            var sum = 0;
+            var count = 0;
+            for (var x = 0; x < map.Width; x++)
+            {
+                for (var y = 0; y < map.Height; y++)
+                {
+                    if (map.SpawnNumberAt(new GridPoint(x, y)) > 0)
+                    {
+                        sum += x;
+                        count++;
+                    }
+                }
+            }
+
+            return count == 0 || sum < count * (map.Width - 1) * 0.5f;
         }
 
         // 生きている味方の足元（最大 MaxUnits）。

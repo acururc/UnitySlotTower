@@ -65,10 +65,21 @@ namespace UnitySlotTower.Editor.Setup
             {
                 var main = ps.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
                 main.startColor = new Color(0.7f, 0.92f, 1f, 1f);
                 R.Fade(ps, Pale, Deep, 0.1f);
                 Stretch(ps, 0.12f, 5f);
+            });
+
+            // 太い風の帯: ぼかした煙を飛ぶ向きに長く伸ばす。
+            var gustWisps = R.Create(root.transform, "Gust Wisps", wisp, layer, 300, false, ps =>
+            {
+                var main = ps.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.7f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.9f, 1.4f);
+                main.startColor = new Color(0.5f, 0.85f, 1f, 0.55f);
+                R.Fade(ps, Pale, Deep, 0.15f);
+                Stretch(ps, 0.1f, 2.5f);
             });
 
             // 溜めの粒: 味方の足元へ渦を巻いて集まる。
@@ -87,7 +98,7 @@ namespace UnitySlotTower.Editor.Setup
             {
                 var main = ps.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.5f, 0.85f);
                 main.startColor = new Color(0.75f, 0.95f, 1f, 1f);
                 main.gravityModifier = -0.2f;
                 R.Fade(ps, Pale, Deep, 0.02f);
@@ -100,8 +111,8 @@ namespace UnitySlotTower.Editor.Setup
                 var main = ps.main;
                 main.startLifetime = 0.75f;
                 main.startSize3D = true;
-                main.startSizeX = 1.6f;
-                main.startSizeY = 5f;
+                main.startSizeX = 2f;
+                main.startSizeY = 6f;
                 main.startSizeZ = 1f;
                 var color = ps.colorOverLifetime;
                 color.enabled = true;
@@ -123,7 +134,7 @@ namespace UnitySlotTower.Editor.Setup
             {
                 var main = ps.main;
                 main.startLifetime = 0.45f;
-                main.startSize = 4f;
+                main.startSize = 5.5f;
                 main.startColor = new Color(0.6f, 0.9f, 1f, 1f);
                 R.Fade(ps, Color.white, Deep, 0.02f);
                 R.Grow(ps, 0.2f, 1.4f);
@@ -143,7 +154,7 @@ namespace UnitySlotTower.Editor.Setup
             {
                 var main = ps.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.2f, 0.3f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.28f, 0.42f);
                 main.startColor = new Color(0.7f, 0.92f, 1f, 0.9f);
                 R.Fade(ps, Pale, Deep, 0.1f);
                 Stretch(ps, 0.08f, 2f);
@@ -165,6 +176,7 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("battle").objectReferenceValue = battle;
             serialized.FindProperty("fieldView").objectReferenceValue = fieldView;
             serialized.FindProperty("gustStreaks").objectReferenceValue = gustStreaks;
+            serialized.FindProperty("gustWisps").objectReferenceValue = gustWisps;
             serialized.FindProperty("gatherMotes").objectReferenceValue = gatherMotes;
             serialized.FindProperty("whirlStreaks").objectReferenceValue = whirlStreaks;
             serialized.FindProperty("whirlPillar").objectReferenceValue = whirlPillar;

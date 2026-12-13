@@ -5,12 +5,12 @@
 更新: 2026-12-13 Asia/Tokyo / 状態: **spec 024（青7の疾風の演出と音）は T001〜T004 完了。ユーザーが画像と音を見て強さ・音を決める待ち。**
 - 正本: [`specs/024-blue7-gale/spec.md`](../../specs/024-blue7-gale/spec.md)（2026-12-13 承認、FR-001〜FR-007）、`plan.md`、`tasks.md`。画像 `Artifacts/Automation/Editor/t359/20261213-010850/`（gale-gust・gale-whirl・gale-swirl）。
 - 仕組み: `Blue7GaleEffect`（`Aligned` の青7で風の筋と集まる粒 → `BlueSped` で竜巻 → `IsSpeedUp` の間は足元の渦と攻撃ごとの残像）。Setup `Build Blue7 Gale Effect (spec 024)`（何度でも同じ、渦の絵は `MagicCircleTextures.Blue7Swirl`）。`SlotBoardEffect` は青7を出さない。リールの光の青7は青い風の筋。音は `digital_zapThreeToneUp`（Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、音だけ変えるときは Title を git で戻す）。
-- 未決: 風の筋と竜巻はまだ控えめ（2回目の撮影で粒を大きく・多くした）。強めるなら `Blue7GaleEffectSetup` の startSize と `Blue7GaleEffect` の数を上げて Setup を再実行する。
+- 風は自陣側（出現口と反対の端、最初のマップでは右の E 側）から敵側へ吹く（`WindFromHighX`、ユーザー指摘で修正）。太い風の帯（`Gust Wisps`）を足し、筋・竜巻を大きく・多くした（ユーザー: もう少し派手に）。画像 `Artifacts/Automation/Editor/t359/20261213-143247/`（notext-gale-*）。さらに強めるなら `Blue7GaleEffectSetup` の startSize と `Blue7GaleEffect` の数を上げて Setup を再実行する。
 - 早見表の区切り線: 撮影は約 0.46 倍に縮むので、2px の線が行の位置によって消えていた（青7/緑7・緑7/黄7の間）。3px にして直した（`HelpRebuildSetup.Row`）。画像で7行すべてに出ることを確認済み。
 - 左上の効果の欄（Skill Tray）は 1.5 倍、間隔 -20（ユーザー: アイコンをもっと大きく、縦の間隔が多い）。欄の pivot を左上にして localScale を掛ける（`BattleHudLayoutSetup.TrayScale`・spacing、シーンにも同じ値を直接入れた）。画像 `Artifacts/Automation/Editor/t359/20261213-134743/notext-effects.png`。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
 - 前の spec 023（白7＝氷、青7＝攻撃速度）は完了済み。
-- 検証（欄の間隔の後）: EditMode 706/706、PlayMode 成功89・スキップ1・失敗0（2026-12-13）。Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。
+- 検証（風の向きと派手さの後）: EditMode 706/706、PlayMode 成功89・スキップ1・失敗0（2026-12-13）。Unity 自動操作は停止済み（8080 閉、Editor は開いたまま）。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意
