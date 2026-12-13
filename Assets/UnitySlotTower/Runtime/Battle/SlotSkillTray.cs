@@ -21,7 +21,8 @@ namespace UnitySlotTower.Battle
         [Tooltip("攻撃力倍率・お金の倍率・停止・毒・攻撃速度（spec 023）の順。それぞれ CanvasGroup を持つ。")]
         [SerializeField] private CanvasGroup[] items = new CanvasGroup[Count];
 
-        [SerializeField, Min(0f)] private float spacing = 12f;
+        [Tooltip("部品の間隔。部品の枠はアイコンより縦に長いので、負にして枠の余白を詰めてよい。")]
+        [SerializeField] private float spacing = 12f;
 
         [Tooltip("出入りの秒数（一時停止中も動く）。")]
         [SerializeField, Min(0.01f)] private float popSeconds = 0.15f;

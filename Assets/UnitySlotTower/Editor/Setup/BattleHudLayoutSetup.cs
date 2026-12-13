@@ -36,7 +36,7 @@ namespace UnitySlotTower.Editor.Setup
         private const float TextBandScale = 1.3f;
 
         // 発動中のスキルの欄の拡大率。
-        internal const float TrayScale = 1.4f; // 1.5 だと文字ありで「攻撃力」が上中央のライフの下地に重なる
+        internal const float TrayScale = 1.5f;
 
         /// <summary>新しい配置が入っていれば、古い帯・操作バーの Setup を止めてエラーを出す（true を返す）。</summary>
         internal static bool BlockOld(string setup)
@@ -231,7 +231,7 @@ namespace UnitySlotTower.Editor.Setup
                 array.GetArrayElementAtIndex(i).objectReferenceValue = i == SlotSkillTray.Money ? null : items[i];
             }
 
-            traySerialized.FindProperty("spacing").floatValue = 8f;
+            traySerialized.FindProperty("spacing").floatValue = -20f; // 2026-12-13 ユーザー: 縦の間隔が多い（枠はアイコンより縦に長い）
             traySerialized.ApplyModifiedProperties();
             serialized.FindProperty("skillTray").objectReferenceValue = trayComponent;
             serialized.ApplyModifiedProperties();

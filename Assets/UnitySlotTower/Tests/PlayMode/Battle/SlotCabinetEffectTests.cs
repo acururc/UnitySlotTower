@@ -739,7 +739,8 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((tray.ActiveCount, tray.IsActive(SlotSkillTray.Attack), tray.SlotOf(SlotSkillTray.Attack),
                     attack.GetComponent<CanvasGroup>().alpha, tray.SlotOf(SlotSkillTray.Stop), stop.GetComponent<CanvasGroup>().alpha),
                 Is.EqualTo((1, true, 0, 1f, 1, 0f)), "攻撃力が上端に出ない・停止が出る・次の場所にない");
-            Assert.That((stop.anchoredPosition.y <= attack.anchoredPosition.y - attack.rect.height,
+            // 枠はアイコンより縦に長く、間隔を負にして詰めている（2026-12-13）ので、枠の高さではなく位置の上下だけを見る。
+            Assert.That((stop.anchoredPosition.y < attack.anchoredPosition.y - attack.rect.height * 0.5f,
                     Mathf.Approximately(stop.anchoredPosition.x, attack.anchoredPosition.x)), Is.EqualTo((true, true)),
                 "発動していない部品が、発動中の部品の下（次に入る場所）に左を揃えてない");
 
