@@ -169,6 +169,71 @@ namespace UnitySlotTower.Tests.EditMode.Run
             Assert.That(boosted.RedDelaySteps, Is.EqualTo(plain.RedDelaySteps));
         }
 
+        private static RunState CreateWithProjectRewards(ulong seed = 1)
+        {
+            var csv = Data.TablePaths.ReadAll()[RunRewardTable.FileName];
+            return Create(csv, seed);
+        }
+
+        [Test]
+        [Description("G-11・AC-302: 実データの候補は赤・青・緑・黄・白の7の+1段だけ（バー・コインなし）。札は互いに違う図柄")]
+        public void Project_Rewards_Are_Only_The_Five_Sevens()
+        {
+            var expected = new[] { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7 };
+            var run = CreateWithProjectRewards();
+
+            Assert.That(run.RewardTable.All.Select(r => (r.Kind, r.Symbol, r.Max)),
+                Is.EquivalentTo(expected.Select(s => (RunRewardKind.Symbol, s, 2))));
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                var drawn = CreateWithProjectRewards(seed).DrawRewards(3);
+                Assert.That(drawn.Select(r => r.Symbol).ToArray(), Has.Length.EqualTo(3).And.Unique);
+                Assert.That(drawn.Select(r => r.Symbol), Is.SubsetOf(expected));
+            }
+        }
+
+        [Test]
+        [Description("AC-302: 最大段の図柄は出ず、取れる図柄が3つ未満ならその数だけ出る（7回選んでも0枚にならない）")]
+        public void Project_Rewards_Shrink_As_Symbols_Reach_Max()
+        {
+            var run = CreateWithProjectRewards();
+            var table = run.RewardTable;
+            foreach (var id in new[] { "red_up", "red_up", "blue_up", "blue_up", "green_up", "green_up" })
+            {
+                run.ApplyReward(table.Get(id));
+            }
+
+            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "yellow_up", "white_up" }));
+            run.ApplyReward(table.Get("yellow_up"));
+            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "yellow_up", "white_up" }));
+        }
+
+        [Test]
+        [Description("AC-303: 実データで各7の+1段・+2段が主な数字を初期値の 25% ずつ上げる")]
+        public void Project_Symbol_Levels_Raise_Main_Values_By_A_Quarter()
+        {
+            var rules = SlotTestRules.Create();
+            var plain = new SlotEffects(rules);
+            var run = CreateWithProjectRewards();
+            var table = run.RewardTable;
+            for (var level = 1; level <= 2; level++)
+            {
+                foreach (var id in new[] { "red_up", "blue_up", "green_up", "yellow_up", "white_up" })
+                {
+                    run.ApplyReward(table.Get(id));
+                }
+
+                var rate = 1 + 0.25 * level;
+                var boosted = new SlotEffects(rules, run.Rewards.SymbolRate);
+                Assert.That(boosted.RedHpRate(1), Is.EqualTo(plain.RedHpRate(1) * rate).Within(1e-9), "赤7");
+                Assert.That(boosted.GreenHealRate, Is.EqualTo(plain.GreenHealRate * rate).Within(1e-9), "緑7");
+                Assert.That(boosted.PoisonHpRate, Is.EqualTo(plain.PoisonHpRate * rate).Within(1e-9), "黄7");
+                Assert.That(boosted.BlueSpeedRate - 1, Is.EqualTo((plain.BlueSpeedRate - 1) * rate).Within(1e-6), "青7");
+                Assert.That(boosted.StopSteps, Is.EqualTo(plain.StopSteps * rate).Within(1), "白7");
+                Assert.That(run.Rewards.SymbolRate(SlotSymbol.Bar), Is.EqualTo(1), "バーは上がらない");
+            }
+        }
+
         [Test]
         [Description("FR-303: 待ち時間の倍率が召喚の待ち時間に掛かる（剣士 12秒 × 0.8 = 9.6秒）")]
         public void Cooldown_Rate_Shortens_Summon_Cooldown()

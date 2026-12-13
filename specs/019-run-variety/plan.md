@@ -27,3 +27,9 @@
 - `waves.csv` のパターンを増やすと実データを読むテスト（`TablePaths`）の期待値が変わる。既存のパターン1は今の行のまま残す。
 - 道が地上1本のマップ（battle_a・battle_c）はルートを変えられない。主役の敵（地上・空中・重装の比）で変える。
 - 3択の画面の見た目は仮（デザイナーに任せる）。置き場所と動きを先に決める。
+
+## 3択の再開（2026-12-13、G-11）
+- 候補: `run_rewards.csv` を赤7・青7・緑7・黄7・白7の `*_up` の5行だけにする（FR-302）。`RunState` の他の種類の仕組みは残す（範囲外）。抽選・効き方・やり直しは既存の `DrawRewards`・`ApplyReward`・`SlotEffects` のまま。
+- 画面: 保留で消した `RewardChoiceScreen`・`RewardChoiceSetup`・`RewardChoiceTests` を git（eea1d99^）から戻し、札を「図柄の絵＋段の印（いま→後）」にする（FR-304）。図柄の絵は `Art/Icons/Symbols/<id>.png`（Setup で図柄の順に割り当て）。数字・文言（`TextModeLabel`・`ui_texts.csv`）は使わない。段の印は丸の Image を「いま」2つ・三角・「後」2つ並べ、取った段を明るく、空きを暗くする。
+- 流れ: `RunController` に `rewardScreen`・`SkipRewardChoice`・`RewardChoiceCount` を戻し、ステージ1〜7のクリアで3択（FR-301）。PlayMode は既定で `SkipRewardChoice = true`、`RewardChoiceTests` だけ出す。
+- リスク: 実データの候補が変わるので、`RunRewardTable` の `TextId`/`DisplayValue` は戻さない。Setup はシーンを作り直す（fileID の差分）。
