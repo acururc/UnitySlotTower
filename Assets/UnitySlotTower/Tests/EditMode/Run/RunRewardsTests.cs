@@ -177,10 +177,14 @@ namespace UnitySlotTower.Tests.EditMode.Run
         }
 
         [Test]
-        [Description("G-11・AC-302: 実データの候補は赤・青・緑・黄・白の7の+1段だけ（バー・コインなし）。札は互いに違う図柄")]
-        public void Project_Rewards_Are_Only_The_Five_Sevens()
+        [Description("G-11・AC-302・spec 027 AC-001: 実データの候補は5つの7・バー・コインの+1段（7図柄）。札は互いに違う図柄")]
+        public void Project_Rewards_Are_The_Seven_Symbols()
         {
-            var expected = new[] { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7 };
+            var expected = new[]
+            {
+                SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7, SlotSymbol.Bar,
+                SlotSymbol.Coin
+            };
             var run = CreateWithProjectRewards();
 
             Assert.That(run.RewardTable.All.Select(r => (r.Kind, r.Symbol, r.Max)),
@@ -194,23 +198,26 @@ namespace UnitySlotTower.Tests.EditMode.Run
         }
 
         [Test]
-        [Description("AC-302: 最大段の図柄は出ず、取れる図柄が3つ未満ならその数だけ出る（7回選んでも0枚にならない）")]
+        [Description("AC-302・spec 027 AC-001: 最大段の図柄は出ず、取れる図柄が3つ未満ならその数だけ出る（バー・コインも2段で外れる）")]
         public void Project_Rewards_Shrink_As_Symbols_Reach_Max()
         {
             var run = CreateWithProjectRewards();
             var table = run.RewardTable;
-            foreach (var id in new[] { "red_up", "red_up", "blue_up", "blue_up", "green_up", "green_up" })
+            foreach (var id in new[] { "red_up", "blue_up", "green_up", "yellow_up", "white_up" })
             {
+                run.ApplyReward(table.Get(id));
                 run.ApplyReward(table.Get(id));
             }
 
-            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "yellow_up", "white_up" }));
-            run.ApplyReward(table.Get("yellow_up"));
-            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "yellow_up", "white_up" }));
+            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "bar_up", "coin_up" }));
+            run.ApplyReward(table.Get("bar_up"));
+            run.ApplyReward(table.Get("bar_up"));
+            run.ApplyReward(table.Get("coin_up"));
+            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "coin_up" }));
         }
 
         [Test]
-        [Description("spec 025 FR-001・AC-001: 実データで各7の1段ごとに抽選の重みが +2（3→5→7）、効果の強さは変わらない。やり直しで戻る")]
+        [Description("spec 025 FR-001・spec 027 FR-001・AC-001: 実データで各図柄の1段ごとに抽選の重みが +2（7は3→5→7、バー3→5→7、コイン2→4→6）、効果の強さは変わらない。やり直しで戻る")]
         public void Project_Symbol_Levels_Add_Two_Draw_Weight()
         {
             var run = CreateWithProjectRewards();
@@ -219,26 +226,34 @@ namespace UnitySlotTower.Tests.EditMode.Run
                 Data.TablePaths.ReadAll()[SlotPatterns.FileName])).Patterns;
             Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Red7), Is.EqualTo(3d / 20).Within(1e-9));
             Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Red7, 2), Is.EqualTo(5d / 22).Within(1e-9));
+            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Bar, 2), Is.EqualTo(5d / 22).Within(1e-9));
+            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Coin), Is.EqualTo(2d / 20).Within(1e-9));
+            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Coin, 2), Is.EqualTo(4d / 22).Within(1e-9));
 
+            var ids = new[] { "red_up", "blue_up", "green_up", "yellow_up", "white_up", "bar_up", "coin_up" };
+            var symbols = new[]
+            {
+                SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7, SlotSymbol.Bar,
+                SlotSymbol.Coin
+            };
             run.RecordStageStart();
             for (var level = 1; level <= 2; level++)
             {
-                foreach (var id in new[] { "red_up", "blue_up", "green_up", "yellow_up", "white_up" })
+                foreach (var id in ids)
                 {
                     run.ApplyReward(table.Get(id));
                 }
 
-                foreach (var symbol in new[] { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7 })
+                foreach (var symbol in symbols)
                 {
                     Assert.That(run.Rewards.WeightBonus(symbol), Is.EqualTo(2 * level), symbol.ToString());
                     Assert.That(run.Rewards.SymbolRate(symbol), Is.EqualTo(1), "効果の強さは変わらない");
                 }
-
-                Assert.That(run.Rewards.WeightBonus(SlotSymbol.Bar), Is.EqualTo(0), "バーは上がらない");
             }
 
             run.RestoreStageStart();
             Assert.That(run.Rewards.WeightBonus(SlotSymbol.Red7), Is.EqualTo(0));
+            Assert.That(run.Rewards.WeightBonus(SlotSymbol.Coin), Is.EqualTo(0));
         }
 
         [Test]

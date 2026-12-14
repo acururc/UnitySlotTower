@@ -132,6 +132,38 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
         }
 
         [UnityTest]
+        [Description("spec 027 AC-002: バー・コインの札にも図柄の絵と、重みから計算した割合が出る。選ぶと重みが +2")]
+        public IEnumerator Bar_And_Coin_Cards_Show_Art_And_Share()
+        {
+            // 赤・青・緑・黄の7を2段ずつ取る（全体の重み 20+16=36）。残る候補は白7・バー・コイン。
+            var table = _run.State.RewardTable;
+            foreach (var id in new[] { "red_up", "blue_up", "green_up", "yellow_up" })
+            {
+                _run.State.ApplyReward(table.Get(id));
+                _run.State.ApplyReward(table.Get(id));
+            }
+
+            yield return StageTestUtil.ClearStage(_battle);
+            yield return StageTestUtil.WaitForVictory(_battle);
+            var screen = _run.RewardScreen;
+            for (var i = 0; i < 30 && !screen.IsOpen; i++) yield return null;
+            Assert.That(screen.IsOpen, Is.True, "ステージ1のクリア後に3択が出ない");
+            Assert.That(screen.Choices.Select(c => c.Id).ToArray(), Is.EqualTo(new[] { "white_up", "bar_up", "coin_up" }));
+
+            var cards = Cards(screen);
+            Assert.That((cards[1].icon.sprite.name, cards[2].icon.sprite.name), Is.EqualTo(("bar", "coin")));
+            // バー 3/36 → 5/38、コイン 2/36 → 4/38。
+            Assert.That((screen.NowPercentOf(1), screen.AfterPercentOf(1)), Is.EqualTo((8, 13)));
+            Assert.That((screen.NowPercentOf(2), screen.AfterPercentOf(2)), Is.EqualTo((6, 11)));
+            Assert.That((cards[2].nowShare.text, cards[2].afterShare.text), Is.EqualTo(("6%", "11%")));
+
+            screen.Choose(2);
+            yield return null;
+            Assert.That((_run.State.StageIndex, Object.FindAnyObjectByType<UnitySlotTower.Slot.SlotCabinet>().DrawWeight(SlotSymbol.Coin)),
+                Is.EqualTo((2, 4)), "選んだコイン+1段が抽選の重み（2→4）に入っていない");
+        }
+
+        [UnityTest]
         [Description("AC-301: ステージ1〜7のクリアごとに3択が出て、ステージ8のクリアでは出ずにリザルトへ進む")]
         public IEnumerator Choice_Appears_After_Stages_One_To_Seven_But_Not_Eight()
         {
@@ -183,8 +215,11 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             yield return null; // 開いたフレームの Enter は受け付けない。
 
             yield return Press(Key.RightArrow, () => screen.Selected == 1);
+            Assert.That(screen.Selected, Is.EqualTo(1), "右で札が動かない");
             yield return Press(Key.RightArrow, () => screen.Selected == 2);
+            Assert.That(screen.Selected, Is.EqualTo(2), "右で札が動かない");
             yield return Press(Key.Enter, () => !screen.IsOpen);
+            Assert.That(screen.IsOpen, Is.False, "Enter で決まらない");
 
             Assert.That(_run.State.StageIndex, Is.EqualTo(2));
             Assert.That(_run.State.Rewards.WeightBonus(SlotSymbol.Green7), Is.EqualTo(2));

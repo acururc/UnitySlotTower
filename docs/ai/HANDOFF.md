@@ -2,12 +2,13 @@
 
 ## 現在の作業
 
-更新: 2026-12-13 Asia/Tokyo / 状態: **spec 026（[`specs/026-pause-menu/spec.md`](../../specs/026-pause-menu/spec.md)、2026-12-13 承認）は T001・T002 完了、T003・T004 完了で spec 026 完了（画像 `pause-026e.png` を 2026-12-13 ユーザー承認、見た目は案 C ネオン）。次の作業は未定。** spec 025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+更新: 2026-12-14 Asia/Tokyo / 状態: **spec 027（[`specs/027-reward-bar-coin/spec.md`](../../specs/027-reward-bar-coin/spec.md)、2026-12-14 承認、3択の候補にバー・コインを追加）は T001・T002 完了、T003 は画像 `Artifacts/Automation/Editor/reward-027.png` のユーザー確認待ち。** 分析は `docs/GAME_ANALYSIS.md`（2026-12-14）。所見1（コインの倍率）と所見3（効き先のない当たり）はユーザーの判断で扱わない。spec 026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+- `RewardChoiceTests.Keyboard_Selects_And_Confirms_A_Card` は 2026-12-14 に3回続けて失敗し、その後3回成功した（CSV を元に戻しても失敗したので spec 027 の変更が原因ではない。原因は未調査）。また落ちたら `diagnosing-bugs` で調べる。
 - 一時停止中の画面: `Runtime/Flow/PauseScreen.cs`（暗幕・板・再開ボタン・キーボードの選択）。帯のヘルプ・ホームのボタンと `Sound Volume` は板の子へ移した（出し分けは元の `HelpScreen`・`QuitToTitle`・`SoundVolumePanel` のまま）。`Pause Screen` は `Portrait Root` の最後の子。暗幕は見た目だけで、クリックを止める `Blocker` は帯の下まで（帯の一時停止ボタンは押せる）。
 - Setup `Pause Screen (spec 026)` は、`Sound (spec 014)`・`Pause Menu (T423)`・ヘルプの Setup・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで再実行する。移したボタンの `TextModeLayout` の位置も板の中へ書き換える。
-- 3択: `run_rewards.csv` は `weight,2,2` の5つの7（spec 025）。表示: 上端の帯の `Stage Plate`、所持金のつまみの子 `Deploy Plate`。
+- 3択: `run_rewards.csv` は `weight,2,2` の5つの7とバー・コイン（spec 025・027）。表示: 上端の帯の `Stage Plate`、所持金のつまみの子 `Deploy Plate`。
 - 見た目: `Runtime/Ui/NeonFrame.cs`（光る線の枠）。プロジェクトはリニア色空間なので半透明は見本より薄い色が強く・暗幕が薄く出る。見本どおりにするには `NeonFrame.LightAlpha`・`DarkAlpha` で補正する。
-- 最後の検証: `PauseScreenTests`・`HelpTests` 8/8（見た目の変更後）、その前に EditMode 711/711・PlayMode 全件 成功99・スキップ1・失敗0、ハーネス 8/8（2026-12-13）。Unity 自動操作は停止済み（8080 閉）。
+- 最後の検証: EditMode `RunRewardsTests` 13/13・`WavePatternTests` 8/8、PlayMode `RewardChoiceTests` 5/5（2回）、ハーネス 8/8（2026-12-14）。全件は 2026-12-13 の EditMode 711/711・PlayMode 成功99・スキップ1。Unity 自動操作は停止済み（8080 閉）。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
 - 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
