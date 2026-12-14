@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-14 Asia/Tokyo / 状態: **spec 028（[`specs/028-reward-shift/spec.md`](../../specs/028-reward-shift/spec.md)、2026-12-14 承認、3択の札を「1つ +1・1つ -1、ランダム」に、コインの重みを3に）は T001・T002 完了、T003（画像 `Artifacts/Automation/Editor/reward-028b.png` のユーザー確認）待ち。** 分析 `docs/GAME_ANALYSIS.md` は所見2だけ残した（ほかはユーザー判断で変更しない、2026-12-14）。spec 027・026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+更新: 2026-12-14 Asia/Tokyo / 状態: **spec 028（[`specs/028-reward-shift/spec.md`](../../specs/028-reward-shift/spec.md)、2026-12-14 承認、3択の札を「1つ +1・1つ -1、ランダム」に、コインの重みを3に）は T001・T002・T004（見た目を案 A に）完了、T003（画像 `Artifacts/Automation/Editor/reward-028-a2.png` のユーザー確認）待ち。** 分析 `docs/GAME_ANALYSIS.md` は所見2だけ残した（ほかはユーザー判断で変更しない、2026-12-14）。spec 027・026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
 - 抽選表の合計の決まりは 21（`SlotPatterns.PatternCount`、spec 001 D-60 の20から）。3択の札は `run_rewards.csv` の雛形1行 `shift` から `RunState.DrawRewards` が作る（id `shift:<上げ>><下げ>`）。下げ側の下限は `RunState.SymbolWeight`（RunController が `SlotCabinet.DrawWeight` をつなぐ）。
 - キーボードのテストは `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView` と `backgroundBehavior = IgnoreFocus` を SetUp で設定する（ないと Editor のフォーカスしだいで落ちる。2026-12-14 に `PauseScreenTests`・`RewardChoiceTests` に足した）。
 - Editor で開いているシーンのファイルを git などで書き換えると、Editor に「Reload」の確認が出てテストが止まる。書き換える前に別のシーンを開く。

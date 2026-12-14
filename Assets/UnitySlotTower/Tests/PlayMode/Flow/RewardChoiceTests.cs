@@ -139,6 +139,10 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(cards[0].afterShare.color, Is.Not.EqualTo(cards[0].nowShare.color), "増える側の色");
             Assert.That(cards[0].downAfterShare.color, Is.Not.EqualTo(cards[0].downNowShare.color), "減る側の色");
             Assert.That(cards[0].downAfterShare.color, Is.Not.EqualTo(cards[0].afterShare.color), "増える・減るが同じ色");
+            // FR-006: 選んでいる札（最初は左）だけ光って上へ浮く。
+            Assert.That((cards[0].frame.activeSelf, cards[1].frame.activeSelf), Is.EqualTo((true, false)));
+            Assert.That(((RectTransform)cards[0].button.transform).anchoredPosition.y,
+                Is.GreaterThan(((RectTransform)cards[1].button.transform).anchoredPosition.y), "選んでいる札が浮かない");
         }
 
         [UnityTest]

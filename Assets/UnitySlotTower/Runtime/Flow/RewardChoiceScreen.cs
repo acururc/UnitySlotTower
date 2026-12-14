@@ -12,7 +12,7 @@ namespace UnitySlotTower.Flow
 {
     /// <summary>
     /// ステージクリアの報酬の3択（spec 019 FR-301、G-11、spec 028 FR-004）。札は上げる図柄の絵と「ラインが揃ったときにその図柄になる割合」
-    /// （いま ▶ 後の %）、下げる図柄の絵と割合で、文は出さない。クリックか、左右と Enter で選ぶ。枠の見た目は仮。
+    /// （いま ▶ 後の %）、下げる図柄の絵と割合で、文は出さない。クリックか、左右と Enter で選ぶ。見た目は spec 028 FR-006（案 A）。
     /// </summary>
     public sealed class RewardChoiceScreen : MonoBehaviour
     {
@@ -47,6 +47,9 @@ namespace UnitySlotTower.Flow
 
         [Tooltip("リールの図柄の絵（SlotSymbol の並び: 赤7・青7・緑7・黄7・バー・コイン・白7）。")]
         [SerializeField] private Sprite[] symbolSprites = new Sprite[7];
+
+        [Tooltip("選んでいる札を上へ浮かせる量（px）。")]
+        [SerializeField] private float selectedLift = 24f;
 
         private readonly List<RunReward> _choices = new List<RunReward>(3);
         private readonly List<int> _nowPercents = new List<int>(3);
@@ -217,7 +220,13 @@ namespace UnitySlotTower.Flow
             Selected = Mathf.Clamp(index, 0, Mathf.Max(0, _choices.Count - 1));
             for (var i = 0; i < cards.Length; i++)
             {
-                if (cards[i].frame != null) cards[i].frame.SetActive(i == Selected);
+                var selected = i == Selected;
+                if (cards[i].frame != null) cards[i].frame.SetActive(selected);
+                // 選んでいる札は上へ浮く（spec 028 FR-006）。
+                if (cards[i].button != null)
+                {
+                    ((RectTransform)cards[i].button.transform).anchoredPosition = new Vector2(0f, selected ? selectedLift : 0f);
+                }
             }
         }
 
