@@ -15,7 +15,7 @@ namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
     /// ステージクリアの報酬の3択（spec 019 T007・T011、G-11）を Game シーンに作り、RunController と BattleController（run_rewards.csv）に
-    /// つないで保存する。札は図柄の絵・揃う割合（いま ▶ 後の %、spec 025）・段の印（いま ▶ 後）。何度実行しても作り直して同じ結果になる。枠の見た目は仮。
+    /// つないで保存する。札は上げる図柄と下げる図柄の絵・揃う割合（いま ▶ 後の %、spec 028）。何度実行しても作り直して同じ結果になる。枠の見た目は仮。
     /// </summary>
     internal static class RewardChoiceSetup
     {
@@ -27,10 +27,10 @@ namespace UnitySlotTower.Editor.Setup
         private static readonly Color FrameColor = new Color(1f, 0.85f, 0.2f);
 
         private const string NumberFontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
-        // 選ぶと増える数字の色（RewardChoiceScreen の gainedPip と同じ）。
+        // 選ぶと増える数字の色と、減る数字の色（spec 028 FR-004）。
         private static readonly Color GainColor = new Color(0.45f, 1f, 0.45f);
+        private static readonly Color LossColor = new Color(1f, 0.42f, 0.38f);
 
-        private static Sprite _knob;
         private static Sprite _box;
         private static TMP_FontAsset _numbers;
 
@@ -47,7 +47,6 @@ namespace UnitySlotTower.Editor.Setup
                 return;
             }
 
-            _knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
             _box = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
             _numbers = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
 
@@ -128,34 +127,40 @@ namespace UnitySlotTower.Editor.Setup
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             var rect = image.rectTransform;
 
-            // 図柄の絵（開いたときに報酬の図柄を入れる）。
-            var icon = CreateImage("Icon", rect, new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.95f), Color.white, null);
-            icon.preserveAspect = true;
-
-            // 揃う割合: いま 15% ▶ 後 23%（spec 025 FR-002）。
-            var shareRow = CreateRect("Share", rect, new Vector2(0.02f, 0.27f), new Vector2(0.98f, 0.47f));
-            var nowShare = Number("Now", shareRow, 0f, 0.44f, Color.white);
-            var shareArrow = CreateRect("Arrow", shareRow, new Vector2(0.46f, 0.3f), new Vector2(0.54f, 0.7f));
-            shareArrow.gameObject.AddComponent<TriangleGraphic>().raycastTarget = false;
-            var afterShare = Number("After", shareRow, 0.56f, 1f, GainColor);
-
-            // 段の印: いまの段 ●● ▶ 後の段 ●●。
-            var row = CreateRect("Levels", rect, new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.23f));
-            var now = Pips(row, "Now", 0f, 0.42f);
-            var arrow = CreateRect("Arrow", row, new Vector2(0.44f, 0.22f), new Vector2(0.56f, 0.78f));
-            arrow.gameObject.AddComponent<TriangleGraphic>().raycastTarget = false;
-            var after = Pips(row, "After", 0.58f, 1f);
+            // 上半分: 上げる図柄の絵と割合 14% ▶ 19%（増える数字は緑）。下半分: 下げる図柄の絵と割合 14% ▶ 10%（減る数字は赤、spec 028 FR-004）。
+            var up = CreateRect("Up", rect, new Vector2(0f, 0.52f), new Vector2(1f, 0.98f));
+            var icon = SymbolRow(up, Color.white, GainColor, out var nowShare, out var afterShare);
+            var line = CreateImage("Divider", rect, new Vector2(0.08f, 0.495f), new Vector2(0.92f, 0.505f), new Color(1f, 1f, 1f, 0.25f), null);
+            line.raycastTarget = false;
+            var down = CreateRect("Down", rect, new Vector2(0f, 0.02f), new Vector2(1f, 0.48f));
+            var downIcon = SymbolRow(down, Color.white, LossColor, out var downNowShare, out var downAfterShare);
 
             var frame = CreateImage("Frame", rect, new Vector2(0f, -0.08f), new Vector2(1f, -0.03f), FrameColor, _box).gameObject;
             frame.SetActive(false);
 
             card.FindPropertyRelative("button").objectReferenceValue = button;
             card.FindPropertyRelative("icon").objectReferenceValue = icon;
-            SetArray(card.FindPropertyRelative("nowPips"), now);
-            SetArray(card.FindPropertyRelative("afterPips"), after);
             card.FindPropertyRelative("nowShare").objectReferenceValue = nowShare;
             card.FindPropertyRelative("afterShare").objectReferenceValue = afterShare;
+            card.FindPropertyRelative("downRow").objectReferenceValue = down.gameObject;
+            card.FindPropertyRelative("downIcon").objectReferenceValue = downIcon;
+            card.FindPropertyRelative("downNowShare").objectReferenceValue = downNowShare;
+            card.FindPropertyRelative("downAfterShare").objectReferenceValue = downAfterShare;
             card.FindPropertyRelative("frame").objectReferenceValue = frame;
+        }
+
+        // 図柄の絵（開いたときに入れる）と、その下の割合「いま ▶ 後」。
+        private static Image SymbolRow(RectTransform parent, Color nowColor, Color afterColor, out TextMeshProUGUI now,
+            out TextMeshProUGUI after)
+        {
+            var icon = CreateImage("Icon", parent, new Vector2(0.18f, 0.4f), new Vector2(0.82f, 0.98f), Color.white, null);
+            icon.preserveAspect = true;
+            var shareRow = CreateRect("Share", parent, new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.38f));
+            now = Number("Now", shareRow, 0f, 0.44f, nowColor);
+            var arrow = CreateRect("Arrow", shareRow, new Vector2(0.46f, 0.3f), new Vector2(0.54f, 0.7f));
+            arrow.gameObject.AddComponent<TriangleGraphic>().raycastTarget = false;
+            after = Number("After", shareRow, 0.56f, 1f, afterColor);
+            return icon;
         }
 
         private static TextMeshProUGUI Number(string name, RectTransform parent, float left, float right, Color color)
@@ -170,29 +175,6 @@ namespace UnitySlotTower.Editor.Setup
             text.color = color;
             text.raycastTarget = false;
             return text;
-        }
-
-        private static Image[] Pips(RectTransform parent, string name, float left, float right)
-        {
-            var group = CreateRect(name, parent, new Vector2(left, 0f), new Vector2(right, 1f));
-            var pips = new Image[2];
-            for (var i = 0; i < pips.Length; i++)
-            {
-                var x = i * 0.5f;
-                pips[i] = CreateImage($"Pip {i + 1}", group, new Vector2(x + 0.04f, 0.1f), new Vector2(x + 0.46f, 0.9f), Color.white, _knob);
-                pips[i].preserveAspect = true;
-            }
-
-            return pips;
-        }
-
-        private static void SetArray(SerializedProperty property, Image[] images)
-        {
-            property.arraySize = images.Length;
-            for (var i = 0; i < images.Length; i++)
-            {
-                property.GetArrayElementAtIndex(i).objectReferenceValue = images[i];
-            }
         }
 
         private static RectTransform CreateRect(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax)

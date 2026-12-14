@@ -7,7 +7,7 @@ namespace UnitySlotTower.Core.Slot
     public sealed class SlotPatterns
     {
         public const string FileName = "slot_patterns.csv";
-        public const int PatternCount = 20;
+        public const int PatternCount = 21;
 
         private readonly int[] _counts;
 
@@ -27,7 +27,7 @@ namespace UnitySlotTower.Core.Slot
             Patterns = patterns;
         }
 
-        /// <summary>ハズレ（null）を先頭に、続けて図柄順に個数ぶん並ぶ20パターン。</summary>
+        /// <summary>ハズレ（null）を先頭に、続けて図柄順に個数ぶん並ぶ21パターン（spec 028 で 20 から 21）。</summary>
         public IReadOnlyList<SlotSymbol?> Patterns { get; }
 
         /// <summary>指定した出目の個数。ハズレは null。</summary>

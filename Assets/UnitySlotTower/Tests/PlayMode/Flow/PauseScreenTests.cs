@@ -16,6 +16,8 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
     public sealed class PauseScreenTests
     {
         private bool _runInBackground;
+        private InputSettings.EditorInputBehaviorInPlayMode _editorBehavior;
+        private InputSettings.BackgroundBehavior _backgroundBehavior;
         private readonly List<InputDevice> _disabled = new List<InputDevice>();
         private Keyboard _keyboard;
         private BattleController _battle;
@@ -28,6 +30,12 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
         {
             _runInBackground = Application.runInBackground;
             Application.runInBackground = true;
+            // 実機のフォーカスに左右されず、テストのキーボードがゲームに届くようにする（ほかのキーボードのテストと同じ）。
+            _editorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            _backgroundBehavior = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             _disabled.Clear();
             foreach (var device in InputSystem.devices)
             {
@@ -60,6 +68,8 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
         {
             Time.timeScale = 1f;
             Application.runInBackground = _runInBackground;
+            InputSystem.settings.editorInputBehaviorInPlayMode = _editorBehavior;
+            InputSystem.settings.backgroundBehavior = _backgroundBehavior;
             InputSystem.RemoveDevice(_keyboard);
             foreach (var device in _disabled)
             {

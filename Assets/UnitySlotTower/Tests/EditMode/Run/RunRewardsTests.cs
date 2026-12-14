@@ -170,90 +170,132 @@ namespace UnitySlotTower.Tests.EditMode.Run
             Assert.That(boosted.RedDelaySteps, Is.EqualTo(plain.RedDelaySteps));
         }
 
+        private static readonly SlotSymbol[] AllSymbols =
+        {
+            SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin,
+            SlotSymbol.White7
+        };
+
+        private static System.Collections.Generic.IReadOnlyList<SlotSymbol?> ProjectPatterns() =>
+            SlotPatterns.Load(CsvParser.Parse(SlotPatterns.FileName, Data.TablePaths.ReadAll()[SlotPatterns.FileName])).Patterns;
+
+        // 実データの候補と抽選表。いまの重みはスロットと同じ式（抽選表の個数 + 足し分、下限1）。
         private static RunState CreateWithProjectRewards(ulong seed = 1)
         {
-            var csv = Data.TablePaths.ReadAll()[RunRewardTable.FileName];
-            return Create(csv, seed);
+            var run = Create(Data.TablePaths.ReadAll()[RunRewardTable.FileName], seed);
+            var counts = new int[SlotSymbols.Count];
+            foreach (var pattern in ProjectPatterns())
+            {
+                if (pattern.HasValue) counts[(int)pattern.Value]++;
+            }
+
+            run.SymbolWeight = s => counts[(int)s] > 0 ? System.Math.Max(1, counts[(int)s] + run.Rewards.WeightBonus(s)) : 0;
+            return run;
+        }
+
+        private static RunReward Shift(RunState run, SlotSymbol up, SlotSymbol down) =>
+            RunReward.Shift(run.RewardTable.All[0], up, down);
+
+        [Test]
+        public void Table_Rejects_Bad_Shift_Rows()
+        {
+            Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,shift,red7,1,0\n"));
+            Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,shift,,1.5,0\n"));
+            Assert.Throws<CsvFormatException>(() => LoadRewards("id,kind,target,amount,max\nx,shift,,0,0\n"));
         }
 
         [Test]
-        [Description("G-11・AC-302・spec 027 AC-001: 実データの候補は5つの7・バー・コインの+1段（7図柄）。札は互いに違う図柄")]
-        public void Project_Rewards_Are_The_Seven_Symbols()
+        [Description("spec 028 AC-001: 実データは shift の雛形1つ（±1）。抽選表は7図柄すべて 3（合計 21）")]
+        public void Project_Rewards_Are_One_Shift_Template_And_Weights_Are_Equal()
         {
-            var expected = new[]
-            {
-                SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7, SlotSymbol.Bar,
-                SlotSymbol.Coin
-            };
             var run = CreateWithProjectRewards();
 
-            Assert.That(run.RewardTable.All.Select(r => (r.Kind, r.Symbol, r.Max)),
-                Is.EquivalentTo(expected.Select(s => (RunRewardKind.Weight, s, 2))));
-            for (ulong seed = 1; seed <= 20; seed++)
+            Assert.That(run.RewardTable.All.Select(r => (r.Kind, r.Amount, r.Max)),
+                Is.EqualTo(new[] { (RunRewardKind.Shift, 1d, 0) }));
+            foreach (var symbol in AllSymbols)
+            {
+                Assert.That(run.SymbolWeight(symbol), Is.EqualTo(3), symbol.ToString());
+                Assert.That(SlotMachine.HitShare(ProjectPatterns(), run.Rewards.WeightBonus, symbol), Is.EqualTo(3d / 21).Within(1e-9));
+            }
+
+            Assert.Throws<System.InvalidOperationException>(() => run.ApplyReward(run.RewardTable.All[0]), "雛形は取れない");
+        }
+
+        [Test]
+        [Description("spec 028 AC-002: 3枚とも shift の札で、上げと下げは別、同じ3択に同じ組はない、乱数を固定すると同じ札。7図柄すべてが上げ・下げに出る")]
+        public void Project_Draw_Makes_Three_Distinct_Shift_Cards()
+        {
+            var ups = new System.Collections.Generic.HashSet<SlotSymbol>();
+            var downs = new System.Collections.Generic.HashSet<SlotSymbol>();
+            for (ulong seed = 1; seed <= 200; seed++)
             {
                 var drawn = CreateWithProjectRewards(seed).DrawRewards(3);
-                Assert.That(drawn.Select(r => r.Symbol).ToArray(), Has.Length.EqualTo(3).And.Unique);
-                Assert.That(drawn.Select(r => r.Symbol), Is.SubsetOf(expected));
+                Assert.That(drawn.Select(r => r.Id).ToArray(), Has.Length.EqualTo(3).And.Unique);
+                Assert.That(CreateWithProjectRewards(seed).DrawRewards(3).Select(r => r.Id), Is.EqualTo(drawn.Select(r => r.Id)));
+                foreach (var card in drawn)
+                {
+                    Assert.That(card.IsConcreteShift, Is.True);
+                    Assert.That(card.Symbol, Is.Not.EqualTo(card.DownSymbol));
+                    ups.Add(card.Symbol);
+                    downs.Add(card.DownSymbol);
+                }
             }
+
+            Assert.That(ups, Is.EquivalentTo(AllSymbols));
+            Assert.That(downs, Is.EquivalentTo(AllSymbols));
         }
 
         [Test]
-        [Description("AC-302・spec 027 AC-001: 最大段の図柄は出ず、取れる図柄が3つ未満ならその数だけ出る（バー・コインも2段で外れる）")]
-        public void Project_Rewards_Shrink_As_Symbols_Reach_Max()
+        [Description("spec 028 FR-002・D4: 重み 1 の図柄は下げに出ず、その札は取れない。上げには出る")]
+        public void Symbols_At_Weight_One_Are_Never_Lowered()
         {
             var run = CreateWithProjectRewards();
-            var table = run.RewardTable;
-            foreach (var id in new[] { "red_up", "blue_up", "green_up", "yellow_up", "white_up" })
+            run.ApplyReward(Shift(run, SlotSymbol.Red7, SlotSymbol.Blue7));
+            run.ApplyReward(Shift(run, SlotSymbol.Red7, SlotSymbol.Blue7));
+            Assert.That(run.SymbolWeight(SlotSymbol.Blue7), Is.EqualTo(1));
+
+            Assert.That(run.CanTake(Shift(run, SlotSymbol.Coin, SlotSymbol.Blue7)), Is.False);
+            Assert.Throws<System.InvalidOperationException>(() => run.ApplyReward(Shift(run, SlotSymbol.Coin, SlotSymbol.Blue7)));
+            var blueUp = false;
+            for (var i = 0; i < 300; i++)
             {
-                run.ApplyReward(table.Get(id));
-                run.ApplyReward(table.Get(id));
+                foreach (var card in run.DrawRewards(3))
+                {
+                    Assert.That(card.DownSymbol, Is.Not.EqualTo(SlotSymbol.Blue7));
+                    blueUp |= card.Symbol == SlotSymbol.Blue7;
+                }
             }
 
-            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "bar_up", "coin_up" }));
-            run.ApplyReward(table.Get("bar_up"));
-            run.ApplyReward(table.Get("bar_up"));
-            run.ApplyReward(table.Get("coin_up"));
-            Assert.That(run.DrawRewards(3).Select(r => r.Id), Is.EquivalentTo(new[] { "coin_up" }));
+            Assert.That(blueUp, Is.True, "重み 1 の図柄も上げには出る");
         }
 
         [Test]
-        [Description("spec 025 FR-001・spec 027 FR-001・AC-001: 実データで各図柄の1段ごとに抽選の重みが +2（7は3→5→7、バー3→5→7、コイン2→4→6）、効果の強さは変わらない。やり直しで戻る")]
-        public void Project_Symbol_Levels_Add_Two_Draw_Weight()
+        [Description("spec 028 FR-003・AC-001: 札を取ると上げ +1・下げ -1 で合計 21 のまま、効果の強さは変わらない。上限はない。やり直しで戻る")]
+        public void Project_Shift_Moves_One_Weight_And_Restores()
         {
             var run = CreateWithProjectRewards();
-            var table = run.RewardTable;
-            var patterns = SlotPatterns.Load(CsvParser.Parse(SlotPatterns.FileName,
-                Data.TablePaths.ReadAll()[SlotPatterns.FileName])).Patterns;
-            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Red7), Is.EqualTo(3d / 20).Within(1e-9));
-            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Red7, 2), Is.EqualTo(5d / 22).Within(1e-9));
-            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Bar, 2), Is.EqualTo(5d / 22).Within(1e-9));
-            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Coin), Is.EqualTo(2d / 20).Within(1e-9));
-            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Coin, 2), Is.EqualTo(4d / 22).Within(1e-9));
-
-            var ids = new[] { "red_up", "blue_up", "green_up", "yellow_up", "white_up", "bar_up", "coin_up" };
-            var symbols = new[]
-            {
-                SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.White7, SlotSymbol.Bar,
-                SlotSymbol.Coin
-            };
+            var patterns = ProjectPatterns();
             run.RecordStageStart();
-            for (var level = 1; level <= 2; level++)
+            var downs = new[] { SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin, SlotSymbol.White7 };
+            foreach (var down in downs)
             {
-                foreach (var id in ids)
-                {
-                    run.ApplyReward(table.Get(id));
-                }
-
-                foreach (var symbol in symbols)
-                {
-                    Assert.That(run.Rewards.WeightBonus(symbol), Is.EqualTo(2 * level), symbol.ToString());
-                    Assert.That(run.Rewards.SymbolRate(symbol), Is.EqualTo(1), "効果の強さは変わらない");
-                }
+                run.ApplyReward(Shift(run, SlotSymbol.Red7, down));
+                run.ApplyReward(Shift(run, SlotSymbol.Red7, down));
             }
+
+            Assert.That(run.SymbolWeight(SlotSymbol.Red7), Is.EqualTo(15), "上限なし");
+            Assert.That(AllSymbols.Sum(s => run.SymbolWeight(s)), Is.EqualTo(21));
+            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Red7), Is.EqualTo(15d / 21).Within(1e-9));
+            Assert.That(SlotMachine.HitShare(patterns, run.Rewards.WeightBonus, SlotSymbol.Coin), Is.EqualTo(1d / 21).Within(1e-9));
+            Assert.That(run.Rewards.SymbolRate(SlotSymbol.Red7), Is.EqualTo(1), "効果の強さは変わらない");
+            Assert.That(run.DrawRewards(3).All(c => c.Symbol != c.DownSymbol && c.DownSymbol == SlotSymbol.Red7), Is.True,
+                "下げられるのは赤7だけ");
 
             run.RestoreStageStart();
-            Assert.That(run.Rewards.WeightBonus(SlotSymbol.Red7), Is.EqualTo(0));
-            Assert.That(run.Rewards.WeightBonus(SlotSymbol.Coin), Is.EqualTo(0));
+            foreach (var symbol in AllSymbols)
+            {
+                Assert.That(run.SymbolWeight(symbol), Is.EqualTo(3), symbol.ToString());
+            }
         }
 
         [Test]

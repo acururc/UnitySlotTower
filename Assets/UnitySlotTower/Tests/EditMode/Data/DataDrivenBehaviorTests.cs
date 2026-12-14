@@ -128,7 +128,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
-        [Description("抽選表: slot_patterns.csv  で red7 3→6・bar 4→1（合計20のまま）")]
+        [Description("抽選表: slot_patterns.csv  で red7 3→6・bar 3→0（合計21のまま）")]
         public void Slot_Odds_Follow_Slot_Patterns_Csv()
         {
             var changed = TablePaths.ReadAll();
@@ -140,7 +140,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
             var before = Red7Hits(TablePaths.ReadAll(), spins);
             var after = Red7Hits(changed, spins);
 
-            // 1ライン 60% × 重み: 期待値は 9%（180回）→ 18%（360回）。シード固定なので結果は毎回同じ。
+            // 1ライン 60% × 重み: 期待値は 8.6%（171回）→ 20%（400回）。シード固定なので結果は毎回同じ。
             Assert.That(before, Is.InRange(120, 240), "変更前の red7 の回数");
             Assert.That(after, Is.InRange(280, 440), "変更後の red7 の回数");
         }

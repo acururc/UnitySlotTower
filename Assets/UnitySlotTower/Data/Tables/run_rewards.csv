@@ -1,8 +1,2 @@
 id,kind,target,amount,max
-red_up,weight,red7,2,2
-blue_up,weight,blue7,2,2
-green_up,weight,green7,2,2
-yellow_up,weight,yellow7,2,2
-white_up,weight,white7,2,2
-bar_up,weight,bar,2,2
-coin_up,weight,coin,2,2
+shift,shift,,1,0

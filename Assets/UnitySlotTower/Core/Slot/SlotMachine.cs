@@ -300,11 +300,11 @@ namespace UnitySlotTower.Core.Slot
             return total > 0 ? (double)(own + extra) / total : 0;
         }
 
-        // 抽選表にない図柄（個数0）は足し分があっても出さない。
+        // 抽選表にない図柄（個数0）は足し分があっても出さない。ある図柄は足し分が負でも 1 より下げない（spec 028 D4）。
         private static int WeightOf(int[] counts, Func<SlotSymbol, int> bonus, SlotSymbol symbol)
         {
             var count = counts[(int)symbol];
-            return count > 0 ? count + Math.Max(0, bonus?.Invoke(symbol) ?? 0) : 0;
+            return count > 0 ? Math.Max(1, count + (bonus?.Invoke(symbol) ?? 0)) : 0;
         }
 
         // 出せる図柄から重みで1つ。なければ null（そのラインは揃わない）。

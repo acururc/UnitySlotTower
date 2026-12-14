@@ -11,8 +11,8 @@ using UnitySlotTower.Slot;
 namespace UnitySlotTower.Flow
 {
     /// <summary>
-    /// ステージクリアの報酬の3択（spec 019 FR-301、G-11、spec 025 FR-002）。札はリールの図柄の絵、段の印（いまの段 ▶ 選んだ後の段）、
-    /// 「ラインが揃ったときにその図柄になる割合」（いま ▶ 後の %）で、文は出さない。クリックか、左右と Enter で選ぶ。枠の見た目は仮。
+    /// ステージクリアの報酬の3択（spec 019 FR-301、G-11、spec 028 FR-004）。札は上げる図柄の絵と「ラインが揃ったときにその図柄になる割合」
+    /// （いま ▶ 後の %）、下げる図柄の絵と割合で、文は出さない。クリックか、左右と Enter で選ぶ。枠の見た目は仮。
     /// </summary>
     public sealed class RewardChoiceScreen : MonoBehaviour
     {
@@ -22,15 +22,20 @@ namespace UnitySlotTower.Flow
         public sealed class Card
         {
             public Button button;
+            [Tooltip("上げる図柄の絵。")]
             public Image icon;
-            [Tooltip("いまの段の印（左から1段目、2段目）。")]
-            public Image[] nowPips;
-            [Tooltip("選んだ後の段の印。")]
-            public Image[] afterPips;
-            [Tooltip("いまの揃う割合（%）。")]
+            [Tooltip("上げる図柄のいまの揃う割合（%）。")]
             public TMP_Text nowShare;
-            [Tooltip("選んだ後の揃う割合（%）。")]
+            [Tooltip("上げる図柄の選んだ後の揃う割合（%）。")]
             public TMP_Text afterShare;
+            [Tooltip("下げる図柄の行（下げる図柄がない報酬では隠す）。")]
+            public GameObject downRow;
+            [Tooltip("下げる図柄の絵。")]
+            public Image downIcon;
+            [Tooltip("下げる図柄のいまの揃う割合（%）。")]
+            public TMP_Text downNowShare;
+            [Tooltip("下げる図柄の選んだ後の揃う割合（%）。")]
+            public TMP_Text downAfterShare;
             public GameObject frame;
         }
 
@@ -43,15 +48,11 @@ namespace UnitySlotTower.Flow
         [Tooltip("リールの図柄の絵（SlotSymbol の並び: 赤7・青7・緑7・黄7・バー・コイン・白7）。")]
         [SerializeField] private Sprite[] symbolSprites = new Sprite[7];
 
-        [SerializeField] private Color filledPip = new Color(1f, 0.85f, 0.2f);
-        [Tooltip("選ぶと増える段の印。")]
-        [SerializeField] private Color gainedPip = new Color(0.45f, 1f, 0.45f);
-        [SerializeField] private Color emptyPip = new Color(1f, 1f, 1f, 0.18f);
-
         private readonly List<RunReward> _choices = new List<RunReward>(3);
-        private readonly List<int> _levels = new List<int>(3);
         private readonly List<int> _nowPercents = new List<int>(3);
         private readonly List<int> _afterPercents = new List<int>(3);
+        private readonly List<int> _downNowPercents = new List<int>(3);
+        private readonly List<int> _downAfterPercents = new List<int>(3);
         private Action<RunReward> _onChosen;
         private InputAction _cursor;
         private InputAction _confirm;
@@ -67,14 +68,17 @@ namespace UnitySlotTower.Flow
         /// <summary>いま出している報酬。</summary>
         public IReadOnlyList<RunReward> Choices => _choices;
 
-        /// <summary><paramref name="index"/> 番目の札に出したいまの段（選ぶと1つ増える）。</summary>
-        public int LevelOf(int index) => _levels[index];
-
-        /// <summary><paramref name="index"/> 番目の札のいまの揃う割合（%、整数。抽選表がなければ -1）。</summary>
+        /// <summary><paramref name="index"/> 番目の札の上げる図柄のいまの揃う割合（%、整数。抽選表がなければ -1）。</summary>
         public int NowPercentOf(int index) => _nowPercents[index];
 
-        /// <summary><paramref name="index"/> 番目の札の選んだ後の揃う割合（%、整数。抽選表がなければ -1）。</summary>
+        /// <summary><paramref name="index"/> 番目の札の上げる図柄の選んだ後の揃う割合（%、整数。抽選表がなければ -1）。</summary>
         public int AfterPercentOf(int index) => _afterPercents[index];
+
+        /// <summary><paramref name="index"/> 番目の札の下げる図柄のいまの揃う割合（%、整数。下げる図柄か抽選表がなければ -1）。</summary>
+        public int DownNowPercentOf(int index) => _downNowPercents[index];
+
+        /// <summary><paramref name="index"/> 番目の札の下げる図柄の選んだ後の揃う割合（%、整数。下げる図柄か抽選表がなければ -1）。</summary>
+        public int DownAfterPercentOf(int index) => _downAfterPercents[index];
 
         /// <summary>割合（0〜1）を % の整数に丸める（0.5 は切り上げ）。</summary>
         public static int ToPercent(double share) => (int)Math.Round(share * 100, MidpointRounding.AwayFromZero);
@@ -109,7 +113,7 @@ namespace UnitySlotTower.Flow
         }
 
         /// <summary>
-        /// 報酬を出す。<paramref name="taken"/> は取った回数（段の印に使う）。選ばれたら閉じて <paramref name="onChosen"/> を1回呼ぶ。
+        /// 報酬を出す。<paramref name="taken"/> は取った報酬（いまの重みに使う）。選ばれたら閉じて <paramref name="onChosen"/> を1回呼ぶ。
         /// </summary>
         public void Open(IReadOnlyList<RunReward> choices, RunRewards taken, Action<RunReward> onChosen)
         {
@@ -119,21 +123,23 @@ namespace UnitySlotTower.Flow
             }
 
             _choices.Clear();
-            _levels.Clear();
             _nowPercents.Clear();
             _afterPercents.Clear();
+            _downNowPercents.Clear();
+            _downAfterPercents.Clear();
             var patterns = slotCabinet != null ? slotCabinet.Patterns : null;
             Func<SlotSymbol, int> bonus = taken != null ? taken.WeightBonus : null;
             for (var i = 0; i < choices.Count && i < cards.Length; i++)
             {
                 var reward = choices[i];
                 _choices.Add(reward);
-                _levels.Add(taken != null ? taken.Taken(reward.Id) : 0);
-                var hasShare = patterns != null && reward.Kind == RunRewardKind.Weight;
+                var shift = reward.IsConcreteShift;
+                var hasShare = patterns != null && (reward.Kind == RunRewardKind.Weight || shift);
+                var after = hasShare ? AfterBonus(bonus, reward) : null;
                 _nowPercents.Add(hasShare ? ToPercent(SlotMachine.HitShare(patterns, bonus, reward.Symbol)) : -1);
-                _afterPercents.Add(hasShare
-                    ? ToPercent(SlotMachine.HitShare(patterns, bonus, reward.Symbol, (int)reward.Amount))
-                    : -1);
+                _afterPercents.Add(hasShare ? ToPercent(SlotMachine.HitShare(patterns, after, reward.Symbol)) : -1);
+                _downNowPercents.Add(hasShare && shift ? ToPercent(SlotMachine.HitShare(patterns, bonus, reward.DownSymbol)) : -1);
+                _downAfterPercents.Add(hasShare && shift ? ToPercent(SlotMachine.HitShare(patterns, after, reward.DownSymbol)) : -1);
             }
 
             _onChosen = onChosen;
@@ -143,9 +149,11 @@ namespace UnitySlotTower.Flow
                 cards[i].button.gameObject.SetActive(shown);
                 if (shown)
                 {
-                    Show(cards[i], _choices[i], _levels[i]);
+                    Show(cards[i], _choices[i]);
                     ShowShare(cards[i].nowShare, _nowPercents[i]);
                     ShowShare(cards[i].afterShare, _afterPercents[i]);
+                    ShowShare(cards[i].downNowShare, _downNowPercents[i]);
+                    ShowShare(cards[i].downAfterShare, _downAfterPercents[i]);
                 }
             }
 
@@ -171,14 +179,30 @@ namespace UnitySlotTower.Flow
             callback?.Invoke(chosen);
         }
 
-        private void Show(Card card, RunReward reward, int level)
+        // 選んだ後の重みの足し分（weight は上げるだけ、shift は上げ +量・下げ −量）。
+        private static Func<SlotSymbol, int> AfterBonus(Func<SlotSymbol, int> bonus, RunReward reward)
         {
-            var symbol = (int)reward.Symbol;
-            card.icon.sprite = symbol >= 0 && symbol < symbolSprites.Length ? symbolSprites[symbol] : null;
-            card.icon.enabled = card.icon.sprite != null;
-            var max = reward.Max > 0 ? reward.Max : level + 1;
-            ShowPips(card.nowPips, level, level, max);
-            ShowPips(card.afterPips, level, level + 1, max);
+            var amount = (int)reward.Amount;
+            var up = reward.Symbol;
+            var shift = reward.IsConcreteShift;
+            var down = shift ? reward.DownSymbol : up;
+            return s => (bonus?.Invoke(s) ?? 0) + (s == up ? amount : 0) - (shift && s == down ? amount : 0);
+        }
+
+        private void Show(Card card, RunReward reward)
+        {
+            ShowIcon(card.icon, reward.Symbol);
+            var shift = reward.IsConcreteShift;
+            if (card.downRow != null) card.downRow.SetActive(shift);
+            if (shift) ShowIcon(card.downIcon, reward.DownSymbol);
+        }
+
+        private void ShowIcon(Image icon, SlotSymbol symbol)
+        {
+            if (icon == null) return;
+            var index = (int)symbol;
+            icon.sprite = index >= 0 && index < symbolSprites.Length ? symbolSprites[index] : null;
+            icon.enabled = icon.sprite != null;
         }
 
         private static void ShowShare(TMP_Text text, int percent)
@@ -186,18 +210,6 @@ namespace UnitySlotTower.Flow
             if (text == null) return;
             text.gameObject.SetActive(percent >= 0);
             if (percent >= 0) text.SetText("{0}%", (float)percent);
-        }
-
-        // 1..kept は取った段、kept+1..filled は選ぶと増える段、残りは空き。max を超える印は隠す。
-        private void ShowPips(Image[] pips, int kept, int filled, int max)
-        {
-            if (pips == null) return;
-            for (var i = 0; i < pips.Length; i++)
-            {
-                if (pips[i] == null) continue;
-                pips[i].gameObject.SetActive(i < max);
-                pips[i].color = i < kept ? filledPip : i < filled ? gainedPip : emptyPip;
-            }
         }
 
         private void Select(int index)

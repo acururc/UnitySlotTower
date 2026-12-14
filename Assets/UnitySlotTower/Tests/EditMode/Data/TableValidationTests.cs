@@ -371,11 +371,11 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
-        [Description("D-60: 個数の合計が20でない抽選表はエラー")]
-        public void Slot_Table_Not_Totalling_20_Is_An_Error()
+        [Description("D-60: 個数の合計が21でない抽選表はエラー")]
+        public void Slot_Table_Not_Totalling_21_Is_An_Error()
         {
             var files = TablePaths.ReadAll();
-            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("coin,2", "coin,3");
+            files[SlotPatterns.FileName] = files[SlotPatterns.FileName].Replace("coin,3", "coin,2");
 
             var report = GameDataValidator.ValidateAll(files);
 

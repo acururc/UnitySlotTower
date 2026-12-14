@@ -45,33 +45,105 @@ namespace UnitySlotTower.Core.Run
         public RunRewards Rewards { get; }
 
         /// <summary>
+        /// 図柄のいまの抽選の重み（shift の札の下げ側の下限に使う、spec 028 FR-002）。RunController がスロットの重みをつなぐ。
+        /// null なら下限を見ない。
+        /// </summary>
+        public Func<SlotSymbol, int> SymbolWeight { get; set; }
+
+        // 下げた後の重みの下限（spec 028 D4）。
+        private const int MinShiftedWeight = 1;
+
+        // shift の組を引き直す回数の上限（組が尽きたときに止める）。
+        private const int ShiftAttempts = 64;
+
+        /// <summary>
         /// 上限に達したものを除いた候補から、互いに違う報酬を最大 <paramref name="count"/> 個、乱数で選ぶ（spec 019 FR-302）。
+        /// shift の雛形を引いたら、上げる図柄と下げる図柄を乱数で決めた札にする（同じ組は並べない、spec 028 FR-002）。
         /// </summary>
         public IReadOnlyList<RunReward> DrawRewards(int count)
         {
             var candidates = new List<RunReward>();
             foreach (var reward in RewardTable.All)
             {
-                if (CanTake(reward))
+                if (reward.Kind == RunRewardKind.Shift ? !Rewards.IsAtMax(reward) : CanTake(reward))
                 {
                     candidates.Add(reward);
                 }
             }
 
-            var picked = new List<RunReward>(Math.Min(count, candidates.Count));
+            var picked = new List<RunReward>(count);
             while (picked.Count < count && candidates.Count > 0)
             {
                 var index = _random.NextInt(0, candidates.Count);
-                picked.Add(candidates[index]);
+                var candidate = candidates[index];
+                if (candidate.Kind == RunRewardKind.Shift)
+                {
+                    // 雛形は何枚でも札を作れるので残す。組が尽きたら外す。
+                    var shift = DrawShift(candidate, picked);
+                    if (shift != null)
+                    {
+                        picked.Add(shift);
+                    }
+                    else
+                    {
+                        candidates.RemoveAt(index);
+                    }
+
+                    continue;
+                }
+
+                picked.Add(candidate);
                 candidates.RemoveAt(index);
             }
 
             return picked;
         }
 
-        /// <summary>いま取れる報酬か（回数の上限、強化は最大段）。</summary>
+        // 上げる図柄を全図柄から、下げる図柄を「上げ以外で、下げても下限以上で、この3択にまだない組」から、それぞれ均等に選ぶ。
+        // 上げる図柄に下げられる相手がなければ上げる図柄を引き直す。
+        private RunReward DrawShift(RunReward template, List<RunReward> picked)
+        {
+            var downs = new List<SlotSymbol>(SlotSymbols.Count);
+            for (var attempt = 0; attempt < ShiftAttempts; attempt++)
+            {
+                var up = (SlotSymbol)_random.NextInt(0, SlotSymbols.Count);
+                downs.Clear();
+                for (var s = 0; s < SlotSymbols.Count; s++)
+                {
+                    var down = (SlotSymbol)s;
+                    if (down != up && CanLower(down, template.Amount) && !IsPicked(picked, up, down))
+                    {
+                        downs.Add(down);
+                    }
+                }
+
+                if (downs.Count > 0)
+                {
+                    return RunReward.Shift(template, up, downs[_random.NextInt(0, downs.Count)]);
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsPicked(List<RunReward> picked, SlotSymbol up, SlotSymbol down)
+        {
+            foreach (var reward in picked)
+            {
+                if (reward.IsConcreteShift && reward.Symbol == up && reward.DownSymbol == down) return true;
+            }
+
+            return false;
+        }
+
+        private bool CanLower(SlotSymbol symbol, double amount) =>
+            SymbolWeight == null || SymbolWeight(symbol) - (int)amount >= MinShiftedWeight;
+
+        /// <summary>いま取れる報酬か（回数の上限、強化は最大段、shift は図柄の決まった札で下げ側が下限以上）。</summary>
         public bool CanTake(RunReward reward) =>
-            !Rewards.IsAtMax(reward) && (reward.Kind != RunRewardKind.Upgrade || Upgrades.NextCost(reward.Target) != null);
+            !Rewards.IsAtMax(reward) &&
+            (reward.Kind != RunRewardKind.Upgrade || Upgrades.NextCost(reward.Target) != null) &&
+            (reward.Kind != RunRewardKind.Shift || (reward.IsConcreteShift && CanLower(reward.DownSymbol, reward.Amount)));
 
         /// <summary>報酬を取る（spec 019 FR-303）。取れない報酬なら例外。</summary>
         public void ApplyReward(RunReward reward)

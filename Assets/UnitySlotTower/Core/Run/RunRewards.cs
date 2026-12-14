@@ -13,6 +13,9 @@ namespace UnitySlotTower.Core.Run
         private readonly RunRewardTable _table;
         private readonly Dictionary<string, int> _taken = new Dictionary<string, int>();
 
+        // 取ったことのある shift の札（id → 札、spec 028）。やり直しで回数が戻っても消さない（回数は _taken が持つ）。
+        private readonly Dictionary<string, RunReward> _shifts = new Dictionary<string, RunReward>();
+
         public RunRewards(RunRewardTable table)
         {
             _table = table ?? throw new ArgumentNullException(nameof(table));
@@ -29,6 +32,11 @@ namespace UnitySlotTower.Core.Run
             if (IsAtMax(reward))
             {
                 throw new InvalidOperationException($"報酬 '{reward.Id}' は上限に達している");
+            }
+
+            if (reward.IsConcreteShift)
+            {
+                _shifts[reward.Id] = reward;
             }
 
             _taken[reward.Id] = Taken(reward.Id) + 1;
@@ -49,7 +57,9 @@ namespace UnitySlotTower.Core.Run
             return rate;
         }
 
-        /// <summary>図柄の抽選の重みに足す数: Σ(量 × 回数)（spec 025 FR-001）。</summary>
+        /// <summary>
+        /// 図柄の抽選の重みに足す数: weight の Σ(量 × 回数)（spec 025 FR-001）と、shift の上げ +量・下げ −量（spec 028 FR-003）。負にもなる。
+        /// </summary>
         public int WeightBonus(SlotSymbol symbol)
         {
             var bonus = 0;
@@ -59,6 +69,15 @@ namespace UnitySlotTower.Core.Run
                 {
                     bonus += (int)reward.Amount * Taken(reward.Id);
                 }
+            }
+
+            foreach (var pair in _shifts)
+            {
+                var shift = pair.Value;
+                var taken = Taken(pair.Key);
+                if (taken == 0) continue;
+                if (shift.Symbol == symbol) bonus += (int)shift.Amount * taken;
+                if (shift.DownSymbol == symbol) bonus -= (int)shift.Amount * taken;
             }
 
             return bonus;

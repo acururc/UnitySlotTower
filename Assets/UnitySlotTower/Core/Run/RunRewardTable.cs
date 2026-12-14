@@ -26,18 +26,46 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>図柄1種の抽選の重みを足す（揃いやすくなる。その周の間、spec 025 FR-001）。</summary>
         Weight,
+
+        /// <summary>
+        /// 図柄1種の重みを上げ、別の1種を下げる（その周の間、spec 028）。表の行は雛形で、図柄は3択を出すときに
+        /// <see cref="RunReward.Shift"/> で決める。
+        /// </summary>
+        Shift,
     }
 
     /// <summary>報酬の候補1つ（run_rewards.csv の1行）。</summary>
     public sealed class RunReward
     {
-        public RunReward(string id, RunRewardKind kind, string target, double amount, int max)
+        public RunReward(string id, RunRewardKind kind, string target, double amount, int max, string downTarget = null)
         {
             Id = id;
             Kind = kind;
             Target = target;
             Amount = amount;
             Max = max;
+            DownTarget = downTarget;
+        }
+
+        /// <summary>
+        /// shift の雛形から、<paramref name="up"/> を上げて <paramref name="down"/> を下げる札を作る（spec 028 FR-002）。
+        /// </summary>
+        public static RunReward Shift(RunReward template, SlotSymbol up, SlotSymbol down)
+        {
+            if (template == null || template.Kind != RunRewardKind.Shift || template.IsConcreteShift)
+            {
+                throw new ArgumentException("shift の雛形ではない", nameof(template));
+            }
+
+            if (up == down)
+            {
+                throw new ArgumentException("上げる図柄と下げる図柄が同じ", nameof(down));
+            }
+
+            var upId = SlotSymbols.Ids[(int)up];
+            var downId = SlotSymbols.Ids[(int)down];
+            return new RunReward($"{template.Id}:{upId}>{downId}", RunRewardKind.Shift, upId, template.Amount, template.Max,
+                downId);
         }
 
         public string Id { get; }
@@ -52,8 +80,17 @@ namespace UnitySlotTower.Core.Run
         /// <summary>1周で取れる回数（0 なら上限なし）。強化は最大段で止まる。</summary>
         public int Max { get; }
 
-        /// <summary>symbol・weight のときの図柄。</summary>
+        /// <summary>shift の札で下げる図柄の id（雛形とほかの種類は null）。</summary>
+        public string DownTarget { get; }
+
+        /// <summary>shift の札（雛形でない）か。</summary>
+        public bool IsConcreteShift => Kind == RunRewardKind.Shift && !string.IsNullOrEmpty(DownTarget);
+
+        /// <summary>symbol・weight のときの図柄。shift の札では上げる図柄。</summary>
         public SlotSymbol Symbol => (SlotSymbol)Array.IndexOf(SlotSymbols.Ids, Target);
+
+        /// <summary>shift の札で下げる図柄。</summary>
+        public SlotSymbol DownSymbol => (SlotSymbol)Array.IndexOf(SlotSymbols.Ids, DownTarget);
     }
 
     /// <summary>報酬の候補の表（spec 019 plan、run_rewards.csv）。</summary>
@@ -61,7 +98,7 @@ namespace UnitySlotTower.Core.Run
     {
         public const string FileName = "run_rewards.csv";
 
-        public static readonly string[] KindIds = { "symbol", "upgrade", "cooldown", "coins", "money", "weight" };
+        public static readonly string[] KindIds = { "symbol", "upgrade", "cooldown", "coins", "money", "weight", "shift" };
 
         private readonly List<RunReward> _all = new List<RunReward>();
         private readonly Dictionary<string, RunReward> _byId = new Dictionary<string, RunReward>();
@@ -106,11 +143,19 @@ namespace UnitySlotTower.Core.Run
                         }
 
                         break;
+                    case RunRewardKind.Shift:
+                        if (!string.IsNullOrEmpty(target))
+                        {
+                            throw row.Error("target", "shift の図柄は3択を出すときに決めるので空にする");
+                        }
+
+                        break;
                 }
 
                 var amount = row.GetDouble("amount");
                 if (amount < 0 || (kind == RunRewardKind.Cooldown && amount >= 1) ||
-                    (kind == RunRewardKind.Weight && amount != Math.Floor(amount)))
+                    ((kind == RunRewardKind.Weight || kind == RunRewardKind.Shift) && amount != Math.Floor(amount)) ||
+                    (kind == RunRewardKind.Shift && amount < 1))
                 {
                     throw row.Error("amount", $"量が範囲外: {amount}");
                 }

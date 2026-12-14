@@ -57,6 +57,7 @@ namespace UnitySlotTower.Flow
                     RandomOverride ?? new SeededRandom((ulong)DateTime.UtcNow.Ticks));
                 slotCabinet.UseWallet(State.Coins);
                 slotCabinet.WeightBonus = State.Rewards.WeightBonus;
+                State.SymbolWeight = slotCabinet.DrawWeight;
                 battle.NodeCompleted += OnStageCompleted;
                 BeginStage();
             }

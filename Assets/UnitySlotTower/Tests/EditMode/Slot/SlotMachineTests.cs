@@ -319,6 +319,18 @@ namespace UnitySlotTower.Tests.EditMode.Slot
         }
 
         [Test]
+        [Description("spec 028 D4: 負の足し分で重みが下がる。抽選表にある図柄は 1 より下がらない")]
+        public void Negative_Bonus_Lowers_Weight_Down_To_One()
+        {
+            var machine = Machine(hitRate: 1, coins: 100, seed: 7);
+            machine.WeightBonus = s => s == SlotSymbol.Red7 ? 1 : s == SlotSymbol.Blue7 ? -1 : s == SlotSymbol.Coin ? -5 : 0;
+
+            Assert.That((machine.Weight(SlotSymbol.Red7), machine.Weight(SlotSymbol.Blue7), machine.Weight(SlotSymbol.Coin)),
+                Is.EqualTo((4, 2, 1)));
+            Assert.That(SlotMachine.HitShare(EvenPatterns, machine.WeightBonus, SlotSymbol.Blue7), Is.EqualTo(2d / 19).Within(1e-9));
+        }
+
+        [Test]
         [Description("spec 025 FR-001: 重みの足し分で、その図柄の揃う割合が HitShare どおりに上がる")]
         public void Weight_Bonus_Raises_Draw_Rate_As_Share_Says()
         {

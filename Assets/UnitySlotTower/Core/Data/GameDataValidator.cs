@@ -278,7 +278,7 @@ namespace UnitySlotTower.Core.Data
             }
         }
 
-        /// <summary>出目の個数の合計が20であることを <see cref="SlotPatterns"/> で確かめる（D-60）。</summary>
+        /// <summary>出目の個数の合計が21（spec 028）であることを <see cref="SlotPatterns"/> で確かめる（D-60）。</summary>
         private static void ValidateSlotPatterns(CsvTable table, ValidationReport report)
         {
             try
