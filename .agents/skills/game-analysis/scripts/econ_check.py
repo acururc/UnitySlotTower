@@ -126,6 +126,25 @@ def main():
     print(f"3枚/1枚（コイン1枚あたり）= {per_coin[3] / per_coin[1]:.2f}")
     print("（効果量は一重1本を1とした量。同じ図柄は2ラインに揃わない・発動中の図柄は外れる決まりで、実際は少し下がる）")
 
+    # 7. 3択の報酬（spec 025: weight 型。ステージ1〜7のクリアごとに1つ、候補は7だけ）
+    weights = {r["outcome"]: int(r["count"]) for r in rows(folder, "slot_patterns.csv")}
+    rewards = [r for r in rows(folder, "run_rewards.csv") if r["kind"] == "weight"]
+    if rewards:
+        step = int(float(rewards[0]["amount"]))
+        top = int(float(rewards[0]["max"]))
+        base_total = sum(weights.values())
+        print("\n7. 3択の報酬（重み +%d/段、最大 %d 段）。ステージ s の開始時に s-1 個取った場合" % (step, top))
+        print("（3枚賭けで全部回した場合。発動中の除外・同じ回の重複除外は無視）")
+        print("stage  全体の重み  コインの割合  バーの割合  7の割合(0段/2段)  3枚賭けで揃う回数/ステージ: 0段の7 / 2段の7 / コイン")
+        for s in stages:
+            k = min(s - 1, len(rewards) * top)
+            total = base_total + step * k
+            red0 = weights["red7"] / total
+            red2 = (weights["red7"] + step * top) / total if k >= top else float("nan")
+            lines = coins[s] / 3 * 3 * hit
+            print(f"{s:>5}  {total:>10}  {weights['coin'] / total:>12.1%}  {weights['bar'] / total:>10.1%}  "
+                  f"{red0:>7.1%} / {red2:>6.1%}  {lines * red0:>14.2f} / {lines * red2:>5.2f} / {lines * weights['coin'] / total:>5.2f}")
+
 
 if __name__ == "__main__":
     main()
