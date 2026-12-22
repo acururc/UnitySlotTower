@@ -14,6 +14,7 @@
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
 - 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
+- 紹介映像（PV、2026-12-22、git 管理外）: 完成品は `Artifacts/design/trailer/SlotTower_PV_1080p60.mp4`（1080p60、約50秒）。作り直しは `shots/*.txt`（撮影の台本）→ `tools/shoot.ps1`（`Editor/Automation/TrailerCapture.cs` で撮る。本番は `-Width 2400 -Out final`）→ `edit/timeline.js`（構成）→ `edit/text.js`・`edit/mix.js final`・`TAKE=final node edit/render.js final 1920 <出力>`。ユーザーの確認待ち。撮影で見つけた不具合（未修正）: 所持金が5桁になると `Deploy Plate` の数字が2行に折り返す。
 
 ### 作業の注意
 - 撮影のこつ: 3択を案内の途中で開くと、暗幕と `Slot Area/Lever Hint` の矢印が重なって写る（消してから撮る）。ステージ1は暗幕（`Shade *` の Graphic）を無効にする。別ステージは `RunController.State.AdvanceStage()`（StageIndex は1始まり）と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。置く光は `State.Money.Add(500)` の後 `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。code execute は `-f ファイル` で渡す（引数の引用符が崩れるため）。
