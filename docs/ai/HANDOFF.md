@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-22 Asia/Tokyo / 状態: **spec 029（[`specs/029-entry-exit-screens/spec.md`](../../specs/029-entry-exit-screens/spec.md)、2026-12-22 承認、タイトル・ステージ開始・リザルトの作り直し）は完了（画像 `Artifacts/design/029-screens/final/` を 2026-12-22 にユーザーが承認）。** spec 028 は完了。目的は「ゲーム全体の質を上げる」（2026-12-22 ユーザー）。次の候補はヘルプ画面（未承認。見本を出して承認を取ってから）。
+更新: 2026-12-22 Asia/Tokyo / 状態: **spec 029（[`specs/029-entry-exit-screens/spec.md`](../../specs/029-entry-exit-screens/spec.md)、2026-12-22 承認、タイトル・ステージ開始・リザルトの作り直し）は完了（画像 `Artifacts/design/029-screens/final/` を 2026-12-22 にユーザーが承認）。** spec 028 は完了。目的は「ゲーム全体の質を上げる」（2026-12-22 ユーザー）。次はヘルプ画面の見た目: 見本 `Artifacts/design/030-help/mock.png`（`build.js` で作り直し、1枚ずつは `new-*.png`、git 管理外）を作り、ユーザーの返事待ち（未承認。spec 030 は未作成、実装なし）。5ページの構成と載せる数値は spec 016 のまま。見本の直し残し: 図柄・敵のページで一部の HP バーとボスの王冠が窓の上端で切れる。返事のあと spec 030 を書いて承認を取る。
 - spec 029 の Setup は `Game Entry and Exit Screens (spec 029)` → `Title Screen (spec 029)` の順。筐体（T614）・音（spec 014）・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで両方を再実行する（Title は Game の筐体の写し）。部品は plan.md。
 - 抽選表の合計の決まりは 21（`SlotPatterns.PatternCount`、spec 001 D-60 の20から）。3択の札は `run_rewards.csv` の雛形1行 `shift` から `RunState.DrawRewards` が作る（id `shift:<上げ>><下げ>`）。下げ側の下限は `RunState.SymbolWeight`（RunController が `SlotCabinet.DrawWeight` をつなぐ）。
 - キーボードのテストは `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView` と `backgroundBehavior = IgnoreFocus` を SetUp で設定する（ないと Editor のフォーカスしだいで落ちる。2026-12-14 に `PauseScreenTests`・`RewardChoiceTests` に足した）。
