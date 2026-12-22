@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Core.Run;
 using UnitySlotTower.Flow;
+using UnitySlotTower.Slot;
 using UnitySlotTower.Ui;
 
 namespace UnitySlotTower.Battle
@@ -22,10 +23,22 @@ namespace UnitySlotTower.Battle
         [SerializeField] private BattleFieldView fieldView;
         [SerializeField] private Camera battleCamera;
         [SerializeField] private Material primitiveMaterial;
-        [Tooltip("中央のアイコンの入れ物（透明度で出し入れする）。")]
+        [Tooltip("中央の帯の入れ物（透明度で出し入れする）。実行時に盤面の中央へ置き直す。")]
         [SerializeField] private CanvasGroup playGroup;
-        [Tooltip("既存の開始マーク。実行時にマスの種類の絵へ差し替える。")]
+        [Tooltip("旧表示の印。常に非表示。")]
         [SerializeField] private RectTransform playMark;
+        [Header("中央の帯（spec 029 FR-003・FR-004）")]
+        [SerializeField] private Sprite swordMark;
+        [SerializeField] private Sprite crownMark;
+        [Tooltip("ボスのステージの大きい印（王冠をかぶった角の頭骨）。")]
+        [SerializeField] private Sprite bossMark;
+        [Tooltip("左右の端へ消える帯の絵（白）。")]
+        [SerializeField] private Sprite bandSprite;
+        [Tooltip("ボスのステージで赤くする筐体の光。")]
+        [SerializeField] private SlotCabinetLights lights;
+        [Tooltip("盤面を覆う暗さ（帯が出ている間）。")]
+        [SerializeField, Range(0f, 1f)] private float boardShade = 0.55f;
+
         [Tooltip("経路の線（黄・水色）に紛れないよう白に近い色。")]
         [SerializeField] private Color groundLightColor = new Color(1f, 1f, 0.85f);
         [SerializeField] private Color airLightColor = new Color(0.85f, 1f, 1f);
@@ -38,9 +51,24 @@ namespace UnitySlotTower.Battle
         [SerializeField, Range(0.1f, 1f)] private float runPortion = 0.85f;
         [Tooltip("暗い背景が消え始めるのは演出のこの割合の時点。")]
         [SerializeField, Range(0.05f, 1f)] private float openPortion = 0.3f;
-        [Tooltip("アイコンが消え始めるのは演出のこの割合の時点。")]
+        [Tooltip("盤面の暗さは、演出のこの割合の少し前（-0.1）までになくす。")]
         [SerializeField, Range(0f, 1f)] private float fadeFrom = 0.75f;
         [SerializeField] private float groundLightHeight = 0.25f;
+
+        private static readonly Color BandFill = new Color(0.012f, 0.05f, 0.085f, 0.985f);
+        private static readonly Color BossBandFill = new Color(0.1f, 0.008f, 0.014f, 0.985f);
+        private static readonly Color BossLight = new Color(1f, 0.12f, 0.08f);
+        private const float BandOpenPortion = 0.1f;
+        private const float SlidePortion = 0.2f;
+        private const float ClosePortion = 0.1f;
+        // ボスの印は大きい所から叩きつけ、着いたら帯を揺らす（演出の割合）。
+        private const float SlamFrom = 0.06f;
+        private const float SlamTo = 0.13f;
+        private const float ShakePortion = 0.12f;
+        private static readonly Vector2 MarkMin = new Vector2(0.24f, 0.42f);
+        private static readonly Vector2 MarkMax = new Vector2(0.49f, 0.9f);
+        private static readonly Vector2 BossMarkMin = new Vector2(0.17f, 0.35f);
+        private static readonly Vector2 BossMarkMax = new Vector2(0.53f, 0.98f);
 
         private readonly List<Transform> _lights = new List<Transform>();
         private readonly List<Renderer> _renderers = new List<Renderer>();
@@ -50,7 +78,13 @@ namespace UnitySlotTower.Battle
         private bool _shown;
         private RectTransform _boardOverlay;
         private Image _dark;
-        private RectTransform _nodeIcon;
+        private RectTransform _band;
+        private Image _bandFill;
+        private Image _bandTop;
+        private Image _bandBottom;
+        private Image _nodeIcon;
+        private TMP_Text _stageNumber;
+        private StageTrack _track;
         private TMP_Text _nodeName;
         private RectTransform _victory;
         private TMP_Text _victoryName;
@@ -68,7 +102,6 @@ namespace UnitySlotTower.Battle
         private CanvasGroup _tapHint;
         private TMP_Text _tapName;
         private bool _summaryIcons;
-        private Sprite _knob;
 
         public float BackgroundAlpha => _dark.gameObject.activeSelf ? _dark.color.a : 0f;
         public float IconAlpha => _shown ? playGroup.alpha : 0f;
@@ -81,6 +114,11 @@ namespace UnitySlotTower.Battle
 
         /// <summary>簡易リザルトのタップ先（盤面を覆う見えないボタン）。</summary>
         public Button VictoryTap => _victoryTap.GetComponent<Button>();
+
+        /// <summary>帯のステージの数字と進み具合（spec 029 FR-003）。</summary>
+        public string StageNumberText => _stageNumber.text;
+
+        public StageTrack Track => _track;
 
         /// <summary>いま開始の演出を見せているか。</summary>
         public bool IsShowing => _shown;
@@ -136,9 +174,6 @@ namespace UnitySlotTower.Battle
             EnsureLights(run.Map.Paths.Count * lightsPerPath);
             FitOverlay();
             _dark.gameObject.SetActive(true);
-            if (_nodeIcon != null) Destroy(_nodeIcon.gameObject);
-            _nodeIcon = RouteNodeIcons.CreateRect("Node Type", playMark, Vector2.zero, Vector2.one);
-            RouteNodeIcons.Create(_nodeIcon, battle.NodeKind, _knob, null);
             _nodeName.GetComponent<TextModeLabel>().SetIds(battle.NodeKind switch
             {
                 RouteNodeKinds.First => "node_first",
@@ -148,23 +183,26 @@ namespace UnitySlotTower.Battle
             });
             SetPlayVisible(true);
 
-            // アイコンはマップの中央（カメラに写る位置）に置く。
-            var parent = (RectTransform)playGroup.transform.parent;
-            var map = run.Map;
-            var center = fieldView.PositionToWorld((map.Width - 1) * 0.5, (map.Height - 1) * 0.5, false);
-            Vector2 screen = battleCamera.WorldToScreenPoint(center);
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, null, out var local))
-            {
-                var rect = (RectTransform)playGroup.transform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = local + parent.rect.size * (parent.pivot - new Vector2(0.5f, 0.5f));
-            }
+            _stageNumber.fontSize = _stageNumber.rectTransform.rect.height * 1.05f;
+            _stageNumber.SetText("{0}", battle.StageNumber);
+            var boss = IsBoss;
+            var accent = boss ? StageTrack.DangerColor : StageTrack.CurrentColor;
+            _bandFill.color = boss ? BossBandFill : BandFill;
+            _bandTop.color = _bandBottom.color = accent;
+            _nodeIcon.sprite = boss ? bossMark : swordMark;
+            _nodeIcon.rectTransform.anchorMin = boss ? BossMarkMin : MarkMin;
+            _nodeIcon.rectTransform.anchorMax = boss ? BossMarkMax : MarkMax;
+            _track.Show(battle, battle.StageNumber - 1, battle.StageNumber, boss);
+            if (lights != null && boss) lights.SetMood(BossLight, 1f, 0.8f);
+            UpdatePlay(0f);
         }
+
+        private bool IsBoss => battle.NodeKind == RouteNodeKinds.Elite || battle.NodeKind == RouteNodeKinds.Boss;
 
         private void Hide()
         {
             // A fighting step may already have replaced the intro lines with a spawn cue.
-            if (fieldView.ShowingAllPaths) fieldView.HideAllPaths();
+            if (fieldView.ShowingAllPaths) fieldView.EndAllPaths();
             _shown = false;
             _shownRun = null;
             for (var i = 0; i < _lights.Count; i++)
@@ -174,6 +212,7 @@ namespace UnitySlotTower.Battle
 
             SetPlayVisible(false);
             _dark.gameObject.SetActive(false);
+            if (lights != null) lights.ClearMood();
         }
 
         private void UpdateLights(BattleMap map, float progress)
@@ -219,36 +258,62 @@ namespace UnitySlotTower.Battle
 
         private void UpdatePlay(float progress)
         {
-            // 背景の切り替えが終わってからアイコンを消す。全体の時計は intro_seconds のまま。
+            // 盤面は初めから暗く透けて見える。明るくなり切ってから帯を消す。全体の時計は intro_seconds のまま。
             var color = UiStyle.ScreenFill;
-            color.a = 1f - Mathf.InverseLerp(openPortion, fadeFrom - 0.1f, progress);
+            color.a = boardShade * (1f - Mathf.InverseLerp(openPortion, fadeFrom - 0.1f, progress));
+            // 帯は縦に開き、印は左から、数字は右から滑り込む。終わりは帯ごと縦に閉じる（薄くすると盤面と混ざって濁る）。
+            var closing = Mathf.Clamp01((progress - (1f - ClosePortion)) / ClosePortion);
+            _band.localScale = new Vector3(1f, progress < 0.5f ? EaseOut(progress / BandOpenPortion) : 1f - closing * closing, 1f);
+            var slide = (1f - EaseOut(progress / SlidePortion)) * _band.rect.width * 0.3f;
+            if (IsBoss)
+            {
+                var fall = Mathf.InverseLerp(SlamFrom, SlamTo, progress);
+                _nodeIcon.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.9f, 1f, fall * fall);
+                _nodeIcon.color = new Color(1f, 1f, 1f, Mathf.Clamp01(fall * 3f));
+                _nodeIcon.rectTransform.anchoredPosition = Vector2.zero;
+                var shake = fall < 1f ? 0f : 1f - Mathf.Clamp01((progress - SlamTo) / ShakePortion);
+                _band.anchoredPosition = new Vector2(Mathf.Sin(progress * 190f), Mathf.Cos(progress * 240f)) * (shake * shake * 12f);
+            }
+            else
+            {
+                _nodeIcon.rectTransform.localScale = Vector3.one;
+                _nodeIcon.color = Color.white;
+                _nodeIcon.rectTransform.anchoredPosition = new Vector2(-slide, 0f);
+                _band.anchoredPosition = Vector2.zero;
+            }
+
+            _stageNumber.rectTransform.anchoredPosition = new Vector2(slide, 0f);
             _dark.color = color;
-            playGroup.alpha = progress < fadeFrom ? 1f : Mathf.Clamp01(1f - (progress - fadeFrom) / (1f - fadeFrom));
+            playGroup.alpha = 1f;
+        }
+
+        private static float EaseOut(float t)
+        {
+            var u = 1f - Mathf.Clamp01(t);
+            return 1f - u * u * u;
         }
 
         private void BuildPresentation()
         {
-            var old = playMark.GetComponent<Image>();
-            _knob = old != null ? old.sprite : null;
             playMark.gameObject.SetActive(false);
             var host = (RectTransform)playGroup.transform.parent;
             _boardOverlay = RouteNodeIcons.CreateRect("Board Presentation", host, Vector2.zero, Vector2.one);
             _boardOverlay.SetSiblingIndex(playGroup.transform.GetSiblingIndex());
             _dark = RouteNodeIcons.CreateImage("Intro Background", _boardOverlay, Vector2.zero, Vector2.one, UiStyle.ScreenFill, null);
             _dark.gameObject.SetActive(false);
-            playMark = RouteNodeIcons.CreateRect("Node Mark", (RectTransform)playGroup.transform,
-                new Vector2(0.15f, 0.15f), new Vector2(0.85f, 0.85f));
             var fontSource = GetComponentInParent<Canvas>().GetComponentInChildren<TMP_Text>(true);
             var captionSource = GetComponentInParent<Canvas>().GetComponentInChildren<TextModeLabel>(true);
             var font = captionSource != null && captionSource.Text != null ? captionSource.Text.font
                 : fontSource != null ? fontSource.font : TMP_Settings.defaultFontAsset;
             _nodeName = Label("Node Name", (RectTransform)playGroup.transform, font,
-                new Vector2(-0.4f, -0.3f), new Vector2(1.4f, 0.08f), captionSource, "node_battle");
+                new Vector2(0f, 1f), new Vector2(1f, 1.25f), captionSource, "node_battle");
             // 同じ場所にあった T352 の「戦闘開始」はマスの名前に置き換えたので出さない（T389）。
             foreach (var startLabel in GetComponentsInChildren<TextModeLabel>(true))
             {
                 if (startLabel.Id == "battle_start") startLabel.SetIds();
             }
+
+            BuildBand(NumberFont(font));
 
             // 盤面のどこをタップしても次へ進む（2026-12-09）。見えない板を帯の下に敷く。
             _victoryTap = RouteNodeIcons.CreateImage("Victory Tap", _boardOverlay, Vector2.zero, Vector2.one, Color.clear, null);
@@ -272,15 +337,7 @@ namespace UnitySlotTower.Battle
             // 簡易リザルト（コイン・所持金・ライフの3列）。アイコンは最初に出すときに HUD から写す（ShowSummary）。
             _summary = RouteNodeIcons.CreateRect("Victory Summary", _victory, new Vector2(0.02f, 0.15f), new Vector2(0.98f, 0.6f));
             // 数字は HUD の数字と同じフォント（ライフの数字から写す。文字の版のフォントは使わない）。
-            var numberFont = font;
-            foreach (var text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (text.name == "Life" && text.transform.parent != null && text.transform.parent.Find("Life Icon") != null)
-                {
-                    numberFont = text.font;
-                    break;
-                }
-            }
+            var numberFont = NumberFont(font);
 
             _coinColumn = SummaryColumn("Coins", 0, font, numberFont, captionSource, "coins", out _coinsSpent, out _coinsGained);
             _moneyColumn = SummaryColumn("Money", 1, font, numberFont, captionSource, "money", out _moneySpent, out _moneyGained);
@@ -304,6 +361,40 @@ namespace UnitySlotTower.Battle
             _tapName = Label("Next Name", hint, font, Vector2.zero, Vector2.one, captionSource, "battle_tap_next");
             _tapName.fontSize = 30f;
             _victory.gameObject.SetActive(false);
+        }
+
+        // HUD の数字のフォント（ライフの数字から写す）。
+        private static TMP_FontAsset NumberFont(TMP_FontAsset fallback)
+        {
+            foreach (var text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (text.name == "Life" && text.transform.parent != null && text.transform.parent.Find("Life Icon") != null) return text.font;
+            }
+
+            return fallback;
+        }
+
+        // 中央の帯: 印とステージの数字、その下に進み具合の丸（spec 029 FR-003）。
+        private void BuildBand(TMP_FontAsset numberFont)
+        {
+            var group = (RectTransform)playGroup.transform;
+            group.SetParent(_boardOverlay, false);
+            group.anchorMin = new Vector2(0f, 0.27f);
+            group.anchorMax = new Vector2(1f, 0.77f);
+            group.pivot = new Vector2(0.5f, 0.5f);
+            group.offsetMin = group.offsetMax = Vector2.zero;
+            _band = RouteNodeIcons.CreateRect("Stage Band", group, Vector2.zero, Vector2.one);
+            _bandFill = RouteNodeIcons.CreateImage("Fill", _band, Vector2.zero, Vector2.one, BandFill, bandSprite);
+            _bandTop = RouteNodeIcons.CreateImage("Line Top", _band, new Vector2(0f, 0.985f), Vector2.one, Color.white, bandSprite);
+            _bandBottom = RouteNodeIcons.CreateImage("Line Bottom", _band, Vector2.zero, new Vector2(1f, 0.015f), Color.white, bandSprite);
+            _nodeIcon = RouteNodeIcons.CreateImage("Stage Mark", _band, MarkMin, MarkMax, Color.white, swordMark);
+            _nodeIcon.preserveAspect = true;
+            _stageNumber = Number("Stage Number", _band, numberFont, new Vector2(0.53f, 0.36f), new Vector2(0.76f, 0.96f));
+            _stageNumber.enableAutoSizing = false; // 大きさは出すたびに帯の高さから決める
+            _stageNumber.fontStyle = FontStyles.Bold | FontStyles.Italic;
+            var track = RouteNodeIcons.CreateRect("Stage Track", _band, new Vector2(0.24f, 0.1f), new Vector2(0.76f, 0.32f));
+            _track = track.gameObject.AddComponent<StageTrack>();
+            _track.Configure(crownMark);
         }
 
         private RectTransform SummaryColumn(string name, int index, TMP_FontAsset font, TMP_FontAsset numberFont, TextModeLabel captionSource, string captionId,

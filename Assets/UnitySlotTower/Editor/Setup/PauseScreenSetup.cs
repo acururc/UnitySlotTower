@@ -21,10 +21,10 @@ namespace UnitySlotTower.Editor.Setup
         private static readonly Color ShadeColor = new Color(4f / 255f, 6f / 255f, 12f / 255f, NeonFrame.DarkAlpha(0.66f));
 
         // 案 C ネオンの色と大きさ（見本 pause-menu.html の値。半透明はリニア色空間でも見本どおりに見えるよう NeonFrame で補正）。
-        private const float MockRootWidth = 438f;
+        internal const float MockRootWidth = 438f;
         private static readonly Color Line = new Color(0.373f, 0.816f, 1f, 1f);
         private static readonly Color LineSelected = new Color(0.788f, 0.949f, 1f, 1f);
-        private static readonly Color IconColor = new Color(0.741f, 0.941f, 1f, 1f);
+        internal static readonly Color IconColor = new Color(0.741f, 0.941f, 1f, 1f);
         private static readonly Color BoardFill = new Color(8f / 255f, 14f / 255f, 24f / 255f, NeonFrame.DarkAlpha(0.82f));
         private static readonly Color ButtonFill = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.06f));
         private static readonly Color SelectedFill = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.22f));
@@ -131,7 +131,7 @@ namespace UnitySlotTower.Editor.Setup
             return new Vector2((local.x - r.xMin) / r.width, (local.y - r.yMin) / r.height);
         }
 
-        private static void Place(RectTransform rect, Transform parent, Vector2 min, Vector2 max)
+        internal static void Place(RectTransform rect, Transform parent, Vector2 min, Vector2 max)
         {
             rect.SetParent(parent, false);
             rect.anchorMin = min;
@@ -162,7 +162,7 @@ namespace UnitySlotTower.Editor.Setup
             EditorUtility.SetDirty(layout);
         }
 
-        private static NeonFrame Neon(Transform parent, Color fill, Color line, float radius, float width,
+        internal static NeonFrame Neon(Transform parent, Color fill, Color line, float radius, float width,
             float glowOut, float glowOutAlpha, float glowIn, float glowInAlpha, string name = "Neon")
         {
             var frame = Rect(parent, name, Vector2.zero, Vector2.one).gameObject.AddComponent<NeonFrame>();
@@ -174,7 +174,7 @@ namespace UnitySlotTower.Editor.Setup
         }
 
         /// <summary>ボタンを光る線の枠にし、キーボードで選んだときの明るい枠（返り値、最初は隠す）を重ねる。印は薄い水色。</summary>
-        private static GameObject NeonButton(Button button, float k)
+        internal static GameObject NeonButton(Button button, float k)
         {
             foreach (var name in OldLooks)
             {
@@ -201,7 +201,7 @@ namespace UnitySlotTower.Editor.Setup
         }
 
         /// <summary>音量の箱をなくし、細い水色の線とつまみにする（Sound の Setup が作った作りのまま色と太さだけ変える）。</summary>
-        private static void NeonVolume(RectTransform holder, float k)
+        internal static void NeonVolume(RectTransform holder, float k)
         {
             var board = holder.Find("Panel");
             var skin = board != null ? board.Find(UiSkin.SkinName) : null;

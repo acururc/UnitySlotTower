@@ -49,6 +49,11 @@ namespace UnitySlotTower.Battle
         private bool _shownFrameStock;
         private bool _wasRejecting;
         private bool _shownShort;
+        private const float RevealSeconds = 0.2f;
+        private float _revealUntil;
+        private bool _wasRevealing;
+        private Color _revealBody;
+        private Color _revealCost;
         private TMP_Text _cooldownText;
         private int _shownSeconds = -1;
         private float _rejectUntil;
@@ -207,6 +212,15 @@ namespace UnitySlotTower.Battle
                 }
                 _shownFrameStock = hasStock;
             }
+            // 操作できない状態から戻るときは、カードを少しかけて明るくする（1コマで変わると点滅に見える）。
+            if (_shownState == CardState.Blocked && state != CardState.Blocked)
+            {
+                _revealUntil = Time.unscaledTime + RevealSeconds;
+                _revealBody = body.color;
+                _revealCost = costText.color;
+            }
+
+            var reveal = Mathf.Clamp01((_revealUntil - Time.unscaledTime) / RevealSeconds);
             var rejecting = IsShowingReject;
             if (rejecting)
             {
@@ -215,13 +229,14 @@ namespace UnitySlotTower.Battle
                 body.color = Color.Lerp(normal, rejectColor, t);
                 costText.color = _rejectMoney ? Color.Lerp(costColor, rejectColor, t) : costColor;
             }
-            else if (state != _shownState || _wasRejecting || freeChanged || shortChanged)
+            else if (reveal > 0f || _wasRevealing || state != _shownState || _wasRejecting || freeChanged || shortChanged)
             {
-                body.color = normal;
-                costText.color = costColor;
+                body.color = Color.Lerp(normal, _revealBody, reveal);
+                costText.color = Color.Lerp(costColor, _revealCost, reveal);
             }
             _shownState = state;
             _wasRejecting = rejecting;
+            _wasRevealing = reveal > 0f;
 
             var selected = battle.Deployment.Selected;
             selectedFrame.enabled = selected != null && selected.Id == unit.Id;

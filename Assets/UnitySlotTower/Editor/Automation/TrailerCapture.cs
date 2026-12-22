@@ -277,6 +277,12 @@ namespace UnitySlotTower.Editor.Automation
                     case "selectcard":
                         typeof(RewardChoiceScreen).GetMethod("Select", Private).Invoke(_run.RewardScreen, new object[] { int.Parse(a[1]) });
                         break;
+                    case "result":
+                        // リザルトを直接開く（clear はステージ8まで終えた扱い、over はいまのステージで負けた扱い）。
+                        var cleared = a[1] == "clear";
+                        var screen = Object.FindAnyObjectByType<ResultScreen>(FindObjectsInactive.Include);
+                        typeof(ResultScreen).GetMethod("Show", Private).Invoke(screen, new object[] { _battle.Run, cleared });
+                        break;
                     case "rec":
                         _recorder?.Dispose();
                         _recorder = new Recorder(Path.Combine(_folder, a[1]), _ffmpeg);

@@ -105,10 +105,14 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             yield return PlayUntilFinished(battle);
             Assert.That(battle.Run.Phase, Is.EqualTo(WavePhase.GameOver), "ライフ0でゲームオーバーにならない");
             yield return null;
-            Assert.That((result.IsOpen, result.IsClear, Text(result, "floorText"), battle.IsInputBlocked, cabinet.InputLocked),
-                Is.EqualTo((true, false, "1", true, true)), "ゲームオーバーのリザルトが開かない／到達ステージが違う／操作を止めない");
+            Assert.That((result.IsOpen, result.IsClear, battle.IsInputBlocked, cabinet.InputLocked),
+                Is.EqualTo((true, false, true, true)), "ゲームオーバーのリザルトが開かない／到達ステージが違う／操作を止めない");
             Assert.That((Text(result, "moneyText"), Text(result, "slotCoinsText")),
                 Is.EqualTo(("¥" + oldState.Money.Coins, oldState.Coins.Coins.ToString())), "所持金・コインの表示が違う");
+            var track = result.Track;
+            var lights = Object.FindAnyObjectByType<SlotCabinetLights>();
+            Assert.That((track.Count, track.Cleared, track.Current, track.IsDanger, track.DotColor(1), lights.HasMood),
+                Is.EqualTo((8, 0, 1, true, StageTrack.DangerColor, true)), "spec 029 AC-004: 負けたステージが赤い丸にならない／筐体の光が変わらない");
             battle.SetPaused(true);
             Assert.That(battle.IsPaused, Is.False, "リザルト中に一時停止できてしまう");
             Assert.That((result.StageRetryButton.gameObject.activeSelf, result.RetryButton.gameObject.activeSelf, result.Selected),
@@ -119,6 +123,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             yield return Press(Key.Enter, () => !result.IsOpen);
             Assert.That((Object.FindAnyObjectByType<BattleController>() == battle, run.State == oldState, result.IsOpen),
                 Is.EqualTo((true, true, false)), "やり直しでシーンが読み込み直された／リザルトが閉じない");
+            Assert.That(lights.HasMood, Is.False, "spec 029: やり直しで筐体の光が普段に戻らない");
             Assert.That((battle.StageNumber, battle.NodeCount, battle.Field.Life, oldState.Money.Coins, oldState.Coins.Coins),
                 Is.EqualTo((1, nodes + 1, startLife, startMoney, startCoins)), "やり直しでステージ1の開始時に戻らない");
 
@@ -215,8 +220,11 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                 "ステージ8を終えてもクリアにならない");
             Assert.That(stages, Is.EqualTo(Enumerable.Range(1, 8)), "ステージを1から8の順に通っていない");
             yield return null;
-            Assert.That((result.IsOpen, result.IsClear, Text(result, "floorText")),
-                Is.EqualTo((true, true, "8")), "クリアのリザルトが開かない／到達ステージが違う");
+            Assert.That((result.IsOpen, result.IsClear), Is.EqualTo((true, true)), "クリアのリザルトが開かない");
+            var presented = Time.realtimeSinceStartup + 5f;
+            while (result.IsPresenting && Time.realtimeSinceStartup < presented) yield return null;
+            Assert.That((result.Track.Count, result.Track.Cleared, result.Track.Current, result.Track.DotColor(8)),
+                Is.EqualTo((8, 8, 0, StageTrack.ClearedColor)), "spec 029 AC-004: 8つの丸がすべて金にならない");
             Assert.That((result.RetryButton.gameObject.activeSelf, result.StageRetryButton.gameObject.activeSelf),
                 Is.EqualTo((true, false)), "spec 010 FR-204: クリアのリザルトが もう一度・タイトル の2つでない");
             Assert.That((Text(result, "moneyText"), Text(result, "slotCoinsText")),

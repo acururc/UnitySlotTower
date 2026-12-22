@@ -2,7 +2,8 @@
 
 ## 現在の作業
 
-更新: 2026-12-22 Asia/Tokyo / 状態: **spec 028（[`specs/028-reward-shift/spec.md`](../../specs/028-reward-shift/spec.md)、2026-12-14 承認、3択の札を「1つ +1・1つ -1、ランダム」に、コインの重みを3に）は T001・T002・T004（見た目を案 A に）・T005（割合の中央そろえ・図柄の色の光・下げる側の並び）・T003（画像 `Artifacts/Automation/Editor/reward-028-b5.png`・`reward-028-b6.png` をユーザーが承認）まで完了（2026-12-22）。次は spec 029（[`specs/029-entry-exit-screens/spec.md`](../../specs/029-entry-exit-screens/spec.md)、タイトル・ステージ開始・リザルトの見た目。見本 `Artifacts/design/029-screens/mock.png`）で、ユーザーの承認待ち（未実装）。** 分析 `docs/GAME_ANALYSIS.md` は所見2だけ残した（ほかはユーザー判断で変更しない、2026-12-14）。spec 027・026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+更新: 2026-12-22 Asia/Tokyo / 状態: **spec 029（[`specs/029-entry-exit-screens/spec.md`](../../specs/029-entry-exit-screens/spec.md)、2026-12-22 承認、タイトル・ステージ開始・リザルトの作り直し）は実装と検証まで完了。残りは T006（画像 `Artifacts/design/029-screens/final/` をユーザーが確認）だけ。** spec 028 は完了。目的は「ゲーム全体の質を上げる」（2026-12-22 ユーザー）。次の候補はヘルプ画面（未承認。見本を出して承認を取ってから）。
+- spec 029 の Setup は `Game Entry and Exit Screens (spec 029)` → `Title Screen (spec 029)` の順。筐体（T614）・音（spec 014）・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで両方を再実行する（Title は Game の筐体の写し）。部品は plan.md。
 - 抽選表の合計の決まりは 21（`SlotPatterns.PatternCount`、spec 001 D-60 の20から）。3択の札は `run_rewards.csv` の雛形1行 `shift` から `RunState.DrawRewards` が作る（id `shift:<上げ>><下げ>`）。下げ側の下限は `RunState.SymbolWeight`（RunController が `SlotCabinet.DrawWeight` をつなぐ）。
 - キーボードのテストは `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView` と `backgroundBehavior = IgnoreFocus` を SetUp で設定する（ないと Editor のフォーカスしだいで落ちる。2026-12-14 に `PauseScreenTests`・`RewardChoiceTests` に足した）。
 - Editor で開いているシーンのファイルを git などで書き換えると、Editor に「Reload」の確認が出てテストが止まる。書き換える前に別のシーンを開く。
@@ -10,9 +11,9 @@
 - Setup `Pause Screen (spec 026)` は、`Sound (spec 014)`・`Pause Menu (T423)`・ヘルプの Setup・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで再実行する。移したボタンの `TextModeLayout` の位置も板の中へ書き換える。
 - 表示: 上端の帯の `Stage Plate`、所持金のつまみの子 `Deploy Plate`（spec 025）。
 - 見た目: `Runtime/Ui/NeonFrame.cs`（光る線の枠）。プロジェクトはリニア色空間なので半透明は見本より薄い色が強く・暗幕が薄く出る。見本どおりにするには `NeonFrame.LightAlpha`・`DarkAlpha` で補正する。
-- 最後の検証: 2026-12-22 は PlayMode `RewardChoiceTests`・`PauseScreenTests` 9/9 とハーネス 8/8 だけ。全件は 2026-12-14 が最後: EditMode 全件 714/714、PlayMode 全件 成功100・スキップ1・失敗0、ハーネス 8/8。Unity 自動操作は停止済み（8080 閉）。
+- 最後の検証: 2026-12-22 は spec 029 の対象9クラス（PlayMode 54/54）とハーネス 8/8 だけ。全件は 2026-12-14 が最後: EditMode 全件 714/714、PlayMode 全件 成功100・スキップ1・失敗0、ハーネス 8/8。Unity 自動操作は停止済み（8080 閉）。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
-- 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
+- 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンの音量も作り直すので、そのあと spec 029 の2つを再実行する。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 - 紹介映像（PV、2026-12-22、git 管理外）: 完成品は `Artifacts/design/trailer/SlotTower_PV_1080p60.mp4`（1080p60、約50秒）。作り直しは `shots/*.txt`（撮影の台本）→ `tools/shoot.ps1`（`Editor/Automation/TrailerCapture.cs` で撮る。本番は `-Width 2400 -Out final`）→ `edit/timeline.js`（構成）→ `edit/text.js`・`edit/mix.js final`・`TAKE=final node edit/render.js final 1920 <出力>`。PV の作業は停止中（ユーザーが最後に頼むまで触らない。素材 raw・final は 2026-12-22 に削除済みなので、作り直しは撮影から）。撮影で見つけた不具合（未修正）: 所持金が5桁になると `Deploy Plate` の数字が2行に折り返す。
 

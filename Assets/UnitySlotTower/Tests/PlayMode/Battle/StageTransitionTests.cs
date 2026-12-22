@@ -100,6 +100,20 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             }
         }
 
+        [UnityTest]
+        [Description("spec 029 AC-005: 所持金が5桁でも折り返さず1行で、札の幅に収まる")]
+        public IEnumerator Money_Of_Five_Digits_Stays_On_One_Line()
+        {
+            GameSession.SetTextMode(false);
+            _battle.Wallet.Add(99999 - _battle.Wallet.Coins);
+            yield return null;
+            yield return null;
+            var text = Object.FindAnyObjectByType<OperationBarStatus>().MoneyRect.GetComponent<TMPro.TMP_Text>();
+            text.ForceMeshUpdate();
+            Assert.That((text.text, text.textInfo.lineCount), Is.EqualTo(("¥99999", 1)), "所持金が1行にならない");
+            Assert.That(text.textBounds.size.x, Is.LessThanOrEqualTo(text.rectTransform.rect.width + 1f), "所持金が札からはみ出す");
+        }
+
         private IEnumerator Presentation(bool textMode)
         {
             GameSession.SetTextMode(textMode);
@@ -111,8 +125,12 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var exit = path.Cells[0];
             var goal = path.Cells[path.Cells.Count - 1];
             yield return null;
-            Assert.That((intro.IsShowing, intro.BackgroundAlpha, intro.IconAlpha, intro.IsNodeNameVisible),
-                Is.EqualTo((true, 1f, 1f, textMode)), "暗い背景とマスの絵（文字あり版は名前）が出ない");
+            Assert.That((intro.IsShowing, intro.IconAlpha, intro.IsNodeNameVisible),
+                Is.EqualTo((true, 1f, textMode)), "中央の帯（文字あり版は名前）が出ない");
+            Assert.That(intro.BackgroundAlpha, Is.InRange(0.3f, 0.8f), "spec 029 FR-003: 盤面が暗く透けて見えない");
+            Assert.That((intro.StageNumberText, intro.Track.Count, intro.Track.Cleared, intro.Track.Current, intro.Track.IsDanger),
+                Is.EqualTo((_battle.StageNumber.ToString(), _battle.StageCount, _battle.StageNumber - 1, _battle.StageNumber, false)),
+                "spec 029 FR-003: ステージの数字と進み具合の丸が合わない");
             for (var y = 0; y < map.Height; y++)
                 for (var x = 0; x < map.Width; x++)
                 {

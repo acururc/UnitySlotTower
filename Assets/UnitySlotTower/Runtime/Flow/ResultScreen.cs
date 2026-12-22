@@ -13,7 +13,7 @@ namespace UnitySlotTower.Flow
 {
     /// <summary>
     /// Game シーンのリザルト（T402、FR-005、plan 4章）。最終ウェーブを終える（クリア）かライフが0になる（ゲームオーバー）と開き、
-    /// 結果のアイコン、到達した階、所持金、コインを出す。ボタンは左右に2つで、右は ◀（タイトルへ戻る）。左はゲームオーバーなら
+    /// 結果の絵、到達したステージの丸（spec 029）、所持金、コインを出す。ボタンは左右に2つで、右は ◀（タイトルへ戻る）。左はゲームオーバーなら
     /// ▶＋旗（負けたステージの始めからやり直す: spec 010）、クリアなら ▶（Game を読み込み直してステージ1から: AC-004）。
     /// マウスはクリック、キーボードは左右で選んで Enter。
     /// </summary>
@@ -31,7 +31,12 @@ namespace UnitySlotTower.Flow
         [SerializeField] private GameObject panel;
         [SerializeField] private GameObject clearIcon;
         [SerializeField] private GameObject gameOverIcon;
-        [SerializeField] private TMP_Text floorText;
+        [Tooltip("到達したステージを示す丸の列（spec 029 FR-006）。")]
+        [SerializeField] private StageTrack stageTrack;
+        [Tooltip("筐体の光。クリアは金、ゲームオーバーは弱い白にする（spec 029 FR-005）。")]
+        [SerializeField] private SlotCabinetLights lights;
+        [Tooltip("クリアでトロフィーが止まるときの閃光（spec 029）。")]
+        [SerializeField] private Image clearFlash;
         [Tooltip("所持金（T402 の版では所持コインの欄だった。中身は当時から所持金の財布）。")]
         [FormerlySerializedAs("coinsText")]
         [SerializeField] private TMP_Text moneyText;
@@ -53,8 +58,27 @@ namespace UnitySlotTower.Flow
         private int _openedFrame = -1;
         private bool _showsStageRetry;
 
+        // クリアの見せ方（秒）: トロフィー → 丸が左から灯る → 所持金を数え上げる。ボタンは初めから押せる。
+        private const float TrackFrom = 0.4f;
+        private const float TrackTo = 1f;
+        private const float MoneyTo = 1.5f;
+        private const float MoneyPopSeconds = 0.18f;
+        private const float FlashFrom = 0.22f;
+        private const float FlashSeconds = 0.45f;
+        private float _time;
+        private int _litStages;
+        private long _money;
+
+        private static readonly Color ClearLight = new Color(1f, 0.72f, 0.18f);
+        private static readonly Color GameOverLight = new Color(0.55f, 0.6f, 0.7f);
+
         /// <summary>開いているか。</summary>
         public bool IsOpen => panel.activeSelf;
+
+        public StageTrack Track => stageTrack;
+
+        /// <summary>クリアの丸と所持金を見せている途中か。</summary>
+        public bool IsPresenting { get; private set; }
 
         /// <summary>開いた結果がクリアか（開いていないときは false）。</summary>
         public bool IsClear { get; private set; }
@@ -96,6 +120,7 @@ namespace UnitySlotTower.Flow
 
         private void Update()
         {
+            if (IsPresenting) Present();
             var current = battle.Run;
             if (IsOpen || current == null || !battle.IsFinished)
             {
@@ -105,20 +130,57 @@ namespace UnitySlotTower.Flow
             Open(current);
         }
 
-        private void Open(BattleNodeRun current)
+        private void Open(BattleNodeRun current) => Show(current, current.IsRunCleared);
+
+        private void Show(BattleNodeRun current, bool cleared)
         {
-            IsClear = current.IsRunCleared;
+            IsClear = cleared;
             clearIcon.SetActive(IsClear);
             gameOverIcon.SetActive(!IsClear);
             // 到達したステージ・所持金・コイン（T350d、spec 002 FR-101）。
             var state = current.State;
-            floorText.SetText("{0}", (float)state.StageIndex);
-            moneyText.SetText(NumericText.YenFormat, (float)state.Money.Coins);
+            _money = state.Money.Coins;
+            moneyText.SetText(NumericText.YenFormat, IsClear ? 0f : (float)_money);
             slotCoinsText.SetText("{0}", (float)state.Coins.Coins);
             LayOutButtons(!IsClear && stageRetryButton != null && run != null);
             _openedFrame = Time.frameCount;
             Select(0);
             panel.SetActive(true);
+            var stage = battle.StageNumber;
+            stageTrack.Show(battle, IsClear ? 0 : stage - 1, IsClear ? 0 : stage, !IsClear);
+            IsPresenting = IsClear;
+            _time = 0f;
+            _litStages = 0;
+            if (IsClear) Present();
+            if (lights == null) return;
+            if (IsClear) lights.SetMood(ClearLight, 1f, 1f);
+            else lights.SetMood(GameOverLight, 0.35f, 0f);
+        }
+
+        private void Present()
+        {
+            _time += Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
+            var flash = Mathf.Clamp01((_time - FlashFrom) / FlashSeconds);
+            var color = clearFlash.color;
+            color.a = _time < FlashFrom ? 0f : (1f - flash) * (1f - flash);
+            clearFlash.color = color;
+
+            var count = battle.StageCount;
+            var lit = Mathf.Clamp(Mathf.FloorToInt((_time - TrackFrom) / (TrackTo - TrackFrom) * (count - 1)) + 1, 0, count);
+            if (_time < TrackFrom) lit = 0;
+            if (lit != _litStages)
+            {
+                stageTrack.Show(battle, lit, 0, false);
+                for (var number = _litStages + 1; number <= lit; number++) stageTrack.Pop(number);
+                _litStages = lit;
+            }
+
+            var counted = Mathf.InverseLerp(TrackTo, MoneyTo, _time);
+            moneyText.SetText(NumericText.YenFormat, Mathf.Floor(_money * (1f - (1f - counted) * (1f - counted))));
+            // 数え終わったら数字を一度弾ませる。
+            var pop = Mathf.Clamp01((_time - MoneyTo) / MoneyPopSeconds);
+            moneyText.rectTransform.localScale = Vector3.one * (counted < 1f ? 1f : Mathf.Lerp(1.12f, 1f, pop));
+            if (pop >= 1f) IsPresenting = false;
         }
 
         // 左のボタン: ゲームオーバーはやり直し、クリアはステージ1から（spec 010 FR-202・FR-204）。2つは同じ位置にある。
@@ -141,6 +203,7 @@ namespace UnitySlotTower.Flow
             }
 
             panel.SetActive(false);
+            if (lights != null) lights.ClearMood();
             run.RetryStage();
         }
 

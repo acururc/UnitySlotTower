@@ -10,7 +10,9 @@ namespace UnitySlotTower.Ui
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class NeonFrame : MaskableGraphic
     {
-        private const int CornerSegments = 6;
+        private const int CornerSegments = 12;
+        // 縁の階段状のぎざぎざを消す、透明へのぼかしの幅。
+        private const float Feather = 1.6f;
         private const int Points = CornerSegments * 4 + 4;
 
         [SerializeField] private float radius = 28f;
@@ -70,7 +72,14 @@ namespace UnitySlotTower.Ui
                 Ring(vh, rect, line + glowIn * 0.5f, Tint(innerGlowAlpha * 0.3f), line, Tint(innerGlowAlpha));
             }
 
-            if (line > 0f) Ring(vh, rect, line, lineColor, 0f, lineColor);
+            if (line > 0f)
+            {
+                var clear = new Color(lineColor.r, lineColor.g, lineColor.b, 0f);
+                Ring(vh, rect, line + Mathf.Min(Feather, half - line), clear, line, lineColor);
+                Ring(vh, rect, line, lineColor, 0f, lineColor);
+                Ring(vh, rect, 0f, lineColor, -Feather, clear);
+            }
+
             if (outerGlow > 0f && outerGlowAlpha > 0f)
             {
                 Ring(vh, rect, 0f, Tint(outerGlowAlpha), -outerGlow * 0.4f, Tint(outerGlowAlpha * 0.35f));

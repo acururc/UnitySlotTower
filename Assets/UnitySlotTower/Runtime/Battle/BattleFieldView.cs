@@ -73,6 +73,7 @@ namespace UnitySlotTower.Battle
         private Battlefield _observed;
         private sealed class PathLine
         {
+            public bool Ending;
             public Transform Root;
             public Vector3[] Points;
             public Quaternion[] Headings;
@@ -134,7 +135,7 @@ namespace UnitySlotTower.Battle
         private void OnSpawn(MapPath path)
         {
             var cell = path.Cells[0];
-            if (ShowingAllPaths) HideAllPaths();
+            if (ShowingAllPaths) EndAllPaths();
             if (_lines.TryGetValue(path.Id, out var line))
             {
                 if (_battleTime - line.LastSpawn >= BattlePresentationTiming.PathCueGap)
@@ -825,12 +826,13 @@ namespace UnitySlotTower.Battle
             foreach (var dash in line.Shadows) dash.localScale = new Vector3(0.065f, 0.012f, 0.22f) * scale;
         }
 
-        public bool IsPathVisible(string id) => _lines.TryGetValue(id, out var line) && line.Root.gameObject.activeSelf;
+        public bool IsPathVisible(string id) => _lines.TryGetValue(id, out var line) && line.Root.gameObject.activeSelf && !line.Ending;
         public bool PathHasGroundShadow(string id) => _lines.TryGetValue(id, out var line) && line.Shadows.Length > 0;
 
         public void ShowPath(string id, float seconds)
         {
             if (!_lines.TryGetValue(id, out var line)) return;
+            line.Ending = false;
             line.Remaining = ShowingAllPaths ? float.PositiveInfinity : Mathf.Max(0f, seconds);
             PositionArrows(line);
             ScaleLine(line, 1f);
@@ -841,6 +843,17 @@ namespace UnitySlotTower.Battle
         {
             ShowingAllPaths = true;
             foreach (var id in _lines.Keys) ShowPath(id, float.PositiveInfinity);
+        }
+
+        /// <summary>開始の演出で出した全部の進路を、敵の合図と同じ縮み方で消す（1コマで消すと点滅に見える）。</summary>
+        public void EndAllPaths()
+        {
+            ShowingAllPaths = false;
+            foreach (var line in _lines.Values)
+            {
+                line.Ending = true;
+                line.Remaining = 0f;
+            }
         }
 
         public void HideAllPaths()

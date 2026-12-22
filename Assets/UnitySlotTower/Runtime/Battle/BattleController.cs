@@ -158,6 +158,9 @@ namespace UnitySlotTower.Battle
         /// <summary>ステージの数（stages.csv の行数）。<see cref="Initialize"/> で読む。</summary>
         public int StageCount => _stages?.Count ?? 0;
 
+        /// <summary>ステージ number（1〜）にボスがいるか。</summary>
+        public bool IsBossStage(int number) => _stages != null && _stages.Stages[number - 1].BossId != null;
+
         /// <summary>このシーン（1回のプレイ）で入った戦闘マスの数。いまの戦闘マスが何番目か（説明の撤退の題目に使う）。</summary>
         public int NodeCount { get; private set; }
 

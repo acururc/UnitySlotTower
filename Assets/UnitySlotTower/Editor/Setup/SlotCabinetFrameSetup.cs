@@ -21,9 +21,9 @@ namespace UnitySlotTower.Editor.Setup
     /// </summary>
     internal static class SlotCabinetFrameSetup
     {
-        private const string ModelName = "Cabinet Model";
+        internal const string ModelName = "Cabinet Model";
         private const string OldFrameName = "Cabinet Frame";
-        private const string WindowLightsName = "Window Lights";
+        internal const string WindowLightsName = "Window Lights";
         private const string ButtonDeckName = "Button Deck";
         private const string RootName = "Portrait Root";
         private const string MaterialFolder = "Assets/UnitySlotTower/Art/Materials/Cabinet";

@@ -98,6 +98,13 @@ namespace UnitySlotTower.Slot
         [SerializeField] private int wavesPerBet = 1;
         [SerializeField] private float flashGainPerBet = 0.3f;
 
+        // 画面の雰囲気の色（spec 029: ボスの開始・リザルト・タイトル）。0 = 普段（賭け数の段階）… 1 = 雰囲気の色。
+        private bool _hasMood;
+        private float _mood;
+        private Color _moodColor;
+        private float _moodLevel;
+        private float _moodChase;
+
         private float _tier;
         private float _breathPhase;
         private float _chasePhase;
@@ -132,9 +139,26 @@ namespace UnitySlotTower.Slot
         public float BetTier => _tier;
 
         /// <summary>今の普段の明るさ（揺れを除く）と追いかけの強さ（spec 017 FR-006）。</summary>
-        public float IdleLevelNow => Tiered(idleLevel, bet2Level, bet3Level);
+        public float IdleLevelNow => Mathf.Lerp(Tiered(idleLevel, bet2Level, bet3Level), _moodLevel, _mood);
 
-        public float ChaseNow => Tiered(0f, bet2Chase, bet3Chase);
+        public float ChaseNow => Mathf.Lerp(Tiered(0f, bet2Chase, bet3Chase), _moodChase, _mood);
+
+        /// <summary>雰囲気の色を使っているか（spec 029）。</summary>
+        public bool HasMood => _hasMood;
+
+        public Color MoodColor => _moodColor;
+
+        /// <summary>普段の光を、画面の雰囲気の色・明るさ・追いかけの強さへなめらかに替える（spec 029）。</summary>
+        public void SetMood(Color color, float level, float chase)
+        {
+            _hasMood = true;
+            _moodColor = color;
+            _moodLevel = level;
+            _moodChase = chase;
+        }
+
+        /// <summary>賭け数の段階の光へ戻す。</summary>
+        public void ClearMood() => _hasMood = false;
 
         /// <summary>直近の揃いの波の数（賭け枚数で増える、spec 017 FR-007）。</summary>
         public int FlashWaveCount => _waves;
@@ -243,10 +267,11 @@ namespace UnitySlotTower.Slot
 
             // 賭け数の段階へなめらかに寄せる（spec 017 FR-006）。
             _tier = Mathf.MoveTowards(_tier, TargetTier(), tierBlendSpeed * seconds);
+            _mood = Mathf.MoveTowards(_mood, _hasMood ? 1f : 0f, tierBlendSpeed * seconds);
             _breathPhase += seconds * Tiered(1f, bet2BreathSpeed, bet3BreathSpeed) / Mathf.Max(0.1f, breathSeconds);
             _chasePhase = Mathf.Repeat(_chasePhase + seconds * chaseLapsPerSecond, 1f);
             var level = IdleLevelNow + breathAmount * Mathf.Sin(_breathPhase * Mathf.PI * 2f);
-            var idle = Color.Lerp(offColor, Tiered(idleColor, bet2Color, bet3Color), Mathf.Clamp01(level));
+            var idle = Color.Lerp(offColor, Color.Lerp(Tiered(idleColor, bet2Color, bet3Color), _moodColor, _mood), Mathf.Clamp01(level));
             var after = Afterglow();
             PaintStrips(idle, level, after);
             PaintWindow(idle, level, after);

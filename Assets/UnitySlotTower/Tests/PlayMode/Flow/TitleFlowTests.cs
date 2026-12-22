@@ -8,6 +8,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnitySlotTower.Flow;
+using UnitySlotTower.Slot;
 using UnitySlotTower.Battle;
 
 namespace UnitySlotTower.Tests.PlayMode.Flow
@@ -80,6 +81,33 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
 
             yield return Press(Key.Enter, () => SceneManager.GetActiveScene().name == GameSession.GameScene);
             yield return WaitForStageOne();
+        }
+
+        [UnityTest]
+        [Description("spec 029 AC-002: タイトルのリールは回り続けるが、抽選・コインを持つ筐体はなく、Game の抽選の乱数にも触らない")]
+        public IEnumerator Title_Reels_Keep_Turning_Without_A_Slot_Machine()
+        {
+            var reels = Object.FindObjectsByType<SlotReelView>(FindObjectsSortMode.None);
+            Assert.That((reels.Length, Object.FindAnyObjectByType<SlotCabinet>() == null), Is.EqualTo((3, true)),
+                "リールが3本でない／抽選をする筐体がタイトルにある");
+            var before = System.Array.ConvertAll(reels, r => r.PressPosition);
+            var limit = Time.realtimeSinceStartup + 6f;
+            while (System.Linq.Enumerable.Any(System.Linq.Enumerable.Range(0, 3), i => reels[i].PressPosition == before[i]) &&
+                   Time.realtimeSinceStartup < limit) yield return null;
+            for (var i = 0; i < reels.Length; i++)
+                Assert.That((reels[i].IsSpinning, reels[i].PressPosition != before[i]), Is.EqualTo((true, true)), $"リール {i} が回っていない");
+            Assert.That(Object.FindAnyObjectByType<SlotCabinetLights>().HasMood, Is.True, "筐体の光が待ち受けの見た目にならない");
+        }
+
+        [UnityTest]
+        [Description("spec 029 AC-002: ロゴ右下の隠しボタンが残っていて、押すと文字あり版に切り替わる")]
+        public IEnumerator Hidden_Button_On_The_Logo_Still_Switches_Text_Mode()
+        {
+            var before = GameSession.TextMode;
+            yield return Click(_title.TextModeButton.name);
+            var after = GameSession.TextMode;
+            GameSession.SetTextMode(before);
+            Assert.That(after, Is.EqualTo(!before), "隠しボタンで切り替わらない");
         }
 
         [UnityTest]
