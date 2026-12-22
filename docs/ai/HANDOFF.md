@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-22 Asia/Tokyo / 状態: **spec 028（[`specs/028-reward-shift/spec.md`](../../specs/028-reward-shift/spec.md)、2026-12-14 承認、3択の札を「1つ +1・1つ -1、ランダム」に、コインの重みを3に）は T001・T002・T004（見た目を案 A に）・T005（割合の中央そろえ・図柄の色の光・下げる側の並び）・T003（画像 `Artifacts/Automation/Editor/reward-028-b5.png`・`reward-028-b6.png` をユーザーが承認）まで完了（2026-12-22）。進行中の作業はなし。** 分析 `docs/GAME_ANALYSIS.md` は所見2だけ残した（ほかはユーザー判断で変更しない、2026-12-14）。spec 027・026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+更新: 2026-12-22 Asia/Tokyo / 状態: **spec 028（[`specs/028-reward-shift/spec.md`](../../specs/028-reward-shift/spec.md)、2026-12-14 承認、3択の札を「1つ +1・1つ -1、ランダム」に、コインの重みを3に）は T001・T002・T004（見た目を案 A に）・T005（割合の中央そろえ・図柄の色の光・下げる側の並び）・T003（画像 `Artifacts/Automation/Editor/reward-028-b5.png`・`reward-028-b6.png` をユーザーが承認）まで完了（2026-12-22）。次は spec 029（[`specs/029-entry-exit-screens/spec.md`](../../specs/029-entry-exit-screens/spec.md)、タイトル・ステージ開始・リザルトの見た目。見本 `Artifacts/design/029-screens/mock.png`）で、ユーザーの承認待ち（未実装）。** 分析 `docs/GAME_ANALYSIS.md` は所見2だけ残した（ほかはユーザー判断で変更しない、2026-12-14）。spec 027・026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
 - 抽選表の合計の決まりは 21（`SlotPatterns.PatternCount`、spec 001 D-60 の20から）。3択の札は `run_rewards.csv` の雛形1行 `shift` から `RunState.DrawRewards` が作る（id `shift:<上げ>><下げ>`）。下げ側の下限は `RunState.SymbolWeight`（RunController が `SlotCabinet.DrawWeight` をつなぐ）。
 - キーボードのテストは `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView` と `backgroundBehavior = IgnoreFocus` を SetUp で設定する（ないと Editor のフォーカスしだいで落ちる。2026-12-14 に `PauseScreenTests`・`RewardChoiceTests` に足した）。
 - Editor で開いているシーンのファイルを git などで書き換えると、Editor に「Reload」の確認が出てテストが止まる。書き換える前に別のシーンを開く。
@@ -14,7 +14,7 @@
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
 - 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
-- 紹介映像（PV、2026-12-22、git 管理外）: 完成品は `Artifacts/design/trailer/SlotTower_PV_1080p60.mp4`（1080p60、約50秒）。作り直しは `shots/*.txt`（撮影の台本）→ `tools/shoot.ps1`（`Editor/Automation/TrailerCapture.cs` で撮る。本番は `-Width 2400 -Out final`）→ `edit/timeline.js`（構成）→ `edit/text.js`・`edit/mix.js final`・`TAKE=final node edit/render.js final 1920 <出力>`。ユーザーの確認待ち。撮影で見つけた不具合（未修正）: 所持金が5桁になると `Deploy Plate` の数字が2行に折り返す。
+- 紹介映像（PV、2026-12-22、git 管理外）: 完成品は `Artifacts/design/trailer/SlotTower_PV_1080p60.mp4`（1080p60、約50秒）。作り直しは `shots/*.txt`（撮影の台本）→ `tools/shoot.ps1`（`Editor/Automation/TrailerCapture.cs` で撮る。本番は `-Width 2400 -Out final`）→ `edit/timeline.js`（構成）→ `edit/text.js`・`edit/mix.js final`・`TAKE=final node edit/render.js final 1920 <出力>`。PV の作業は停止中（ユーザーが最後に頼むまで触らない。素材 raw・final は 2026-12-22 に削除済みなので、作り直しは撮影から）。撮影で見つけた不具合（未修正）: 所持金が5桁になると `Deploy Plate` の数字が2行に折り返す。
 
 ### 作業の注意
 - 撮影のこつ: 3択を案内の途中で開くと、暗幕と `Slot Area/Lever Hint` の矢印が重なって写る（消してから撮る）。ステージ1は暗幕（`Shade *` の Graphic）を無効にする。別ステージは `RunController.State.AdvanceStage()`（StageIndex は1始まり）と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。置く光は `State.Money.Add(500)` の後 `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。code execute は `-f ファイル` で渡す（引数の引用符が崩れるため）。
