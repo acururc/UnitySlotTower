@@ -33,6 +33,9 @@ namespace UnitySlotTower.Editor.Setup
         // 下げる図柄は色を落とす（見本の saturate .55 brightness .85 の代わり）。
         private static readonly Color DimSymbol = new Color(0.72f, 0.72f, 0.74f, 1f);
 
+        // 上げる図柄の後ろの光（spec 028 D6）。白いぼけた丸を図柄の色で染める。
+        private const string GlowSpritePath = "Assets/UnitySlotTower/Art/VFX/Coin/Coin Glow.png";
+        private const float GlowAlpha = 0.6f;
         private const string NumberFontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
         // 増える数字・▲の印の色と、減る数字・▼の印の色（spec 028 FR-004・FR-006）。
         private static readonly Color GainColor = new Color(0.427f, 1f, 0.541f);
@@ -51,6 +54,7 @@ namespace UnitySlotTower.Editor.Setup
         private const float CardTop = 0.785f;
 
         private static Sprite _knob;
+        private static Sprite _glow;
         private static TMP_FontAsset _numbers;
 
         [MenuItem("Tools/UnitySlotTower/Setup/Reward Choice Screen (spec 019)")]
@@ -67,6 +71,8 @@ namespace UnitySlotTower.Editor.Setup
             }
 
             _knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+            _glow = AssetDatabase.LoadAssetAtPath<Sprite>(GlowSpritePath);
+            if (_glow == null) Debug.LogError($"[SlotTower Setup] 光の絵がない: {GlowSpritePath}");
             _numbers = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
 
             var old = root.Find(RootName);
@@ -122,6 +128,20 @@ namespace UnitySlotTower.Editor.Setup
                 sprites.GetArrayElementAtIndex(i).objectReferenceValue = sprite;
             }
 
+            var glows = serialized.FindProperty("symbolGlows");
+            var glowColors = new[]
+            {
+                SlotSymbolArt.SevenColors[0], SlotSymbolArt.SevenColors[1], SlotSymbolArt.SevenColors[2],
+                SlotSymbolArt.SevenColors[3], new Color(0.35f, 0.7f, 0.95f), SlotSymbolArt.CoinColor, SlotAlignEffect.WhiteIce,
+            };
+            glows.arraySize = glowColors.Length;
+            for (var i = 0; i < glowColors.Length; i++)
+            {
+                var color = glowColors[i];
+                color.a = GlowAlpha;
+                glows.GetArrayElementAtIndex(i).colorValue = color;
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var runSerialized = new SerializedObject(run);
@@ -160,28 +180,30 @@ namespace UnitySlotTower.Editor.Setup
             Neon(rect, "Rim", -3f * k, Color.clear, DarkGold, 19f * k, 3f * k, 10f * k, 0.6f);
             Neon(rect, "Board", 0f, BoardFill, Gold, 16f * k, 3f * k, 0f, 0f);
 
-            // 主役: 上げる図柄・▲・割合（後の数字を大きく緑）。
+            // 主役: 上げる図柄（後ろに図柄の色の光）・▲・割合（後の数字を大きく緑）。
+            var glow = CreateImage("Glow", rect, new Vector2(0.03f, 0.56f), new Vector2(0.97f, 0.985f), Color.white, _glow);
             var icon = CreateImage("Icon", rect, new Vector2(0.145f, 0.607f), new Vector2(0.855f, 0.94f), Color.white, null);
             icon.preserveAspect = true;
             Badge(rect, "Up Badge", new Vector2(0.82f, 0.897f), 30f * k, true);
-            var share = CreateRect("Share", rect, new Vector2(0.02f, 0.44f), new Vector2(0.98f, 0.573f));
-            var nowShare = Number("Now", share, 0f, 0.44f, NowColor, 22f * k, TextAlignmentOptions.Right);
-            Arrow(share, 0.46f, 0.52f);
-            var afterShare = Number("After", share, 0.54f, 1f, GainColor, 30f * k, TextAlignmentOptions.Left);
+            var share = ShareRow(rect, new Vector2(0.05f, 0.42f), new Vector2(0.95f, 0.553f), 4f * k);
+            var nowShare = Number("Now", share, NowColor, 19f * k);
+            Arrow(share, 9f * k, 14f * k);
+            var afterShare = Number("After", share, GainColor, 27f * k);
 
-            // 代償: 暗いくぼみに下げる図柄（小・色を落とす）・▼・割合（減る数字は赤）。
+            // 代償: 暗いくぼみに、主役と同じ並び（絵・右上に▼・下に割合）で下げる図柄（小・色を落とす）。減る数字は赤。
             var tray = CreateRect("Down", rect, new Vector2(0.071f, 0.033f), new Vector2(0.929f, 0.307f));
             Neon(tray, "Tray", 0f, TrayFill, Color.clear, 10f * k, 0f, 0f, 0f);
-            var downIcon = CreateImage("Icon", tray, new Vector2(0.03f, 0.1f), new Vector2(0.43f, 0.9f), DimSymbol, null);
+            var downIcon = CreateImage("Icon", tray, new Vector2(0.18f, 0.42f), new Vector2(0.82f, 0.94f), DimSymbol, null);
             downIcon.preserveAspect = true;
-            Badge(tray, "Down Badge", new Vector2(0.4f, 0.3f), 22f * k, false);
-            var downShare = CreateRect("Share", tray, new Vector2(0.45f, 0.15f), new Vector2(0.99f, 0.85f));
-            var downNowShare = Number("Now", downShare, 0f, 0.45f, NowColor, 18f * k, TextAlignmentOptions.Right);
-            Arrow(downShare, 0.47f, 0.55f);
-            var downAfterShare = Number("After", downShare, 0.57f, 1f, LossColor, 18f * k, TextAlignmentOptions.Left);
+            Badge(tray, "Down Badge", new Vector2(0.86f, 0.78f), 20f * k, false);
+            var downShare = ShareRow(tray, new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.4f), 3f * k);
+            var downNowShare = Number("Now", downShare, NowColor, 15f * k);
+            Arrow(downShare, 7f * k, 10f * k);
+            var downAfterShare = Number("After", downShare, LossColor, 17f * k);
 
             card.FindPropertyRelative("button").objectReferenceValue = button;
             card.FindPropertyRelative("icon").objectReferenceValue = icon;
+            card.FindPropertyRelative("glow").objectReferenceValue = glow;
             card.FindPropertyRelative("nowShare").objectReferenceValue = nowShare;
             card.FindPropertyRelative("afterShare").objectReferenceValue = afterShare;
             card.FindPropertyRelative("downRow").objectReferenceValue = tray.gameObject;
@@ -221,24 +243,39 @@ namespace UnitySlotTower.Editor.Setup
             triangle.Pointing = up ? TriangleGraphic.Direction.Up : TriangleGraphic.Direction.Down;
         }
 
-        private static void Arrow(RectTransform parent, float left, float right)
+        // 「いま ▶ 後」の行。桁数が変わっても、並び全体が札の中央にそろう。
+        private static RectTransform ShareRow(RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, float spacing)
         {
-            var arrow = CreateRect("Arrow", parent, new Vector2(left, 0.32f), new Vector2(right, 0.68f));
+            var row = CreateRect("Share", parent, anchorMin, anchorMax);
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = spacing;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = true;
+            return row;
+        }
+
+        private static void Arrow(RectTransform row, float width, float height)
+        {
+            var slot = CreateRect("Arrow", row, Vector2.zero, Vector2.one);
+            slot.gameObject.AddComponent<LayoutElement>().preferredWidth = width;
+            var arrow = CreateRect("Mark", slot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            arrow.sizeDelta = new Vector2(width, height);
             var triangle = arrow.gameObject.AddComponent<TriangleGraphic>();
             triangle.raycastTarget = false;
             triangle.color = new Color(0.81f, 0.84f, 0.89f);
         }
 
-        private static TextMeshProUGUI Number(string name, RectTransform parent, float left, float right, Color color, float maxSize,
-            TextAlignmentOptions alignment)
+        private static TextMeshProUGUI Number(string name, RectTransform row, Color color, float size)
         {
-            var text = CreateRect(name, parent, new Vector2(left, 0f), new Vector2(right, 1f)).gameObject.AddComponent<TextMeshProUGUI>();
+            var text = CreateRect(name, row, Vector2.zero, Vector2.one).gameObject.AddComponent<TextMeshProUGUI>();
             text.font = _numbers;
             text.text = "15%";
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 12;
-            text.fontSizeMax = maxSize;
-            text.alignment = alignment;
+            text.enableAutoSizing = false;
+            text.fontSize = size;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.alignment = TextAlignmentOptions.Center;
             text.color = color;
             text.raycastTarget = false;
             return text;

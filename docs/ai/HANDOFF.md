@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-14 Asia/Tokyo / 状態: **spec 028（[`specs/028-reward-shift/spec.md`](../../specs/028-reward-shift/spec.md)、2026-12-14 承認、3択の札を「1つ +1・1つ -1、ランダム」に、コインの重みを3に）は T001・T002・T004（見た目を案 A に）完了、T003（画像 `Artifacts/Automation/Editor/reward-028-a2.png` のユーザー確認）待ち。** 分析 `docs/GAME_ANALYSIS.md` は所見2だけ残した（ほかはユーザー判断で変更しない、2026-12-14）。spec 027・026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
+更新: 2026-12-22 Asia/Tokyo / 状態: **spec 028（[`specs/028-reward-shift/spec.md`](../../specs/028-reward-shift/spec.md)、2026-12-14 承認、3択の札を「1つ +1・1つ -1、ランダム」に、コインの重みを3に）は T001・T002・T004（見た目を案 A に）・T005（割合の中央そろえ・図柄の色の光・下げる側の並び、2026-12-22）完了、T003（画像 `Artifacts/Automation/Editor/reward-028-b5.png`・`reward-028-b6.png` のユーザー確認）待ち。** 分析 `docs/GAME_ANALYSIS.md` は所見2だけ残した（ほかはユーザー判断で変更しない、2026-12-14）。spec 027・026・025 は完了。spec 019 の T014（通しプレイ2周）と通しプレイの手応えは未確認。
 - 抽選表の合計の決まりは 21（`SlotPatterns.PatternCount`、spec 001 D-60 の20から）。3択の札は `run_rewards.csv` の雛形1行 `shift` から `RunState.DrawRewards` が作る（id `shift:<上げ>><下げ>`）。下げ側の下限は `RunState.SymbolWeight`（RunController が `SlotCabinet.DrawWeight` をつなぐ）。
 - キーボードのテストは `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView` と `backgroundBehavior = IgnoreFocus` を SetUp で設定する（ないと Editor のフォーカスしだいで落ちる。2026-12-14 に `PauseScreenTests`・`RewardChoiceTests` に足した）。
 - Editor で開いているシーンのファイルを git などで書き換えると、Editor に「Reload」の確認が出てテストが止まる。書き換える前に別のシーンを開く。
@@ -10,13 +10,13 @@
 - Setup `Pause Screen (spec 026)` は、`Sound (spec 014)`・`Pause Menu (T423)`・ヘルプの Setup・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで再実行する。移したボタンの `TextModeLayout` の位置も板の中へ書き換える。
 - 表示: 上端の帯の `Stage Plate`、所持金のつまみの子 `Deploy Plate`（spec 025）。
 - 見た目: `Runtime/Ui/NeonFrame.cs`（光る線の枠）。プロジェクトはリニア色空間なので半透明は見本より薄い色が強く・暗幕が薄く出る。見本どおりにするには `NeonFrame.LightAlpha`・`DarkAlpha` で補正する。
-- 最後の検証（2026-12-14）: EditMode 全件 714/714、PlayMode 全件 成功100・スキップ1・失敗0、ハーネス 8/8。Unity 自動操作は停止済み（8080 閉）。
+- 最後の検証: 2026-12-22 は PlayMode `RewardChoiceTests`・`PauseScreenTests` 9/9 とハーネス 8/8 だけ。全件は 2026-12-14 が最後: EditMode 全件 714/714、PlayMode 全件 成功100・スキップ1・失敗0、ハーネス 8/8。Unity 自動操作は停止済み（8080 閉）。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
 - 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンも作り直して fileID だけの差分が出るので、Title は git で戻す。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。
 
 ### 作業の注意
-- 撮影のこつ: ステージ1は暗幕（`Shade *` の Graphic）を無効にする。別ステージは `RunController.State.AdvanceStage()`（StageIndex は1始まり）と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。置く光は `State.Money.Add(500)` の後 `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。code execute は `-f ファイル` で渡す（引数の引用符が崩れるため）。
+- 撮影のこつ: 3択を案内の途中で開くと、暗幕と `Slot Area/Lever Hint` の矢印が重なって写る（消してから撮る）。ステージ1は暗幕（`Shade *` の Graphic）を無効にする。別ステージは `RunController.State.AdvanceStage()`（StageIndex は1始まり）と private `BeginStage` を反射で呼び、`BattleController.SkipShowcase = true`。置く光は `State.Money.Add(500)` の後 `UnitPlacementInput.SelectSlot(2=弓/1=剣士)`。code execute は `-f ファイル` で渡す（引数の引用符が崩れるため）。
 - テストの手順（ラッパーはリポジトリ直下から）: refresh → 約25秒 → code execute で `scriptCompilationFailed` と `isCompiling` を確認 → 対象クラスだけ `raw run_tests`（`groupNames`）を1回 → 同じ job_id を前景のループで poll（[`UNITY_AUTOMATION.md`](UNITY_AUTOMATION.md) の Tests 節、どのクラスかは `unity-verify`）。PlayMode 全件は約5分なので共通部分を変えたときだけ。`poll-test --wait` はすぐ返ることがあるので、ループに Start-Sleep を入れる。スクリプトは毎回 `$env:TEMP` などに作り直す。
 - 入力のテストは SetUp で実機のマウス・キーボードを止める。SetUp が失敗すると TearDown が走らず Editor の Game ビューを触れなくなる（2026-11-27 に発生）。`PlayModeTestSetup` の OneTimeTearDown で戻すようにした。それでも触れなければ code execute で `InputSystem.devices` を見て `EnableDevice`・`Test Keyboard*` を `RemoveDevice`。
 - PlayMode の実行中に Play を止めて打ち切ると、ジョブが `tests_running` のまま残り、Editor の再起動まで新しいテストを流せない。止めずに最後まで待つ。

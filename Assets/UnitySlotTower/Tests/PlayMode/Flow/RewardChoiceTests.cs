@@ -108,6 +108,18 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                 .GetField("cards", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .GetValue(screen);
 
+        private static void AssertCentered(RewardChoiceScreen.Card card, TMPro.TMP_Text now, TMPro.TMP_Text after, string side)
+        {
+            var root = (RectTransform)card.button.transform;
+            var nowBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(root, now.transform);
+            var afterBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(root, after.transform);
+            var rect = root.rect;
+            var left = nowBounds.min.x - rect.xMin;
+            var right = rect.xMax - afterBounds.max.x;
+            Assert.That(left, Is.EqualTo(right).Within(2f), $"{side}の割合の行が中央からずれている");
+            Assert.That(left, Is.GreaterThan(rect.width * 0.05f), $"{side}の割合が枠に触れそう");
+        }
+
         private void TakeShift(SlotSymbol up, SlotSymbol down) =>
             _run.State.ApplyReward(Core.Run.RunReward.Shift(_run.State.RewardTable.All[0], up, down));
 
@@ -139,6 +151,13 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(cards[0].afterShare.color, Is.Not.EqualTo(cards[0].nowShare.color), "増える側の色");
             Assert.That(cards[0].downAfterShare.color, Is.Not.EqualTo(cards[0].downNowShare.color), "減る側の色");
             Assert.That(cards[0].downAfterShare.color, Is.Not.EqualTo(cards[0].afterShare.color), "増える・減るが同じ色");
+            // D6: 絵の後ろの光は上げる図柄（赤7）の色。割合の行は上げ・下げとも札の中央にそろい、枠に触れない。
+            var glow = cards[0].glow.color;
+            Assert.That(cards[0].glow.enabled && glow.a > 0f && glow.r > glow.g + 0.3f && glow.r > glow.b + 0.3f, Is.True,
+                $"赤7の光が赤くない: {glow}");
+            Canvas.ForceUpdateCanvases();
+            AssertCentered(cards[0], cards[0].nowShare, cards[0].afterShare, "上げ");
+            AssertCentered(cards[0], cards[0].downNowShare, cards[0].downAfterShare, "下げ");
             // FR-006: 選んでいる札（最初は左）だけ光って上へ浮く。
             Assert.That((cards[0].frame.activeSelf, cards[1].frame.activeSelf), Is.EqualTo((true, false)));
             Assert.That(((RectTransform)cards[0].button.transform).anchoredPosition.y,

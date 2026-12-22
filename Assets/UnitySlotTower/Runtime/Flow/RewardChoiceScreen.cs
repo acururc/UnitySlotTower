@@ -24,6 +24,8 @@ namespace UnitySlotTower.Flow
             public Button button;
             [Tooltip("上げる図柄の絵。")]
             public Image icon;
+            [Tooltip("上げる図柄の絵の後ろの光（図柄の色で染める）。")]
+            public Image glow;
             [Tooltip("上げる図柄のいまの揃う割合（%）。")]
             public TMP_Text nowShare;
             [Tooltip("上げる図柄の選んだ後の揃う割合（%）。")]
@@ -47,6 +49,9 @@ namespace UnitySlotTower.Flow
 
         [Tooltip("リールの図柄の絵（SlotSymbol の並び: 赤7・青7・緑7・黄7・バー・コイン・白7）。")]
         [SerializeField] private Sprite[] symbolSprites = new Sprite[7];
+
+        [Tooltip("上げる図柄の後ろの光の色（SlotSymbol の並び）。")]
+        [SerializeField] private Color[] symbolGlows = new Color[7];
 
         [Tooltip("選んでいる札を上へ浮かせる量（px）。")]
         [SerializeField] private float selectedLift = 24f;
@@ -195,6 +200,13 @@ namespace UnitySlotTower.Flow
         private void Show(Card card, RunReward reward)
         {
             ShowIcon(card.icon, reward.Symbol);
+            if (card.glow != null)
+            {
+                var index = (int)reward.Symbol;
+                card.glow.enabled = index >= 0 && index < symbolGlows.Length;
+                if (card.glow.enabled) card.glow.color = symbolGlows[index];
+            }
+
             var shift = reward.IsConcreteShift;
             if (card.downRow != null) card.downRow.SetActive(shift);
             if (shift) ShowIcon(card.downIcon, reward.DownSymbol);
