@@ -14,7 +14,7 @@ namespace UnitySlotTower.Editor.Setup
     internal static class GoldFrameTextures
     {
         private const string Folder = "Assets/UnitySlotTower/Art/VFX/GoldFrame";
-        private const int StripWidth = 2048;
+        private const int StripWidth = 4096;
         private const int StripHeight = 160;
         private const float Root = -10f;
         private const int GlintSize = 128;
@@ -45,72 +45,121 @@ namespace UnitySlotTower.Editor.Setup
             public float Shade;
         }
 
-        /// <summary>結晶の帯（2048×160、横に繰り返す。片側の辺の中で同じ形が繰り返さない長さ）。
-        /// 大きい結晶を中心にした塊を不ぞろいな間隔で置き、間は小さい結晶で埋める（spec 031 FR-014、大きさをばらばらに）。</summary>
+        /// <summary>結晶の帯（4096×160、横に繰り返す。縁の8本の線は別々の場所を使う、CoinFountainEffect.StripStarts）。
+        /// 規則的に見えないよう（spec 031 FR-014）、量の多い所と少ない所の波をつけ、傾き・大きさ・間隔をばらばらにする。
+        /// 帯の上端まで届くのは一部の大きい結晶だけ。</summary>
         internal static Sprite CrystalStrip()
         {
-            var random = new System.Random(2112);
+            var random = new System.Random(7031);
+            var amount = Wave(random, 90f, 420f);
+            var lean = Wave(random, 140f, 380f);
             var shards = new List<Shard>();
-            // 奥: 根元をすき間なく埋める、太さも高さもばらばらの小さい結晶。
-            for (var x = 0f; x < StripWidth; x += Range(random, 14f, 40f))
+            // 奥: 根元を埋める、向きのばらばらな小さい結晶。高さは量の波に沿って上下する。
+            for (var x = 0f; x < StripWidth; x += Range(random, 7f, 30f))
             {
-                AddShard(shards, x, Range(random, -0.45f, 0.45f), Range(random, 34f, 74f), Range(random, 26f, 62f), Range(random, 0.55f, 0.85f));
+                var mass = Mathf.Lerp(34f, 104f, At(amount, x));
+                AddShard(shards, x, Range(random, -0.95f, 0.95f), mass * Range(random, 0.5f, 1f), Range(random, 14f, 56f), Range(random, 0.5f, 0.85f));
             }
 
-            // 塊: 大きい1本と、その左右へ開く中くらいの結晶。間隔・大きさ・本数を変える。
-            for (var x = Range(random, 20f, 60f); x < StripWidth - 40f; x += Range(random, 85f, 215f))
+            // 中: 量の多い所にだけ集まる。近くの結晶は同じ側へ傾きやすい。
+            for (var x = 0f; x < StripWidth; x += Range(random, 10f, 80f))
             {
-                var size = Mathf.Lerp(0.5f, 1f, Mathf.Pow((float)random.NextDouble(), 0.8f));
-                var sides = random.Next(1, 5);
-                for (var i = 0; i < sides; i++)
+                var here = At(amount, x);
+                if (random.NextDouble() > here + 0.1f)
                 {
-                    var way = i % 2 == 0 ? 1f : -1f;
-                    AddShard(shards, x + way * Range(random, 14f, 40f) * size, way * Range(random, 0.2f, 0.75f),
-                        Range(random, 60f, 125f) * size, Range(random, 26f, 50f) * size, Range(random, 0.7f, 1f));
+                    continue;
                 }
 
-                AddShard(shards, x, Range(random, -0.22f, 0.22f), Mathf.Min(164f, 168f * size), Range(random, 52f, 92f) * size, Range(random, 0.95f, 1.1f));
+                var angle = (At(lean, x) - 0.5f) * 1.7f + Range(random, -0.45f, 0.45f);
+                AddShard(shards, x, angle, Range(random, 50f, 120f) * (0.55f + here * 0.6f), Range(random, 18f, 58f), Range(random, 0.65f, 1.05f));
             }
 
-            // 手前: まばらな小さいかけら。
-            for (var x = 0f; x < StripWidth; x += Range(random, 30f, 130f))
+            // 大: 間隔は寄り添うものから大きく空くものまで。太く短いもの・細く長いもの・斜めに倒れたものが混ざる。
+            for (var x = Range(random, 0f, 150f); x < StripWidth - 30f; x += 34f + 400f * Mathf.Pow((float)random.NextDouble(), 1.8f))
             {
-                AddShard(shards, x, Range(random, -0.6f, 0.6f), Range(random, 24f, 52f), Range(random, 18f, 40f), Range(random, 0.9f, 1.1f));
+                var angle = Mathf.Clamp((At(lean, x) - 0.5f) * 1.8f + Range(random, -0.55f, 0.55f), -1.05f, 1.05f);
+                var height = Mathf.Min(Range(random, 78f, 215f), 164f / Mathf.Cos(angle));
+                AddShard(shards, x, angle, height, Range(random, 30f, 60f) + height * Range(random, 0f, 0.28f), Range(random, 0.85f, 1.12f));
             }
 
-            return Build("Gold Crystal Strip", StripWidth, StripHeight, TextureWrapMode.Repeat, (x, y) =>
+            // 手前: かけら。数個ずつかたまって落ちている。
+            for (var x = 0f; x < StripWidth; x += Range(random, 40f, 260f))
             {
-                return Shards(shards, x, y);
-            });
+                for (var i = random.Next(1, 5); i > 0; i--)
+                {
+                    AddShard(shards, x + Range(random, -34f, 34f), Range(random, -1.1f, 1.1f), Range(random, 22f, 58f), Range(random, 12f, 38f), Range(random, 0.8f, 1.12f));
+                }
+            }
+
+            // 近くの結晶だけを調べる（64px ごとの組）。
+            const int Cell = 64;
+            const float Reach = 260f;
+            var near = new List<Shard>[StripWidth / Cell];
+            for (var i = 0; i < near.Length; i++)
+            {
+                var center = (i + 0.5f) * Cell;
+                near[i] = shards.FindAll(shard => Mathf.Abs(Mathf.DeltaAngle(0f, (shard.X - center) / StripWidth * 360f)) / 360f * StripWidth < Reach);
+            }
+
+            return Build("Gold Crystal Strip", StripWidth, StripHeight, TextureWrapMode.Repeat, (x, y) => Shards(near[Mathf.Clamp((int)(x / Cell), 0, near.Length - 1)], x, y));
+        }
+
+        // 不ぞろいな間隔の点を通るなめらかな波（0〜1、帯の両端がつながる）。
+        private static List<Vector2> Wave(System.Random random, float minGap, float maxGap)
+        {
+            var points = new List<Vector2>();
+            for (var x = 0f; x < StripWidth - minGap; x += Range(random, minGap, maxGap))
+            {
+                points.Add(new Vector2(x, (float)random.NextDouble()));
+            }
+
+            points.Add(new Vector2(StripWidth, points[0].y));
+            return points;
+        }
+
+        private static float At(List<Vector2> wave, float x)
+        {
+            for (var i = 1; i < wave.Count; i++)
+            {
+                if (x <= wave[i].x)
+                {
+                    return Mathf.SmoothStep(wave[i - 1].y, wave[i].y, Mathf.InverseLerp(wave[i - 1].x, wave[i].x, x));
+                }
+            }
+
+            return wave[0].y;
         }
 
         /// <summary>
         /// 内角（160×160、変更9）: 左下が角。結晶は下の辺から上へ、左の辺から右へ、角から斜めに伸びる。
-        ///対角線で左右対称（回すだけで4つの向きに使える）。
+        /// 2つの辺で本数・向き・大きさを変える（spec 031 FR-014）。
         /// </summary>
         internal static Sprite InnerCorner()
         {
             var random = new System.Random(919);
             var shards = new List<Shard>();
-            AddCornerShard(shards, Root, Root, Mathf.PI * 0.25f, 170f, 76f, 0.8f);
-            for (var i = 0; i < 4; i++)
+            for (var side = 0; side < 2; side++)
             {
-                var x = 22f + i * 40f + Range(random, -8f, 8f);
-                var lean = Range(random, -0.3f, 0.15f);
-                var height = Range(random, 50f, 150f);
-                var width = Range(random, 26f, 40f) * (0.6f + height / 110f);
-                var shade = Range(random, 0.6f, 1f);
-                AddCornerShard(shards, x, Root, lean, height, width, shade);
-                AddCornerShard(shards, Root, x, Mathf.PI * 0.5f - lean, height, width, shade);
+                for (var x = Range(random, 0f, 14f); x < 170f; x += Range(random, 10f, 44f))
+                {
+                    var angle = Range(random, -0.75f, 0.75f);
+                    var height = 34f + 105f * Mathf.Pow((float)random.NextDouble(), 1.7f);
+                    var width = Range(random, 18f, 54f);
+                    var shade = Range(random, 0.55f, 1.05f);
+                    if (side == 0)
+                    {
+                        AddCornerShard(shards, x, Root, angle, height, width, shade);
+                    }
+                    else
+                    {
+                        AddCornerShard(shards, Root, x, Mathf.PI * 0.5f - angle, height, width, shade);
+                    }
+                }
             }
 
-            for (var i = 0; i < 5; i++)
-            {
-                AddCornerShard(shards, 18f + i * 34f, Root, 0f, 46f, 52f, 0.9f);
-                AddCornerShard(shards, Root, 18f + i * 34f, Mathf.PI * 0.5f, 46f, 52f, 0.9f);
-            }
-
-            AddCornerShard(shards, Root, Root, Mathf.PI * 0.25f, 105f, 58f, 1.05f);
+            AddCornerShard(shards, Root, Root, 1.02f, 150f, 58f, 0.85f);
+            AddCornerShard(shards, Root + 6f, Root, 0.5f, 186f, 74f, 1.05f);
+            AddCornerShard(shards, Root, Root + 4f, 0.86f, 84f, 48f, 0.95f);
             return Build("Gold Crystal Corner Inner", StripHeight, StripHeight, TextureWrapMode.Clamp, (x, y) =>
             {
                 return Shards(shards, x, y);
@@ -118,24 +167,19 @@ namespace UnitySlotTower.Editor.Setup
         }
 
         /// <summary>
-        /// 外角（160×160、変更9）: 左下が角の点。結晶は角の点から扇に広がる。対角線で左右対称。
+        /// 外角（160×160、変更9）: 左下が角の点。結晶は角の点から扇に、不ぞろいな長さで広がる。
         /// </summary>
         internal static Sprite OuterCorner()
         {
             var random = new System.Random(4242);
             var shards = new List<Shard>();
-            const int Pairs = 3;
-            for (var i = 0; i < Pairs; i++)
+            for (var angle = 0.04f; angle < Mathf.PI * 0.5f; angle += Range(random, 0.14f, 0.38f))
             {
-                var angle = Mathf.Lerp(0f, Mathf.PI * 0.25f, (i + Range(random, 0.2f, 0.8f)) / Pairs);
-                var height = Range(random, 75f, 155f);
-                var width = Range(random, 24f, 36f) * (0.6f + height / 110f);
-                var shade = Range(random, 0.6f, 1f);
-                AddCornerShard(shards, 0f, 0f, angle, height, width, shade);
-                AddCornerShard(shards, 0f, 0f, Mathf.PI * 0.5f - angle, height, width, shade);
+                AddCornerShard(shards, 0f, 0f, angle, Range(random, 52f, 118f), Range(random, 22f, 50f), Range(random, 0.6f, 0.95f));
             }
 
-            AddCornerShard(shards, 0f, 0f, Mathf.PI * 0.25f, 152f, 62f, 1.05f);
+            AddCornerShard(shards, 0f, 0f, 0.98f, 104f, 46f, 0.95f);
+            AddCornerShard(shards, 0f, 0f, 0.42f, 150f, 58f, 1.05f);
             return Build("Gold Crystal Corner Outer", StripHeight, StripHeight, TextureWrapMode.Clamp, (x, y) =>
             {
                 return Shards(shards, x, y);

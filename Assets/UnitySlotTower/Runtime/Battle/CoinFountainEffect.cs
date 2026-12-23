@@ -186,7 +186,9 @@ namespace UnitySlotTower.Battle
         private readonly Vector2[] _segNormal = new Vector2[FrameSegments * 2];
         private readonly float[] _segLength = new float[FrameSegments * 2];
         private readonly float[] _segShown = new float[FrameSegments * 2];
-        private readonly Image[] _strips = new Image[FrameSegments * 2];
+        private readonly RawImage[] _strips = new RawImage[FrameSegments * 2];
+        // 線ごとの、結晶の帯の使い始め（帯の長さに対する割合）。同じ形が並ばないように全部ずらす（spec 031 FR-014）。
+        private static readonly float[] StripStarts = { 0.18f, 0.9f, 0.79f, 0f, 0.58f, 0.31f, 0.1f, 0.4f };
         // 変更9: 線と次の線の継ぎ目の角（片側 3つ、継ぎ目 j は線 j と j+1 の間）。
         private const int FrameJoints = FrameSegments - 1;
         private readonly Image[] _joints = new Image[FrameJoints * 2];
@@ -277,7 +279,7 @@ namespace UnitySlotTower.Battle
         private bool PartRect(int index, out Rect rect)
         {
             rect = default;
-            var image = index < _strips.Length ? _strips[index] : _joints[index - _strips.Length];
+            MaskableGraphic image = index < _strips.Length ? _strips[index] : _joints[index - _strips.Length];
             if (image == null || !image.gameObject.activeSelf)
             {
                 return false;
@@ -1085,8 +1087,10 @@ namespace UnitySlotTower.Battle
 
             for (var i = 0; i < _strips.Length; i++)
             {
-                _strips[i] = NewImage("Gold Frame " + i, frameSprite != null ? frameSprite : coinSprite, FrameParent);
-                _strips[i].type = Image.Type.Tiled;
+                var rect = NewPart("Gold Frame " + i, FrameParent);
+                _strips[i] = rect.gameObject.AddComponent<RawImage>();
+                _strips[i].texture = (frameSprite != null ? frameSprite : coinSprite).texture;
+                _strips[i].raycastTarget = false;
                 _strips[i].color = frameColor;
             }
 
@@ -1135,13 +1139,15 @@ namespace UnitySlotTower.Battle
             rect.anchoredPosition = ToFrame(center);
             rect.sizeDelta = new Vector2(to - from, _frameThicknessNow);
             rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(normal.y, normal.x) * Mathf.Rad2Deg - 90f);
-            // 絵の1枚の高さを帯の太さに合わせる。
-            var sprite = strip.sprite;
-            if (sprite != null && _frameThicknessNow > 0f)
+            // 絵の1枚の高さを帯の太さに合わせる。絵は線の始まりに固定し、線が伸びても結晶は滑らない。
+            var texture = strip.texture;
+            if (texture != null && _frameThicknessNow > 0f)
             {
-                strip.pixelsPerUnitMultiplier = 1f;
-                var natural = sprite.rect.height / Mathf.Max(0.0001f, strip.pixelsPerUnit);
-                strip.pixelsPerUnitMultiplier = Mathf.Max(0.01f, natural / _frameThicknessNow);
+                var unit = _frameThicknessNow * texture.width / texture.height;
+                var start = StripStarts[index] + from / unit;
+                var length = (to - from) / unit;
+                var forward = Vector2.Dot(_segDir[index], new Vector2(normal.y, -normal.x)) > 0f;
+                strip.uvRect = forward ? new Rect(start, 0f, length, 1f) : new Rect(start + length, 0f, -length, 1f);
             }
         }
 
@@ -1289,7 +1295,7 @@ namespace UnitySlotTower.Battle
             FrameGlintCount = 0;
         }
 
-        private static void Show(Image image, bool show)
+        private static void Show(Graphic image, bool show)
         {
             if (image != null && image.gameObject.activeSelf != show)
             {
@@ -1443,16 +1449,23 @@ namespace UnitySlotTower.Battle
 
         private Image NewImage(string name, Sprite sprite, RectTransform parent)
         {
-            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rect.gameObject.layer = parent.gameObject.layer;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            var rect = NewPart(name, parent);
             var image = rect.gameObject.AddComponent<Image>();
             image.sprite = sprite;
             image.raycastTarget = false;
             image.preserveAspect = false;
-            rect.gameObject.SetActive(false);
             return image;
+        }
+
+        // 絵の無い、消えた状態の部品。
+        private static RectTransform NewPart(string name, RectTransform parent)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.gameObject.layer = parent.gameObject.layer;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.gameObject.SetActive(false);
+            return rect;
         }
 
         // 戦闘モニター（戦闘カメラの写す範囲）をこの層のローカル座標（中心が原点）にする。
