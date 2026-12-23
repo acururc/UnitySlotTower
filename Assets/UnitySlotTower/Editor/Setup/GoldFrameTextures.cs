@@ -14,7 +14,7 @@ namespace UnitySlotTower.Editor.Setup
     internal static class GoldFrameTextures
     {
         private const string Folder = "Assets/UnitySlotTower/Art/VFX/GoldFrame";
-        private const int StripWidth = 512;
+        private const int StripWidth = 2048;
         private const int StripHeight = 160;
         private const float Root = -10f;
         private const int GlintSize = 128;
@@ -45,14 +45,39 @@ namespace UnitySlotTower.Editor.Setup
             public float Shade;
         }
 
-        /// <summary>結晶の帯（512×160、横に繰り返す）。奥の高い結晶・手前の低い結晶・根元を埋める小さい結晶の順に重ねる。</summary>
+        /// <summary>結晶の帯（2048×160、横に繰り返す。片側の辺の中で同じ形が繰り返さない長さ）。
+        /// 大きい結晶を中心にした塊を不ぞろいな間隔で置き、間は小さい結晶で埋める（spec 031 FR-014、大きさをばらばらに）。</summary>
         internal static Sprite CrystalStrip()
         {
             var random = new System.Random(2112);
             var shards = new List<Shard>();
-            AddShards(shards, random, 10, new Vector2(100f, 158f), new Vector2(50f, 76f), 0.3f, 0.72f);
-            AddShards(shards, random, 9, new Vector2(62f, 112f), new Vector2(40f, 62f), 0.4f, 1f);
-            AddShards(shards, random, 16, new Vector2(32f, 58f), new Vector2(46f, 58f), 0.25f, 0.9f);
+            // 奥: 根元をすき間なく埋める、太さも高さもばらばらの小さい結晶。
+            for (var x = 0f; x < StripWidth; x += Range(random, 14f, 40f))
+            {
+                AddShard(shards, x, Range(random, -0.45f, 0.45f), Range(random, 34f, 74f), Range(random, 26f, 62f), Range(random, 0.55f, 0.85f));
+            }
+
+            // 塊: 大きい1本と、その左右へ開く中くらいの結晶。間隔・大きさ・本数を変える。
+            for (var x = Range(random, 20f, 60f); x < StripWidth - 40f; x += Range(random, 85f, 215f))
+            {
+                var size = Mathf.Lerp(0.5f, 1f, Mathf.Pow((float)random.NextDouble(), 0.8f));
+                var sides = random.Next(1, 5);
+                for (var i = 0; i < sides; i++)
+                {
+                    var way = i % 2 == 0 ? 1f : -1f;
+                    AddShard(shards, x + way * Range(random, 14f, 40f) * size, way * Range(random, 0.2f, 0.75f),
+                        Range(random, 60f, 125f) * size, Range(random, 26f, 50f) * size, Range(random, 0.7f, 1f));
+                }
+
+                AddShard(shards, x, Range(random, -0.22f, 0.22f), Mathf.Min(164f, 168f * size), Range(random, 52f, 92f) * size, Range(random, 0.95f, 1.1f));
+            }
+
+            // 手前: まばらな小さいかけら。
+            for (var x = 0f; x < StripWidth; x += Range(random, 30f, 130f))
+            {
+                AddShard(shards, x, Range(random, -0.6f, 0.6f), Range(random, 24f, 52f), Range(random, 18f, 40f), Range(random, 0.9f, 1.1f));
+            }
+
             return Build("Gold Crystal Strip", StripWidth, StripHeight, TextureWrapMode.Repeat, (x, y) =>
             {
                 return Shards(shards, x, y);
@@ -72,8 +97,8 @@ namespace UnitySlotTower.Editor.Setup
             {
                 var x = 22f + i * 40f + Range(random, -8f, 8f);
                 var lean = Range(random, -0.3f, 0.15f);
-                var height = Range(random, 75f, 140f);
-                var width = Range(random, 46f, 66f);
+                var height = Range(random, 50f, 150f);
+                var width = Range(random, 26f, 40f) * (0.6f + height / 110f);
                 var shade = Range(random, 0.6f, 1f);
                 AddCornerShard(shards, x, Root, lean, height, width, shade);
                 AddCornerShard(shards, Root, x, Mathf.PI * 0.5f - lean, height, width, shade);
@@ -103,8 +128,8 @@ namespace UnitySlotTower.Editor.Setup
             for (var i = 0; i < Pairs; i++)
             {
                 var angle = Mathf.Lerp(0f, Mathf.PI * 0.25f, (i + Range(random, 0.2f, 0.8f)) / Pairs);
-                var height = Range(random, 100f, 145f);
-                var width = Range(random, 40f, 58f);
+                var height = Range(random, 75f, 155f);
+                var width = Range(random, 24f, 36f) * (0.6f + height / 110f);
                 var shade = Range(random, 0.6f, 1f);
                 AddCornerShard(shards, 0f, 0f, angle, height, width, shade);
                 AddCornerShard(shards, 0f, 0f, Mathf.PI * 0.5f - angle, height, width, shade);
@@ -169,23 +194,8 @@ namespace UnitySlotTower.Editor.Setup
             return Mathf.Clamp01(1f - Mathf.Abs(v) / Mathf.Max(0.001f, half)) * (1f - t);
         }
 
-        private static void AddShards(List<Shard> shards, System.Random random, int count, Vector2 height, Vector2 width, float lean, float shade)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                var angle = Range(random, -lean, lean);
-                shards.Add(new Shard
-                {
-                    X = (i + Range(random, 0f, 1f)) * StripWidth / count,
-                    Y = Root,
-                    Height = Range(random, height.x, height.y),
-                    Width = Range(random, width.x, width.y),
-                    Sin = Mathf.Sin(angle),
-                    Cos = Mathf.Cos(angle),
-                    Shade = shade * Range(random, 0.85f, 1.1f),
-                });
-            }
-        }
+        private static void AddShard(List<Shard> shards, float x, float angle, float height, float width, float shade) =>
+            AddCornerShard(shards, x, Root, angle, height, width, shade);
 
         private static float Range(System.Random random, float min, float max) => min + (float)random.NextDouble() * (max - min);
 
@@ -285,6 +295,8 @@ namespace UnitySlotTower.Editor.Setup
             importer.alphaSource = TextureImporterAlphaSource.FromInput;
             importer.alphaIsTransparency = true;
             importer.wrapMode = wrap;
+            // 繰り返すのは横だけ。縦も繰り返すと、根元の金色が帯の上端に線としてにじむ。
+            importer.wrapModeV = TextureWrapMode.Clamp;
             importer.mipmapEnabled = false;
             importer.maxTextureSize = Mathf.Max(width, height);
             importer.SaveAndReimport();
