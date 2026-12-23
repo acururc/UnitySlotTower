@@ -131,6 +131,38 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
+        [Description("spec 031 FR-001・FR-002: 群れの全滅から CollapseSteps の間は戦闘も時計も進まず、見せ場も終わらない。CollapseImpactSteps でマップが1回だけ変わる")]
+        public void Collapse_Holds_The_Battle_And_The_Lock_Until_It_Ends()
+        {
+            var field = Create(enemy: "rich", sword: true);
+            field.CollapseSteps = 120;
+            field.CollapseImpactSteps = 66;
+            var log = new System.Collections.Generic.List<string>();
+            field.CollapseStarted += () => log.Add("start");
+            field.MapCollapsed += () => log.Add("impact");
+            field.ShowcaseEnded += () => log.Add("end");
+            AdvanceUntilHeld(field);
+            field.ReleaseShowcase();
+            for (var i = 0; i < 20 * Second && !field.IsCollapsing; i++)
+            {
+                field.Advance(1);
+            }
+
+            var tick = field.Tick;
+            Assert.That((field.IsCollapsing, field.IsShowcasePending, string.Join(",", log)), Is.EqualTo((true, true, "start")));
+            field.Advance(65);
+            Assert.That((log.Count, field.CollapseFall < 1), Is.EqualTo((1, true)), "早く落ちる");
+            field.Advance(1);
+            Assert.That((string.Join(",", log), field.CollapseFall, field.IsShowcasePending), Is.EqualTo(("start,impact", 1d, true)));
+            field.Advance(53);
+            Assert.That((field.IsCollapsing, field.Tick), Is.EqualTo((true, tick)), "崩れている間に戦闘が進む");
+            field.Advance(1);
+            Assert.That((field.IsCollapsing, field.IsShowcasePending, string.Join(",", log)), Is.EqualTo((false, false, "start,impact,end")));
+            field.Advance(10);
+            Assert.That((field.Tick, log.Count), Is.EqualTo((tick + 10, 3)));
+        }
+
+        [Test]
         [Description("テスト用に見せ場を無効にすると止まらず、配置も止めず、見せ場の群れは普通の敵（落とし、ライフを減らす）")]
         public void Disabled_Showcase_Never_Holds_Or_Locks()
         {

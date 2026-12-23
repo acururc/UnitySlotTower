@@ -218,6 +218,15 @@ namespace UnitySlotTower.Core.Run
             StageIndex++;
         }
 
+        /// <summary>所持金が <paramref name="amount"/> より少なければ、そこまで補う（spec 031 FR-009）。</summary>
+        public void EnsureMoney(int amount)
+        {
+            if (Money.Coins < amount)
+            {
+                Money.Add(amount - Money.Coins);
+            }
+        }
+
         private StageStart? _stageStart;
 
         // ステージ開始時の値（spec 010 FR-201）。

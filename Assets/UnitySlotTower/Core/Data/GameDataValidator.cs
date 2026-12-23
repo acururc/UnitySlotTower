@@ -123,7 +123,9 @@ namespace UnitySlotTower.Core.Data
                 ColumnRule.Enum("wave_mode", StageTable.ModeIds),
                 ColumnRule.Id("boss"),
                 ColumnRule.Float(StageTable.EnemyHpRateColumn, 0.1, 100),
-                ColumnRule.Enum(StageTable.ThemeColumn, StageTable.ThemeIds)),
+                ColumnRule.Enum(StageTable.ThemeColumn, StageTable.ThemeIds),
+                ColumnRule.Id(StageTable.CollapseMapColumn),
+                ColumnRule.Int(StageTable.MinMoneyColumn, 0, 100000)),
             new TableSchema(WaveSchedule.StageWavesFileName, new[] { "stage", WaveSchedule.WaveColumn },
                 ColumnRule.Int("stage", 1, 99),
                 ColumnRule.Int(WaveSchedule.WaveColumn, 1, 99),
@@ -190,10 +192,15 @@ namespace UnitySlotTower.Core.Data
             {
                 foreach (var row in mapRows.Rows)
                 {
-                    var name = row.Get("map_id");
-                    if (!maps.Contains(name) && ValidateMap(files, BattleMap.MapFileName(name), report))
+                    var names = mapRows.HasColumn(StageTable.CollapseMapColumn) && row.Get(StageTable.CollapseMapColumn) != StageTable.NoCollapse
+                        ? new[] { row.Get("map_id"), row.Get(StageTable.CollapseMapColumn) }
+                        : new[] { row.Get("map_id") };
+                    foreach (var name in names)
                     {
-                        maps.Add(name);
+                        if (!maps.Contains(name) && ValidateMap(files, BattleMap.MapFileName(name), report))
+                        {
+                            maps.Add(name);
+                        }
                     }
                 }
             }
@@ -469,9 +476,40 @@ namespace UnitySlotTower.Core.Data
                     }
                 }
 
+                if (stage.CollapseMapId != null && maps.TryGetValue(stage.CollapseMapId, out var collapsed))
+                {
+                    ValidateCollapse(stage, stageRow, map, collapsed, schedules, report);
+                }
+
                 if (schedules.Count == patternCount)
                 {
                     ValidatePatternBalance(stage, stageRow, schedules, report);
+                }
+            }
+        }
+
+        /// <summary>崩れた後のマップ（spec 031 FR-001）: 大きさが同じで、見せ場より後のウェーブの経路がすべて残っている。</summary>
+        private static void ValidateCollapse(StageDefinition stage, CsvRow stageRow, BattleMap map, BattleMap collapsed,
+            List<WaveSchedule> schedules, ValidationReport report)
+        {
+            if (map.Width != collapsed.Width || map.Height != collapsed.Height)
+            {
+                report.Add(stageRow.Error(StageTable.CollapseMapColumn, $"'{collapsed.Id}' の大きさが '{map.Id}' と違う").Error);
+            }
+
+            foreach (var schedule in schedules)
+            {
+                foreach (var wave in schedule.Waves)
+                {
+                    foreach (var spawn in wave.Spawns)
+                    {
+                        if (!wave.SlotShowcase && collapsed.FindPath(spawn.Path.Id) == null)
+                        {
+                            report.Add(stageRow.Error(StageTable.CollapseMapColumn,
+                                $"ステージ {stage.Number} のウェーブ {wave.Number} の経路 '{spawn.Path.Id}' が '{collapsed.Id}' にない").Error);
+                            return;
+                        }
+                    }
                 }
             }
         }

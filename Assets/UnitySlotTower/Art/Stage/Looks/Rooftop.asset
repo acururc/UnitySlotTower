@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29f03030f552e334fb241dc050a534c3, type: 3}
+  m_Name: Rooftop
+  m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.StageLook
+  themeId: rooftop
+  groundColor: {r: 0.6, g: 0.62, b: 0.66, a: 1}
+  highGroundColor: {r: 0.86, g: 0.89, b: 0.95, a: 1}
+  blockedColor: {r: 0.14, g: 0.15, b: 0.18, a: 1}
+  gridColor: {r: 0.06, g: 0.07, b: 0.08, a: 1}
+  groundMaterial: {fileID: 2100000, guid: 03f15c6857a01774196342dae6b27e51, type: 2}
+  highGroundMaterial: {fileID: 2100000, guid: 03f15c6857a01774196342dae6b27e51, type: 2}
+  blockedMaterial: {fileID: 0}
+  groundModel: {fileID: 0}
+  highGroundModel: {fileID: 0}
+  spawnModel: {fileID: 4931148820098067330, guid: b28f580540b49d342b260cccf34ed01c, type: 3}
+  goalModel: {fileID: 1164313178411341346, guid: 6eec650f11e661549b69b059d28048b6, type: 3}
+  blockedModels: []
+  baseTowerModels: []
+  modelBaseHeight: 0
+  blockedPieces:
+  - size: {x: 1, y: 1}
+    model: {fileID: 7297891417667655887, guid: 1d03a8706fc393a4b82fe7257120a995, type: 3}
+  - size: {x: 1, y: 1}
+    model: {fileID: 2181814400377701579, guid: 2e84bdf8aa012324e9911e7d01504305, type: 3}
+  - size: {x: 1, y: 2}
+    model: {fileID: 4572184638251271171, guid: 6908986311318af4c88c0e43db322cf2, type: 3}
+  - size: {x: 1, y: 3}
+    model: {fileID: 8641292824692682532, guid: 39441ebafc1c4f4438c1594f7a43142f, type: 3}
+  outerGroundMaterial: {fileID: 2100000, guid: ca698adfef8d77d48bfa5ec546bfdbf6, type: 2}
+  outerFarPieces:
+  - size: {x: 1, y: 1}
+    model: {fileID: 8778182712795705823, guid: ff7f0710567d15747ae50e36d54a9a75, type: 3}
+  - size: {x: 1, y: 1}
+    model: {fileID: 5155762997888854140, guid: 6abb268c532be8f418fed9763b92db28, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 4847041086942698596, guid: 3eb94ac10e582a8438a5893d29799d37, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 3723841340369957594, guid: 07e9825bbd6586a4ca03449ab60282eb, type: 3}
+  - size: {x: 1, y: 2}
+    model: {fileID: 2096500380812070513, guid: 5e39aab335fc9f9428a7d4fe0ee16d03, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 2141342620706921980, guid: 6ac7f283e23c1db42966d0887421e72e, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 8354242176400383158, guid: 70b5ae3e89b1b954ab876e68559bfd9c, type: 3}
+  - size: {x: 2, y: 2}
+    model: {fileID: 3947654835333359730, guid: 7808a27f2dae7b04c8e19b006b364030, type: 3}
+  - size: {x: 1, y: 1}
+    model: {fileID: 6538978586931829325, guid: 775f07ccc8f94e049b3e2ebba5b9d872, type: 3}
+  - size: {x: 2, y: 1}
+    model: {fileID: 5536905946676900508, guid: db052c52420425843b8229c9131a5eb6, type: 3}
+  streetProps:
+  - {fileID: 4711762546047566930, guid: 19b55994b549aa040894cc543b551d34, type: 3}
+  - {fileID: 9056024080188999494, guid: f485aed5ef22db248a14bd7067ee23cd, type: 3}
+  - {fileID: 7492475532293386991, guid: 1d7b31fa407115e4abc6a7d773988b5c, type: 3}
+  - {fileID: 1340639152600257709, guid: 8f629e455572c0f41bae8d1fce5f01a3, type: 3}
+  streetPropChance: 0.25
+  cityBlockX: 4
+  cityBlockZ: 4
+  cityExtraRows: 4
+  cityKeep: 0.9
+  cityIrregular: 0.3
+  outerNearPieces: []
+  outerNearChance: 0
+  outerNearDepth: 1
+  outerDrop: 5
+  buildingMaterial: {fileID: 2100000, guid: 3b8b4934e772ed944a57a7227a84de51, type: 2}
+  collapseBuildings: []
+  collapsedBlockedPieces: []
+  rubbleModels: []
+  dustMaterial: {fileID: 0}
+  tileTintVariation: 0.07
+  highEdgeMaterial: {fileID: 2100000, guid: e3a18fb1a455bff42ab810ec404cca6c, type: 2}
+  highEdgeWidth: 0.035
+  backgroundColor: {r: 0.015, g: 0.02, b: 0.028, a: 1}

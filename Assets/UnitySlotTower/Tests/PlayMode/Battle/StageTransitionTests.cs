@@ -23,7 +23,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             "stage,time,enemy_id,spawn,path_id,is_boss\n" +
             "1,0,melee,S1,first_g1,0\n" +
             "1,3,melee,S1,first_g1,0\n" +
-            "2,0,melee,S1,battle_a_g1,0\n3,0,melee,S1,battle_b_g1,0\n5,0,melee,S1,battle_c_g1,0\n6,0,melee,S1,battle_d_g1,0\n7,0,melee,S1,battle_e_g1,0\n" +
+            "2,0,melee,S1,battle_a_g1,0\n3,0,air,S1,roof_a_a1,0\n5,0,melee,S1,battle_c_g1,0\n6,0,melee,S1,battle_d_g1,0\n7,0,melee,S1,battle_e_g1,0\n" +
             "4,0,melee,S1,elite_a_g1,0\n";
 
         private bool _runInBackground;

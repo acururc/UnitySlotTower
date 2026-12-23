@@ -267,25 +267,66 @@ namespace UnitySlotTower.Battle
                 return;
             }
 
+            if (_outerRoot != null) Destroy(_outerRoot.gameObject);
+            Map = map;
+            _look = look;
+            _collapsed = false;
+            BuildInside();
+            FitCamera();
+            BuildOuter();
+        }
+
+        private bool _collapsed;
+
+        /// <summary>同じマップのマスが崩れて変わったとき（spec 031 FR-001）、マス・経路・印だけを作り直し、がれきを置く。カメラとマップの外はそのまま。</summary>
+        public void Rebuild()
+        {
+            ResetPathCues();
+            _collapsed = true;
+            BuildInside();
+            BuildRubble();
+        }
+
+        private void BuildRubble()
+        {
+            var models = _look != null ? _look.rubbleModels : null;
+            if (models == null || models.Length == 0) return;
+            for (var y = 0; y < Map.Height; y++)
+            {
+                for (var x = 0; x < Map.Width; x++)
+                {
+                    var cell = new GridPoint(x, y);
+                    if (Map.TileAt(cell) != MapTile.HighGround) continue;
+                    var prefab = models[PiecePacker.Hash(x + 5, y) % models.Length];
+                    if (prefab != null) PlacePiece(prefab, cell, 1, 1, _modelsRoot, $"Rubble {x},{y}", HighTop);
+                }
+            }
+        }
+
+        private void BuildInside()
+        {
             if (_tilesRoot != null)
             {
                 Destroy(_tilesRoot.gameObject);
                 Destroy(_modelsRoot.gameObject);
                 Destroy(_pathsRoot.gameObject);
                 Destroy(_markersRoot.gameObject);
-                Destroy(_outerRoot.gameObject);
             }
 
             _lines.Clear();
-            Map = map;
-            _look = look;
             _exits.Clear();
             _bases.Clear();
             BuildTiles();
             BuildPaths();
-            FitCamera();
-            BuildOuter();
         }
+
+        private StageCollapseEffect _collapse;
+
+        /// <summary>見せ場の後に建物が崩れる演出（spec 031 FR-002）。</summary>
+        public StageCollapseEffect Collapse => _collapse != null ? _collapse : _collapse = StageCollapseEffect.Create(this);
+
+        /// <summary>戦闘カメラ（演出の揺れ）。</summary>
+        public Camera BattleCamera => battleCamera;
 
         private StageLook FindLook(string theme)
         {
@@ -366,6 +407,18 @@ namespace UnitySlotTower.Battle
                 var groundRenderer = ground.GetComponent<Renderer>();
                 groundRenderer.sharedMaterial = _look.outerGroundMaterial;
                 groundRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // spec 031 FR-007: マップの外が下にある舞台（屋上）は、マップの下をビルの壁で埋める。
+            if (_look.outerDrop > 0f && _look.buildingMaterial != null)
+            {
+                var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                body.name = "Building Body";
+                Destroy(body.GetComponent<Collider>());
+                body.transform.SetParent(_outerRoot, false);
+                body.transform.localScale = new Vector3(Map.Width + 0.3f, _look.outerDrop, Map.Height * CellDepth + 0.3f);
+                body.transform.localPosition = new Vector3(0f, -groundHeight - 0.01f - _look.outerDrop * 0.5f, 0f);
+                body.GetComponent<Renderer>().sharedMaterial = _look.buildingMaterial;
             }
 
             // D-07 の後: マップのすぐ周り（outerNearDepth マス）は低い物の塊をまばらに、横と手前はその外の1マスがマップを囲む道路、
@@ -451,7 +504,8 @@ namespace UnitySlotTower.Battle
                 }
             }
 
-            PlacePieces(cells, _look.blockedPieces, _modelsRoot, "Blocked", 0f, 1f);
+            var ruins = _look.collapsedBlockedPieces;
+            PlacePieces(cells, _collapsed && ruins != null && ruins.Length > 0 ? ruins : _look.blockedPieces, _modelsRoot, "Blocked", 0f, 1f);
             return true;
         }
 
@@ -479,7 +533,7 @@ namespace UnitySlotTower.Battle
         }
 
         // w×h マスの長方形（origin が左上）の中心に置く。モデルは上面 0 が地面、奥行きはマスに合わせて伸ばす。
-        private Transform PlacePiece(GameObject prefab, GridPoint origin, int w, int h, Transform parent, string name, float top)
+        internal Transform PlacePiece(GameObject prefab, GridPoint origin, int w, int h, Transform parent, string name, float top)
         {
             var model = Instantiate(prefab, parent, false).transform;
             model.name = $"{name} {prefab.name}";
@@ -493,7 +547,10 @@ namespace UnitySlotTower.Battle
         }
 
         // マップの外の地面の上面（マスの立方体の下端より少し下）。
-        private float OuterGroundTop => -groundHeight - 0.01f;
+        private float OuterGroundTop => -groundHeight - 0.01f - (_look != null ? _look.outerDrop : 0f);
+
+        /// <summary>高台の上面の高さ（地面の上面が 0、ローカル）。</summary>
+        internal float HighTop => highGroundHeight - groundHeight;
 
         /// <summary>マップの外に置いた物の数（テスト用）。</summary>
         internal int OuterCount => _outerRoot != null ? _outerRoot.childCount : 0;
@@ -502,7 +559,7 @@ namespace UnitySlotTower.Battle
         private bool VisibleCells(out int minX, out int minY, out int maxX, out int maxY)
         {
             minX = 0; minY = 0; maxX = Map.Width - 1; maxY = Map.Height - 1;
-            var plane = new Plane(transform.up, transform.position);
+            var plane = new Plane(transform.up, transform.position - transform.up * (_look != null ? _look.outerDrop : 0f));
             var found = false;
             float loX = float.MaxValue, hiX = float.MinValue, loZ = float.MaxValue, hiZ = float.MinValue;
             for (var i = 0; i <= 4; i++)
@@ -544,7 +601,7 @@ namespace UnitySlotTower.Battle
                 transform.rotation * Quaternion.Euler((float)pose.PitchDegrees, 0f, 0f));
         }
 
-        private Vector3 CellToLocal(GridPoint point) =>
+        internal Vector3 CellToLocal(GridPoint point) =>
             new Vector3(point.X - (Map.Width - 1) * 0.5f, 0f, ((Map.Height - 1) * 0.5f - point.Y) * CellDepth);
 
         private void BuildTiles()

@@ -12,7 +12,7 @@ namespace UnitySlotTower.Battle
     /// 金貨は筐体（下）→戦闘モニター（上）→上端の帯をまたぐので、<see cref="SlotAlignEffect"/> と同じ UI Canvas いっぱいの透明な層に UI の Image で描く。
     /// 揃うと中段の真ん中のマスから金貨が噴き上がって戦闘カメラが弱く揺れ（ヒットストップなし）、金貨は戦闘モニターの黄金の縁の次に伸びる先へ吸い込まれる。
     /// Core が倍率を上げる瞬間（<see cref="BattleController.CoinGained"/>、揃ってから coin_delay_seconds）に縁が伸び、場の敵が金色に光り、倍率の文字が弾む。
-    /// 縁は倍率の段（0〜4）で下の中央→下の辺→左右の辺へ広がり、ステージの間ずっと残る（spec 021 変更6 FR-008・FR-012）。
+    /// 縁は1段目で下の辺の全体に現れ、左右の辺は段（1〜4）ごとに 1/4 ずつ上へ伸び、ステージの間ずっと残る（spec 031 FR-011）。
     /// 倍率が 1 より上の間は倍率の表示の周りがきらめく。敵を倒すと（<see cref="BattleController.EnemyDefeated"/>）、落とした所持金は緑のお札が所持金の数字へ、
     /// スロットコインは金色のコインが台のコインの数へ飛び、着いた瞬間にその分だけ数字が増えて弾む（飛んでいる間は表示に入れない）。
     /// 時間は戦闘の時間（Time.deltaTime）。部品はこの層の子に作って使い回す。絵は Setup（Build Coin Fountain Effect）が作る自作の PNG。
@@ -851,6 +851,11 @@ namespace UnitySlotTower.Battle
             {
                 var before = _frameFill;
                 _frameFill = Mathf.MoveTowards(_frameFill, stage, Time.deltaTime / frameGrowSeconds);
+                if (before <= 0f && _frameFill > 0f)
+                {
+                    FlashFrameBottom();
+                }
+
                 if (Mathf.FloorToInt(before * 4f) != Mathf.FloorToInt(_frameFill * 4f))
                 {
                     // 伸びている間、先端に小さな光を足していく。
@@ -863,6 +868,25 @@ namespace UnitySlotTower.Battle
 
             FrameStage = stage;
             DrawFrame();
+        }
+
+        // 下の辺の縁が現れる瞬間に、辺の全体を光らせる（spec 031 FR-011）。
+        private void FlashFrameBottom()
+        {
+            const int perSide = 4;
+            var monitor = BattleRect();
+            _frameThicknessNow = monitor.width * frameThickness;
+            BuildFramePath(monitor, _frameThicknessNow);
+            FrameExtent(_frameFill);
+            var size = _frameThicknessNow * 3.5f;
+            for (var side = 0; side < 2; side++)
+            {
+                var bottom = ShownPath(side) - _segShown[side * FrameSegments + 3];
+                for (var i = 0; i < perSide; i++)
+                {
+                    AddPuff(PathPoint(side, bottom * (i + 0.5f) / perSide, 0.5f, out _), Vector2.one * size * 0.5f, Vector2.one * size, 0.4f, flashColor);
+                }
+            }
         }
 
         // 発動中のスキルの欄を左の縁の内側へ寄せる（変更9）。縁が出ていなくても同じ所に置き、縁が伸びても動かない。
@@ -946,16 +970,17 @@ namespace UnitySlotTower.Battle
             _segLength[index] = Mathf.Max(0f, length);
         }
 
-        // 段の広さを線ごとの見えている長さにする: 1段目でつまみの周り（線 0・1）、2段目で札の上（線 2）、3〜4段目で左右の辺（線 3、半分ずつ）。
+        // 段の広さを線ごとの見えている長さにする（spec 031 FR-011）: 下の辺（線 0〜2）は1段目から全体、左右の辺（線 3）は1段ごとに 1/4 ずつ上へ。
         private void FrameExtent(float fill)
         {
             for (var o = 0; o < _segShown.Length; o += FrameSegments)
             {
-                var around = Mathf.Clamp01(fill) * (_segLength[o] + _segLength[o + 1]);
-                _segShown[o] = Mathf.Min(around, _segLength[o]);
-                _segShown[o + 1] = Mathf.Clamp(around - _segLength[o], 0f, _segLength[o + 1]);
-                _segShown[o + 2] = Mathf.Clamp01(fill - 1f) * _segLength[o + 2];
-                _segShown[o + 3] = Mathf.Clamp01((fill - 2f) * 0.5f) * _segLength[o + 3];
+                for (var i = 0; i < FrameSegments - 1; i++)
+                {
+                    _segShown[o + i] = fill > 0f ? _segLength[o + i] : 0f;
+                }
+
+                _segShown[o + 3] = Mathf.Clamp01(fill * 0.25f) * _segLength[o + 3];
             }
         }
 
@@ -1031,14 +1056,19 @@ namespace UnitySlotTower.Battle
             _frameThicknessNow = monitor.width * frameThickness;
             BuildFramePath(monitor, _frameThicknessNow);
             FrameExtent(_frameFill);
+            // 1段目で下の辺の全体が一度に現れるので、少しかけて明るくする（spec 031 FR-011）。
+            var color = frameColor;
+            color.a *= Mathf.Clamp01(_frameFill * 2f);
             for (var i = 0; i < _strips.Length; i++)
             {
                 PlaceStrip(i);
+                if (_strips[i] != null) _strips[i].color = color;
             }
 
             for (var i = 0; i < _joints.Length; i++)
             {
                 PlaceJoint(i);
+                if (_joints[i] != null) _joints[i].color = color;
             }
 
             DrawGlints();

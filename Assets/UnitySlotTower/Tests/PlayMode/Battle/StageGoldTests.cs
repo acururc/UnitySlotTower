@@ -9,7 +9,7 @@ using UnitySlotTower.Flow;
 
 namespace UnitySlotTower.Tests.PlayMode.Battle
 {
-    [Description("spec 021 変更6〜8 FR-012・AC-008: お金の倍率の段ごとに黄金の縁がつまみの周り→札の上→左右の辺へ広がり、きらめきが増え、札・つまみに重ならず HUD の後ろに描かれ、クリックを通し、ステージの開始で消える")]
+    [Description("spec 031 FR-011・AC-005（spec 021 FR-012 を置き換え）: 黄金の縁は1段目で下の辺の全体に出て、左右の辺だけが段ごとに 1/4 ずつ上へ伸び、きらめきが増え、札・つまみに重ならず HUD の後ろに描かれ、クリックを通し、ステージの開始で消える")]
     public sealed class StageGoldTests
     {
         [UnityTest]
@@ -42,17 +42,19 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 yield return new WaitForSeconds(1f);
                 widths[stage] = fountain.FrameBottomWidth;
                 sides[stage] = fountain.FrameSideLength;
-                Assert.That((fountain.FrameStage, fountain.IsFrameBottomShown, fountain.IsFrameSideShown == stage >= 3, fountain.FrameBlocksClicks),
-                    Is.EqualTo((stage, true, true, false)), $"{stage}段目: 段が違う・下の縁が出ない・左右の縁が出る段が違う・縁がクリックを受ける");
+                Assert.That((fountain.FrameStage, fountain.IsFrameBottomShown, fountain.IsFrameSideShown, fountain.FrameBlocksClicks),
+                    Is.EqualTo((stage, true, true, false)), $"{stage}段目: 段が違う・下の縁が出ない・左右の縁が出ない・縁がクリックを受ける");
                 // 変更7: きらめきは段ごとに増える。変更8: 下の縁は札の列・つまみに重ならない。
                 glints[stage] = fountain.FrameGlintCount;
                 Assert.That(fountain.FrameHudOverlap(), Is.EqualTo(0f).Within(0.01f), $"{stage}段目: 縁が札の列・つまみに重なる");
             }
 
-            // 1段目は下の中央だけ、2段目で下の辺すべて（以後は同じ）、3段目で左右の下半分、4段目で左右の上まで。
-            Assert.That((widths[1] < widths[2] * 0.75f, Mathf.Approximately(widths[2], widths[4]), sides[3] > 0f, sides[4] > sides[3] * 1.8f),
-                Is.EqualTo((true, true, true, true)),
-                $"縁の広がりが段と合わない（下の幅 {widths[1]:0}/{widths[2]:0}/{widths[4]:0}、左右の長さ {sides[3]:0}/{sides[4]:0}）");
+            // 下の辺は1段目から同じ幅（横へ伸びない）、左右は 1/4 ずつ高くなる。
+            Assert.That(widths[1], Is.EqualTo(widths[4]).Within(1f), "下の縁が段で横へ伸びる");
+            for (var stage = 1; stage <= 3; stage++)
+            {
+                Assert.That(sides[stage] / sides[4], Is.EqualTo(stage * 0.25f).Within(0.01f), $"{stage}段目の左右の高さが 1/4 ずつでない");
+            }
             Assert.That((glints[1] > 0, glints[4] > glints[1], fountain.FrameBehindHud), Is.EqualTo((true, true, true)),
                 $"きらめき（{glints[1]}/{glints[4]}）の数が段と合わない・縁が HUD より手前に描かれる");
             // 変更9: 4段目は角が片側3つ（つまみの上の外角、つまみの下・モニターの下の内角）出て、帯と角が重ならない。スキルの欄は縁の内側。

@@ -47,7 +47,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             Assert.That((field.Life, field.ArrivedCount), Is.EqualTo((10 - 2 * damage, 2)));
         }
 
-        private static readonly string[] ProjectMapIds = { "first", "battle_a", "battle_b", "battle_c", "battle_d", "battle_e", "elite_a", "boss_a" };
+        private static readonly string[] ProjectMapIds = { "first", "battle_a", "roof_a", "battle_c", "battle_d", "battle_e", "elite_a", "boss_a" };
 
         [TestCase("battle_d", 1)]
         [TestCase("battle_e", 2)]
@@ -181,13 +181,13 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("plan 16.6: 最初の戦闘以外のマップは空中路が1本ずつ（地上路の数はマップごと）")]
+        [Description("plan 16.6: 最初の戦闘以外のマップは空中路が1本ずつ（地上路の数はマップごと）。屋上（spec 031 FR-006）だけは空中路2本で地上路なし")]
         public void Project_Maps_After_First_Have_Ground_Paths_And_One_Air_Path()
         {
             var counts = ProjectMapIds.Skip(1).Select(ProjectMap)
                 .Select(m => (m.Paths.Count(p => !p.IsAir), m.Paths.Count(p => p.IsAir)));
 
-            Assert.That(counts, Is.EqualTo(new[] { (1, 1), (2, 1), (1, 1), (2, 1), (2, 1), (2, 1), (3, 1) }));
+            Assert.That(counts, Is.EqualTo(new[] { (1, 1), (0, 2), (1, 1), (2, 1), (2, 1), (2, 1), (3, 1) }));
         }
 
         [Test]

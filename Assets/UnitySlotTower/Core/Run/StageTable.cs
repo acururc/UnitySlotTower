@@ -18,7 +18,7 @@ namespace UnitySlotTower.Core.Run
     public sealed class StageDefinition
     {
         internal StageDefinition(int number, string mapId, WaveMode mode, string bossId, double enemyHpRate = 1,
-            string themeId = StageTable.DefaultTheme)
+            string themeId = StageTable.DefaultTheme, string collapseMapId = null, int minMoney = 0)
         {
             Number = number;
             MapId = mapId;
@@ -26,6 +26,8 @@ namespace UnitySlotTower.Core.Run
             BossId = bossId;
             EnemyHpRate = enemyHpRate;
             ThemeId = themeId;
+            CollapseMapId = collapseMapId;
+            MinMoney = minMoney;
         }
 
         /// <summary>1から始まるステージ番号。</summary>
@@ -42,6 +44,12 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>このステージの舞台（spec 022 FR-006、<see cref="StageTable.ThemeIds"/> のどれか）。theme 列がなければ city。</summary>
         public string ThemeId { get; }
+
+        /// <summary>見せ場の後に建物が崩れて変わるマップ（spec 031 FR-001）。変わらないステージは null。</summary>
+        public string CollapseMapId { get; }
+
+        /// <summary>開始時の所持金がこれより少なければここまで補う（spec 031 FR-009）。0 なら補わない。</summary>
+        public int MinMoney { get; }
     }
 
     /// <summary>ステージの表（FR-101〜FR-104、plan 2.1）。ステージ番号で引く。</summary>
@@ -61,8 +69,17 @@ namespace UnitySlotTower.Core.Run
         /// <summary>舞台の列（spec 022、省略可）。</summary>
         public const string ThemeColumn = "theme";
 
-        /// <summary>theme 列の値（spec 022 D-04: 崩れた都市・機械の施設・AI の中枢）。</summary>
-        public static readonly string[] ThemeIds = { "city", "facility", "core" };
+        /// <summary>theme 列の値（spec 022 D-04: 崩れた都市・機械の施設・AI の中枢、spec 031 FR-007: ビルの屋上）。</summary>
+        public static readonly string[] ThemeIds = { "city", "facility", "core", "rooftop" };
+
+        /// <summary>見せ場の後のマップの列（spec 031、省略可）。変わらないなら <see cref="NoCollapse"/>。</summary>
+        public const string CollapseMapColumn = "collapse_map";
+
+        /// <summary>collapse_map 列でマップが変わらないことを表す値。</summary>
+        public const string NoCollapse = "none";
+
+        /// <summary>開始時の所持金の下限の列（spec 031、省略可）。</summary>
+        public const string MinMoneyColumn = "min_money";
 
         /// <summary>theme 列がないときの舞台。</summary>
         public const string DefaultTheme = "city";
@@ -143,9 +160,12 @@ namespace UnitySlotTower.Core.Run
                     throw row.Error(ThemeColumn, $"舞台は {string.Join("/", ThemeIds)} のどれか: '{theme}'");
                 }
 
+                var collapse = table.HasColumn(CollapseMapColumn) ? row.Get(CollapseMapColumn) : NoCollapse;
+                var minMoney = table.HasColumn(MinMoneyColumn) ? row.GetInt(MinMoneyColumn) : 0;
                 var boss = row.Get("boss");
                 result._stages.Add(new StageDefinition(number, row.Get("map_id"), (WaveMode)modeIndex,
-                    boss == NoBoss ? null : boss, hpRate, theme));
+                    boss == NoBoss ? null : boss, hpRate, theme,
+                    collapse == NoCollapse ? null : collapse, minMoney));
             }
 
             return result;

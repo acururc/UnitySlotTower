@@ -23,7 +23,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             "stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval\n" +
             "1,1,0,melee,S1,first_g1,0,2,0.3\n1,1,0,melee,S2,first_g2,0,2,0.3\n1,1,0,melee,S3,first_g3,0,2,0.3\n" +
             "1,2,0,melee,S2,first_g2,0,1,0\n" +
-            "2,1,0,melee,S1,battle_a_g1,0,1,0\n3,1,0,melee,S1,battle_b_g1,0,1,0\n4,1,0,melee,S1,elite_a_g1,0,1,0\n" +
+            "2,1,0,melee,S1,battle_a_g1,0,1,0\n3,1,0,air,S1,roof_a_a1,0,1,0\n4,1,0,melee,S1,elite_a_g1,0,1,0\n" +
             "5,1,0,melee,S1,battle_c_g1,0,1,0\n6,1,0,melee,S1,battle_d_g1,0,1,0\n7,1,0,melee,S1,battle_e_g1,0,1,0\n" +
             "8,1,0,melee,S1,boss_a_g1,0,1,0\n";
 
@@ -239,7 +239,32 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             Time.timeScale = 1f;
             Assert.That(_battle.Field.Enemies.Count, Is.EqualTo(0), "三重当たりで群れが全滅しない");
+
+            // spec 031 FR-001・FR-002: 両脇の建物が倒れて1本道になる。崩れ終わるまで置けず、次のウェーブも来ない。
+            var collapse = Object.FindAnyObjectByType<StageCollapseEffect>();
+            Assert.That((collapse != null, collapse != null && collapse.BuildingCount > 0), Is.EqualTo((true, true)), "倒れる建物が立っていない");
+            var map = _battle.Run.Map;
+            var buried = new UnitySlotTower.Core.Battle.GridPoint(4, 1);
+            until = Time.realtimeSinceStartup + 10f;
+            while (map.TileAt(buried) != UnitySlotTower.Core.Battle.MapTile.HighGround && Time.realtimeSinceStartup < until)
+            {
+                Assert.That(_battle.Field.ShowcaseFinished, Is.False, "マップが変わる前に見せ場が終わった");
+                yield return null;
+            }
+
             yield return null;
+            Assert.That((map.TileAt(buried), map.Paths.Count, collapse.BuildingCount, collapse.DustCount > 0),
+                Is.EqualTo((UnitySlotTower.Core.Battle.MapTile.HighGround, 1, 0, true)), "道が埋まらない・建物が残る・土ぼこりが出ない");
+            Assert.That((GameObject.Find("Tile 4,1 HighGround") != null, GameObject.Find("Tile 4,1 Ground") != null),
+                Is.EqualTo((true, false)), "マスの表示が変わらない");
+            Assert.That(_battle.Deployment.Select(unitId), Is.EqualTo(UnitySlotTower.Core.Battle.SummonResult.Locked), "崩れている間に置ける");
+            Assert.That(_battle.Field.Waves.StartedWaves, Is.EqualTo(1), "崩れている間に次のウェーブが来た");
+            until = Time.realtimeSinceStartup + 10f;
+            while (!_battle.Field.ShowcaseFinished && Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
             var effects = _battle.Field.Effects;
             Assert.That((_battle.Field.ShowcaseFinished, effects.IsStopped, effects.IsStopPending, effects.IsPoisoned, effects.IsPoisonPending),
                 Is.EqualTo((true, false, false, false, false)), "群れの全滅で白7と黄7の効果が消えない（spec 015 FR-007）");
@@ -247,6 +272,12 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             _battle.Wallet.Add(_battle.Units.All[0].Cost);
             Assert.That(_battle.Deployment.Select(unitId), Is.EqualTo(UnitySlotTower.Core.Battle.SummonResult.Summoned),
                 "見せ場が終わっても置けない（spec 015 FR-006）");
+
+            // spec 031 FR-003: やり直すと3本の道に戻り、見せ場から始まる。
+            Object.FindAnyObjectByType<UnitySlotTower.Flow.RunController>().RetryStage();
+            yield return null;
+            Assert.That((_battle.Run.Map.Paths.Count, _battle.Field.IsShowcasePending, collapse.BuildingCount > 0, GameObject.Find("Tile 4,1 Ground") != null),
+                Is.EqualTo((3, true, true, true)), "やり直しで3本の道に戻らない");
         }
     }
 }

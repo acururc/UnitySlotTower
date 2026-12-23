@@ -11,8 +11,13 @@ namespace UnitySlotTower.Core.Battle
                 return false;
             }
 
-            var tile = map.TileAt(cell);
-            return unit.Tile == UnitTile.Ground ? tile == MapTile.Ground : tile == MapTile.HighGround;
+            return map.TileAt(cell) == TileOf(unit);
         }
+
+        /// <summary>このマップにその味方を置けるマスが1つでもある（spec 031 FR-008）。</summary>
+        public static bool HasTile(BattleMap map, UnitDefinition unit) => map.HasTile(TileOf(unit));
+
+        private static MapTile TileOf(UnitDefinition unit) =>
+            unit.Tile == UnitTile.Ground ? MapTile.Ground : MapTile.HighGround;
     }
 }

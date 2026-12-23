@@ -14,6 +14,9 @@ namespace UnitySlotTower.Core.Battle
 
         /// <summary>いまは置けない（ステージ1の見せ場が終わるまで、spec 015 FR-006）。</summary>
         Locked,
+
+        /// <summary>このマップに置けるマスがない（spec 031 FR-008）。</summary>
+        NoTile,
     }
 
     /// <summary>
@@ -56,6 +59,9 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>true を返す間は召喚させない（<see cref="SummonResult.Locked"/>、spec 015 FR-006 の見せ場）。</summary>
         public Func<bool> Lock { get; set; }
 
+        /// <summary>その味方を置けるマスがマップにあるか（<see cref="SummonResult.NoTile"/>、spec 031 FR-008）。null なら調べない。</summary>
+        public Func<UnitDefinition, bool> HasTile { get; set; }
+
         /// <summary>職ごとの召喚の待ち時間の倍率（spec 019 の報酬）。null なら1。</summary>
         public Func<string, double> CooldownRate { get; set; }
 
@@ -83,6 +89,11 @@ namespace UnitySlotTower.Core.Battle
             }
 
             var unit = _units.Get(unitId);
+            if (HasTile != null && !HasTile(unit))
+            {
+                return SummonResult.NoTile;
+            }
+
             var free = FreeSummons > 0;
             if (!free && _cooldownSteps[_indices[unitId]] > 0)
             {

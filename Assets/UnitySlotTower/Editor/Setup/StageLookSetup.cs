@@ -35,20 +35,22 @@ namespace UnitySlotTower.Editor.Setup
             var city = BuildCity();
             var facility = BuildFacility();
             var core = BuildCore();
+            var rooftop = BuildRooftop();
 
             var serialized = new SerializedObject(view);
             var array = serialized.FindProperty("looks");
-            array.arraySize = 3;
+            array.arraySize = 4;
             array.GetArrayElementAtIndex(0).objectReferenceValue = city;
             array.GetArrayElementAtIndex(1).objectReferenceValue = facility;
             array.GetArrayElementAtIndex(2).objectReferenceValue = core;
+            array.GetArrayElementAtIndex(3).objectReferenceValue = rooftop;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             AssetDatabase.SaveAssets();
             var scene = view.gameObject.scene;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[SlotTower Setup] 舞台の見た目（city・facility・core）を作って BattleFieldView につないだ（spec 022）。");
+            Debug.Log("[SlotTower Setup] 舞台の見た目（city・facility・core・rooftop）を作って BattleFieldView につないだ（spec 022）。");
         }
 
         // 崩れた都市（D-04 ステージ1〜3）。D-07: 障害物はエリアごとに大きめの物でまとめ、外周は暗く静かにする。
@@ -275,6 +277,57 @@ namespace UnitySlotTower.Editor.Setup
             look.highEdgeMaterial = glowDim;
             look.highEdgeWidth = 0.035f;
             look.backgroundColor = new Color(0.02f, 0.025f, 0.03f);
+            // spec 031 FR-002: 見せ場の後に道へ倒れるビル。手前の列が道を隠しすぎない高さにする。
+            look.collapseBuildings = new[]
+            {
+                Piece(dir, "Collapse 2x1 A", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 1.1f, 8)),
+                Piece(dir, "Collapse 2x1 B", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 1.35f, 9)),
+                Piece(dir, "Collapse 2x1 C", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 0.95f, 10)),
+            };
+            // 崩れた後: 外側の列は折れた建物の根元と倒れた壁、埋まった道の高台は低いがれき（駒と光を隠さない高さ）。
+            look.collapsedBlockedPieces = new[]
+            {
+                Piece(dir, "Ruins 2x1 A", 2, 1, root =>
+                {
+                    Lot(root, lot, 2, 1);
+                    Block(root, wall, new Vector3(-0.55f, 0.24f, 0.1f), new Vector3(0.7f, 0.48f, 0.6f), 0f);
+                    Block(root, wall, new Vector3(0.35f, 0.2f, 0.05f), new Vector3(0.95f, 0.14f, 0.7f), 8f, 16f);
+                    Block(root, rubble, new Vector3(0.75f, 0.12f, -0.25f), new Vector3(0.32f, 0.24f, 0.28f), 30f);
+                    Block(root, rubble, new Vector3(-0.1f, 0.1f, -0.3f), new Vector3(0.3f, 0.2f, 0.22f), -20f);
+                    Block(root, steel, new Vector3(0.1f, 0.35f, 0.2f), new Vector3(0.05f, 0.7f, 0.05f), 0f, 25f);
+                }),
+                Piece(dir, "Ruins 2x1 B", 2, 1, root =>
+                {
+                    Lot(root, lot, 2, 1);
+                    Block(root, wall, new Vector3(0.5f, 0.18f, 0.12f), new Vector3(0.8f, 0.36f, 0.55f), 0f);
+                    Block(root, wall, new Vector3(-0.4f, 0.18f, 0f), new Vector3(0.9f, 0.14f, 0.75f), -10f, -14f);
+                    Block(root, glowDim, new Vector3(0.5f, 0.24f, -0.16f), new Vector3(0.4f, 0.05f, 0.01f), 0f);
+                    Block(root, rubble, new Vector3(0f, 0.12f, -0.25f), new Vector3(0.34f, 0.24f, 0.3f), 15f);
+                    Block(root, rubble, new Vector3(-0.85f, 0.09f, 0.25f), new Vector3(0.24f, 0.18f, 0.24f), 40f);
+                }),
+            };
+            look.rubbleModels = new[]
+            {
+                Prefab(dir + "/Rubble Tile A.prefab", root =>
+                {
+                    Block(root, wall, new Vector3(-0.12f, 0.002f, 0.1f), new Vector3(0.62f,  0.016f, 0.5f), 14f);
+                    Block(root, rubble, new Vector3(0.34f, 0.06f, 0.34f), new Vector3(0.24f, 0.14f, 0.2f), 28f, 12f);
+                    Block(root, rubble, new Vector3(0.36f, 0.04f, -0.34f), new Vector3(0.18f, 0.09f, 0.16f), -20f);
+                }),
+                Prefab(dir + "/Rubble Tile B.prefab", root =>
+                {
+                    Block(root, wall, new Vector3(0.1f, 0.002f, -0.08f), new Vector3(0.55f,  0.016f, 0.6f), -22f);
+                    Block(root, rubble, new Vector3(-0.35f, 0.07f, 0.33f), new Vector3(0.22f, 0.16f, 0.24f), 40f, -10f);
+                    Block(root, steel, new Vector3(0f, 0.06f, 0.38f), new Vector3(0.6f, 0.035f, 0.035f), 12f);
+                }),
+                Prefab(dir + "/Rubble Tile C.prefab", root =>
+                {
+                    Block(root, wall, new Vector3(0.18f, 0.002f, 0.14f), new Vector3(0.5f,  0.016f, 0.45f), 33f);
+                    Block(root, rubble, new Vector3(-0.34f, 0.05f, -0.32f), new Vector3(0.24f, 0.12f, 0.2f), 10f, 8f);
+                    Block(root, rubble, new Vector3(-0.3f, 0.05f, 0.36f), new Vector3(0.16f, 0.1f, 0.18f), 55f);
+                }),
+            };
+            look.dustMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UnitySlotTower/Art/VFX/Red7 Smoke.mat");
             EditorUtility.SetDirty(look);
             DeleteStalePrefabs(dir);
             return look;
@@ -711,6 +764,125 @@ namespace UnitySlotTower.Editor.Setup
             look.highEdgeMaterial = glowDim;
             look.highEdgeWidth = 0.035f;
             look.backgroundColor = new Color(0.012f, 0.013f, 0.016f);
+            EditorUtility.SetDirty(look);
+            DeleteStalePrefabs(dir);
+            return look;
+        }
+
+        // ビルの屋上（spec 031 FR-007、ステージ3）。置けるのは屋上の床（高台）だけ。通れないマスは室外機・天窓・ダクト。
+        // マップの外は outerDrop だけ下にあり、崩れた都市の暗い街並みが見下ろせる。都市の素材と建物を使う。
+        private static StageLook BuildRooftop()
+        {
+            var dir = Folder + "/Rooftop";
+            EnsureFolder(dir);
+            Built.Clear();
+            var city = AssetDatabase.LoadAssetAtPath<StageLook>(Folder + "/City.asset");
+            var roof = TexturedMaterial(dir + "/Rooftop Floor.mat", "Concrete031", 0.2f, 0f);
+            var lot = TexturedMaterial(dir + "/Rooftop Lot.mat", "Concrete031", 0.05f, 0f);
+            lot.SetColor("_BaseColor", new Color(0.24f, 0.25f, 0.28f));
+            var steel = TexturedMaterial(dir + "/Rooftop Steel.mat", "MetalPlates013", 0.35f, 0.6f);
+            steel.SetColor("_BaseColor", new Color(0.4f, 0.43f, 0.48f));
+            var dark = TexturedMaterial(dir + "/Rooftop Dark.mat", "MetalPlates013", 0.2f, 0.4f);
+            dark.SetColor("_BaseColor", new Color(0.14f, 0.15f, 0.18f));
+            var wall = TexturedMaterial(dir + "/Rooftop Building Wall.mat", "Concrete031", 0.05f, 0f);
+            wall.SetColor("_BaseColor", new Color(0.2f, 0.21f, 0.24f));
+            var glow = UnlitMaterial(dir + "/Rooftop Cyan Light.mat", Cyan);
+            var glowDim = UnlitMaterial(dir + "/Rooftop Cyan Light Dim.mat", Cyan * 0.4f);
+            var enemyGlow = UnlitMaterial(dir + "/Rooftop Gate Light.mat", new Color(1f, 0.25f, 0.2f));
+
+            // 室外機: 鋼の箱の上に暗い丸いファン。
+            System.Action<Transform, Vector3, float> unit = (root, center, width) =>
+            {
+                Block(root, steel, center + new Vector3(0f, 0.22f, 0f), new Vector3(width, 0.44f, 0.6f), 0f);
+                Block(root, dark, center + new Vector3(0f, 0.45f, 0f), new Vector3(width * 0.6f, 0.02f, width * 0.6f), 0f);
+                Block(root, dark, center + new Vector3(0f, 0.45f, 0f), new Vector3(width * 0.6f, 0.021f, width * 0.6f), 45f);
+                Block(root, steel, center + new Vector3(0f, 0.47f, 0f), new Vector3(width * 0.55f, 0.02f, 0.06f), 30f);
+                Block(root, steel, center + new Vector3(0f, 0.47f, 0f), new Vector3(width * 0.55f, 0.02f, 0.06f), 120f);
+            };
+            var blocked = new List<StagePiece>
+            {
+                Piece(dir, "Blocked 1x1 Air Unit", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    unit(root, Vector3.zero, 0.66f);
+                }),
+                Piece(dir, "Blocked 1x1 Skylight", 1, 1, root =>
+                {
+                    Lot(root, lot, 1, 1);
+                    Block(root, steel, new Vector3(0f, 0.08f, 0f), new Vector3(0.84f, 0.16f, 0.84f), 0f);
+                    Block(root, glowDim, new Vector3(0f, 0.17f, 0f), new Vector3(0.7f, 0.02f, 0.7f), 0f);
+                    Block(root, steel, new Vector3(0f, 0.18f, 0f), new Vector3(0.05f, 0.03f, 0.72f), 0f);
+                    Block(root, steel, new Vector3(0f, 0.18f, 0f), new Vector3(0.72f, 0.03f, 0.05f), 0f);
+                }),
+                Piece(dir, "Blocked 1x2 Air Units", 1, 2, root =>
+                {
+                    Lot(root, lot, 1, 2);
+                    unit(root, new Vector3(0f, 0f, 0.45f), 0.62f);
+                    unit(root, new Vector3(0f, 0f, -0.45f), 0.62f);
+                }),
+                Piece(dir, "Blocked 1x3 Duct", 1, 3, root =>
+                {
+                    Lot(root, lot, 1, 3);
+                    Block(root, steel, new Vector3(0f, 0.2f, 0f), new Vector3(0.34f, 0.3f, 2.6f), 0f);
+                    Block(root, dark, new Vector3(0f, 0.2f, 0.5f), new Vector3(0.38f, 0.34f, 0.08f), 0f);
+                    Block(root, dark, new Vector3(0f, 0.2f, -0.5f), new Vector3(0.38f, 0.34f, 0.08f), 0f);
+                    Block(root, steel, new Vector3(0f, 0.45f, -1.1f), new Vector3(0.34f, 0.5f, 0.34f), 0f);
+                }),
+            };
+
+            var spawn = Prefab(dir + "/Rooftop Spawn Gate.prefab", root =>
+            {
+                Lot(root, dark, 1, 1);
+                Block(root, dark, new Vector3(-0.4f, 0.45f, 0f), new Vector3(0.12f, 0.9f, 0.2f), 0f);
+                Block(root, dark, new Vector3(0.4f, 0.45f, 0f), new Vector3(0.12f, 0.9f, 0.2f), 0f);
+                Block(root, dark, new Vector3(0f, 0.86f, 0f), new Vector3(0.92f, 0.1f, 0.2f), 0f);
+                Block(root, enemyGlow, new Vector3(0f, 0.78f, -0.105f), new Vector3(0.6f, 0.04f, 0.01f), 0f);
+            });
+            var goal = Prefab(dir + "/Rooftop Base.prefab", root =>
+            {
+                Lot(root, roof, 1, 1);
+                Block(root, steel, new Vector3(0f, 0.12f, -0.38f), new Vector3(0.9f, 0.24f, 0.12f), 0f);
+                Block(root, steel, new Vector3(-0.38f, 0.12f, 0f), new Vector3(0.12f, 0.24f, 0.7f), 0f);
+                Block(root, steel, new Vector3(0.38f, 0.12f, 0f), new Vector3(0.12f, 0.24f, 0.7f), 0f);
+                Block(root, steel, new Vector3(0f, 0.4f, 0.1f), new Vector3(0.36f, 0.8f, 0.36f), 0f);
+                Block(root, glow, new Vector3(0f, 0.84f, 0.1f), new Vector3(0.4f, 0.06f, 0.4f), 0f);
+            });
+
+            var look = LoadOrCreate(Folder + "/Rooftop.asset");
+            look.themeId = "rooftop";
+            look.groundColor = new Color(0.6f, 0.62f, 0.66f);
+            look.highGroundColor = new Color(0.86f, 0.89f, 0.95f);
+            look.blockedColor = new Color(0.14f, 0.15f, 0.18f);
+            look.gridColor = new Color(0.06f, 0.07f, 0.08f);
+            look.groundMaterial = roof;
+            look.highGroundMaterial = roof;
+            look.blockedMaterial = null;
+            look.groundModel = null;
+            look.highGroundModel = null;
+            look.spawnModel = spawn;
+            look.goalModel = goal;
+            look.blockedModels = new GameObject[0];
+            look.blockedPieces = blocked.ToArray();
+            look.baseTowerModels = new GameObject[0];
+            look.modelBaseHeight = 0f;
+            look.outerDrop = 5f;
+            look.buildingMaterial = wall;
+            look.outerGroundMaterial = city.outerGroundMaterial;
+            look.outerFarPieces = city.outerFarPieces;
+            look.outerNearPieces = new StagePiece[0];
+            look.outerNearChance = 0f;
+            look.outerNearDepth = 1;
+            look.streetProps = city.streetProps;
+            look.streetPropChance = 0.25f;
+            look.cityBlockX = 4;
+            look.cityBlockZ = 4;
+            look.cityExtraRows = 4;
+            look.cityKeep = 0.9f;
+            look.cityIrregular = 0.3f;
+            look.tileTintVariation = 0.07f;
+            look.highEdgeMaterial = glowDim;
+            look.highEdgeWidth = 0.035f;
+            look.backgroundColor = new Color(0.015f, 0.02f, 0.028f);
             EditorUtility.SetDirty(look);
             DeleteStalePrefabs(dir);
             return look;

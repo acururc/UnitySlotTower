@@ -24,7 +24,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
         // 最初の戦闘は近接の敵2体だけにして短く終わらせる。準備フェーズがない（D-79）ので、操作を確かめ終えるまで敵を出さない（30 秒後）。
         private const string ShortWaves =
             "stage,time,enemy_id,spawn,path_id,is_boss\n" +
-            "1,30,melee,S1,first_g1,0\n1,33,melee,S1,first_g1,0\n2,0,melee,S1,battle_a_g1,0\n3,0,melee,S1,battle_b_g1,0\n5,0,melee,S1,battle_c_g1,0\n6,0,melee,S1,battle_d_g1,0\n7,0,melee,S1,battle_e_g1,0\n2,3,melee,S1,battle_a_g1,0\n3,3,melee,S1,battle_b_g1,0\n5,3,melee,S1,battle_c_g1,0\n6,3,melee,S1,battle_d_g1,0\n7,3,melee,S1,battle_e_g1,0\n" +
+            "1,30,melee,S1,first_g1,0\n1,33,melee,S1,first_g1,0\n2,0,melee,S1,battle_a_g1,0\n3,0,air,S1,roof_a_a1,0\n5,0,melee,S1,battle_c_g1,0\n6,0,melee,S1,battle_d_g1,0\n7,0,melee,S1,battle_e_g1,0\n2,3,melee,S1,battle_a_g1,0\n3,3,air,S1,roof_a_a1,0\n5,3,melee,S1,battle_c_g1,0\n6,3,melee,S1,battle_d_g1,0\n7,3,melee,S1,battle_e_g1,0\n" +
             "8,0,melee,S1,boss_a_g1,0\n8,3,melee,S1,boss_a_g1,0\n";
 
         // ゲームオーバー用: 最初の戦闘に近接の敵 13 体（ライフ 10 より多い）。味方を置かないので全員ゴールに着く。
@@ -33,7 +33,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             "1,0,melee,S1,first_g1,0\n1,1,melee,S1,first_g1,0\n1,2,melee,S1,first_g1,0\n1,3,melee,S1,first_g1,0\n" +
             "1,4,melee,S1,first_g1,0\n1,5,melee,S1,first_g1,0\n1,6,melee,S1,first_g1,0\n1,7,melee,S1,first_g1,0\n" +
             "1,8,melee,S1,first_g1,0\n1,9,melee,S1,first_g1,0\n1,10,melee,S1,first_g1,0\n1,11,melee,S1,first_g1,0\n" +
-            "1,3,melee,S1,first_g1,0\n2,0,melee,S1,battle_a_g1,0\n3,0,melee,S1,battle_b_g1,0\n5,0,melee,S1,battle_c_g1,0\n6,0,melee,S1,battle_d_g1,0\n7,0,melee,S1,battle_e_g1,0\n2,3,melee,S1,battle_a_g1,0\n3,3,melee,S1,battle_b_g1,0\n5,3,melee,S1,battle_c_g1,0\n6,3,melee,S1,battle_d_g1,0\n7,3,melee,S1,battle_e_g1,0\n" +
+            "1,3,melee,S1,first_g1,0\n2,0,melee,S1,battle_a_g1,0\n3,0,air,S1,roof_a_a1,0\n5,0,melee,S1,battle_c_g1,0\n6,0,melee,S1,battle_d_g1,0\n7,0,melee,S1,battle_e_g1,0\n2,3,melee,S1,battle_a_g1,0\n3,3,air,S1,roof_a_a1,0\n5,3,melee,S1,battle_c_g1,0\n6,3,melee,S1,battle_d_g1,0\n7,3,melee,S1,battle_e_g1,0\n" +
             "8,0,melee,S1,boss_a_g1,0\n8,3,melee,S1,boss_a_g1,0\n";
 
         // テスト中は Game シーンを読むたびに差し替える（リトライ後も同じ表）。

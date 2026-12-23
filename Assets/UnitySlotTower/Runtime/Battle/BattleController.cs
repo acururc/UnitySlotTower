@@ -332,6 +332,8 @@ namespace UnitySlotTower.Battle
                 Field.CoinGained -= OnCoinGained;
                 Field.ShowcaseHeld -= OnShowcaseHeld;
                 Field.EnemyDefeated -= OnEnemyDefeated;
+                Field.CollapseStarted -= OnCollapseStarted;
+                Field.MapCollapsed -= OnMapCollapsed;
             }
 
             if (EdgeFlash != null) Destroy(EdgeFlash.gameObject);
@@ -365,6 +367,7 @@ namespace UnitySlotTower.Battle
             var stage = _stages.Get(state.StageIndex);
             var isFinal = stage.Number == _stages.Count;
             var map = fieldView.LoadMap(stage.MapId);
+            var collapsed = stage.CollapseMapId != null ? fieldView.LoadMap(stage.CollapseMapId) : null;
             // 出現のパターンはステージごとに1回だけ選び、やり直しでも同じ（spec 019 FR-305・FR-307）。
             var pattern = state.ChoosePattern(WaveSchedule.PatternCount(_waves, stage.Number));
             var schedule = WaveSchedule.Load(_waves, stage.Number, map, _enemies, _stageWaves, pattern);
@@ -382,6 +385,8 @@ namespace UnitySlotTower.Battle
                 Field.CoinGained -= OnCoinGained;
                 Field.ShowcaseHeld -= OnShowcaseHeld;
                 Field.EnemyDefeated -= OnEnemyDefeated;
+                Field.CollapseStarted -= OnCollapseStarted;
+                Field.MapCollapsed -= OnMapCollapsed;
             }
 
             _hitStopLeft = 0f;
@@ -389,7 +394,7 @@ namespace UnitySlotTower.Battle
             NodeKind = IntroKind(stage, isFinal);
             StageNumber = stage.Number;
             Run = new BattleNodeRun(Config, Units, Ranges, state, stage, isFinal, map,
-                new WaveProgress(schedule, stage.Mode, Config.WaveGapSeconds), _random);
+                new WaveProgress(schedule, stage.Mode, Config.WaveGapSeconds), _random, collapsed);
             NodeCount++;
             Field.BaseReached += OnBaseReached;
             Field.RedStruck += OnRedStruck;
@@ -403,6 +408,8 @@ namespace UnitySlotTower.Battle
             Field.CoinGained += OnCoinGained;
             Field.ShowcaseHeld += OnShowcaseHeld;
             Field.EnemyDefeated += OnEnemyDefeated;
+            Field.CollapseStarted += OnCollapseStarted;
+            Field.MapCollapsed += OnMapCollapsed;
             BaseFlashUntil = 0f;
             EdgeFlash.Hide();
             _showingVictory = false;
@@ -417,7 +424,20 @@ namespace UnitySlotTower.Battle
             UpdateSlotLock();
             fieldView.Show(map, stage.ThemeId);
             fieldView.Observe(Field);
+            fieldView.Collapse.Prepare(SkipShowcase ? null : collapsed, Field);
             NodeBegan?.Invoke();
+        }
+
+        /// <summary>そのステージの開始時の所持金の下限（stages.csv の min_money、spec 031 FR-009）。</summary>
+        public int MinMoney(int stage) => _stages.Get(stage).MinMoney;
+
+        // 見せ場の後に建物が崩れる（spec 031 FR-001・FR-002）: 倒れるのは表示だけで、道に落ちた瞬間にマスの表示を作り直す。
+        private void OnCollapseStarted() => fieldView.Collapse.Begin();
+
+        private void OnMapCollapsed()
+        {
+            fieldView.Rebuild();
+            fieldView.Collapse.Impact();
         }
 
         // 開始の演出の印（旧ルートのマスの種類の絵を流用: 最初・通常・中ボス・ボス）。

@@ -106,7 +106,7 @@ namespace UnitySlotTower.Tests.EditMode.Run
             var themes = new List<string>();
             foreach (var stage in table.Stages) themes.Add(stage.ThemeId);
 
-            Assert.That(themes, Is.EqualTo(new[] { "city", "city", "city", "facility", "facility", "facility", "facility", "core" }));
+            Assert.That(themes, Is.EqualTo(new[] { "city", "city", "rooftop", "facility", "facility", "facility", "facility", "core" }));
         }
     }
 }

@@ -32,13 +32,18 @@ namespace UnitySlotTower.Core.Battle
         private int _introStepsLeft;
         private readonly bool _isFinal;
 
+        /// <summary>見せ場の後に建物が崩れる演出の長さと、建物が道に落ちてマップが変わるまでの長さ（秒、spec 031 FR-002）。</summary>
+        public const double CollapseSeconds = 2.0;
+        public const double CollapseImpactSeconds = 1.1;
+
         /// <summary>
         /// ステージの戦闘（spec 002 FR-101、T607）。報酬はなく、<paramref name="isFinal"/>（最後のステージ）を終えたときだけクリア。
         /// </summary>
         /// <param name="map">このステージのマップ（<see cref="StageDefinition.MapId"/>）。</param>
         /// <param name="waves">このステージのウェーブの進行（FR-102）。</param>
+        /// <param name="collapsedMap">見せ場の後に変わるマップ（spec 031 FR-001）。変わらないなら null。</param>
         public BattleNodeRun(GameConfig config, UnitTable units, UnitRanges ranges, RunState state, StageDefinition stage,
-            bool isFinal, BattleMap map, WaveProgress waves, IRandom random)
+            bool isFinal, BattleMap map, WaveProgress waves, IRandom random, BattleMap collapsedMap = null)
         {
             State = state ?? throw new ArgumentNullException(nameof(state));
             Stage = stage ?? throw new ArgumentNullException(nameof(stage));
@@ -53,11 +58,20 @@ namespace UnitySlotTower.Core.Battle
             {
                 EnemyHpRate = stage.EnemyHpRate,
             };
+            if (collapsedMap != null)
+            {
+                Field.CollapseSteps = (int)Math.Round(CollapseSeconds * SimulationClock.StepsPerSecond);
+                Field.CollapseImpactSteps = (int)Math.Round(CollapseImpactSeconds * SimulationClock.StepsPerSecond);
+                // 表示より先にマップを変える（戦闘と同じ寿命なので解除しない）。
+                Field.MapCollapsed += () => Map.CollapseInto(collapsedMap);
+            }
+
             Summoner = new UnitSummoner(units, Wallet, config.DeployLimit, config.RetreatRefundRate,
                 state.FreeSummons)
             {
                 // ステージ1の見せ場が終わるまでキャラを置けない（spec 015 FR-006）。
                 Lock = () => Field.IsShowcasePending,
+                HasTile = unit => UnitPlacement.HasTile(Map, unit),
                 // 報酬の待ち時間短縮（spec 019 FR-303）。
                 CooldownRate = state.Rewards.CooldownRate,
             };

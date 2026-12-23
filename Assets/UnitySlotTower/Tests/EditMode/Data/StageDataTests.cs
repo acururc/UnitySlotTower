@@ -31,7 +31,7 @@ namespace UnitySlotTower.Tests.EditMode.Data
 
             Assert.That(stages.Select(s => (s.Number, s.MapId, s.Mode)), Is.EqualTo(new[]
             {
-                (1, "first", WaveMode.Clear), (2, "battle_a", WaveMode.Timed), (3, "battle_b", WaveMode.Timed),
+                (1, "first", WaveMode.Clear), (2, "battle_a", WaveMode.Timed), (3, "roof_a", WaveMode.Timed),
                 (4, "elite_a", WaveMode.Timed), (5, "battle_c", WaveMode.Timed), (6, "battle_d", WaveMode.Timed),
                 (7, "battle_e", WaveMode.Timed), (8, "boss_a", WaveMode.Timed),
             }));

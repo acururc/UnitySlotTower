@@ -362,6 +362,12 @@ namespace UnitySlotTower.Core.Battle
         {
             for (var i = 0; i < steps && !IsGameOver && !IsShowcaseHolding; i++)
             {
+                if (IsCollapsing)
+                {
+                    StepCollapse();
+                    continue;
+                }
+
                 Spawn();
                 // 停止中の敵は進まず攻撃もしない（範囲攻撃と間隔の消化も止まる、E-27）。停止中に出た敵も止まる。
                 if (Effects == null || !Effects.IsStopped)
@@ -508,11 +514,12 @@ namespace UnitySlotTower.Core.Battle
             ShowcaseStarted = true;
             ShowcaseFinished = true;
             IsShowcaseHolding = false;
+            IsCollapsing = false;
         }
 
         private void CheckShowcaseEnd()
         {
-            if (ShowcaseFinished || !ShowcaseStarted || IsShowcaseHolding)
+            if (ShowcaseFinished || !ShowcaseStarted || IsShowcaseHolding || IsCollapsing)
             {
                 return;
             }
@@ -525,9 +532,57 @@ namespace UnitySlotTower.Core.Battle
                 }
             }
 
-            ShowcaseFinished = true;
             Effects?.ClearStopAndPoison();
+            if (CollapseSteps > 0)
+            {
+                IsCollapsing = true;
+                _collapseStep = 0;
+                CollapseStarted?.Invoke();
+                return;
+            }
+
+            FinishShowcase();
+        }
+
+        private void FinishShowcase()
+        {
+            ShowcaseFinished = true;
             ShowcaseEnded?.Invoke();
+        }
+
+        private int _collapseStep;
+
+        /// <summary>見せ場の群れが全滅してから建物が崩れ終わるまでのステップ数（spec 031 FR-002）。0 なら崩れない。</summary>
+        public int CollapseSteps { get; set; }
+
+        /// <summary>崩れ始めてから建物が道に落ちる（<see cref="MapCollapsed"/>）までのステップ数。</summary>
+        public int CollapseImpactSteps { get; set; }
+
+        /// <summary>建物が崩れている（出現・移動・攻撃を進めず、見せ場も終わっていないので配置もできない、spec 031 FR-002）。</summary>
+        public bool IsCollapsing { get; private set; }
+
+        /// <summary>崩れ始めから建物が道に落ちるまでの進み（0〜1、表示用）。</summary>
+        public double CollapseFall => CollapseImpactSteps <= 0 ? 1d : Math.Min(1d, (double)_collapseStep / CollapseImpactSteps);
+
+        /// <summary>建物が崩れ始めた。<see cref="Advance"/> の中から呼ぶ。</summary>
+        public event Action CollapseStarted;
+
+        /// <summary>建物が道に落ち、マップが変わる。<see cref="Advance"/> の中から1回だけ呼ぶ。</summary>
+        public event Action MapCollapsed;
+
+        private void StepCollapse()
+        {
+            _collapseStep++;
+            if (_collapseStep == Math.Max(1, Math.Min(CollapseImpactSteps, CollapseSteps)))
+            {
+                MapCollapsed?.Invoke();
+            }
+
+            if (_collapseStep >= CollapseSteps)
+            {
+                IsCollapsing = false;
+                FinishShowcase();
+            }
         }
 
         /// <summary>見せ場のウェーブを出し終わり、レバーを待って戦闘を止めている（spec 011 FR-031）。</summary>

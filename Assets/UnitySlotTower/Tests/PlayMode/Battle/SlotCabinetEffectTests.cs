@@ -34,7 +34,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             "stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval\n" +
             "1,1,0,melee,S2,first_g2,0,8,0.4\n1,2,0,melee,S2,first_g2,0,1,0\n1,3,0,melee,S2,first_g2,0,2,0.6\n" +
             "1,4,0,melee,S2,first_g2,0,3,1.5\n1,5,0,melee,S2,first_g2,0,4,2.5\n1,5,11,ranged,S2,first_g2,0,2,3\n" +
-            "2,1,0,melee,S1,battle_a_g1,0,1,0\n3,1,0,melee,S1,battle_b_g1,0,1,0\n4,1,0,melee,S1,elite_a_g1,0,1,0\n" +
+            "2,1,0,melee,S1,battle_a_g1,0,1,0\n3,1,0,air,S1,roof_a_a1,0,1,0\n4,1,0,melee,S1,elite_a_g1,0,1,0\n" +
             "5,1,0,melee,S1,battle_c_g1,0,1,0\n6,1,0,melee,S1,battle_d_g1,0,1,0\n7,1,0,melee,S1,battle_e_g1,0,1,0\n" +
             "8,1,0,melee,S1,boss_a_g1,0,1,0\n";
 

@@ -10,7 +10,7 @@ namespace UnitySlotTower.Battle
     [CreateAssetMenu(menuName = "UnitySlotTower/Stage Look", fileName = "StageLook")]
     public sealed class StageLook : ScriptableObject
     {
-        [Tooltip("stages.csv の theme 列の値（city・facility・core）。")]
+        [Tooltip("stages.csv の theme 列の値（city・facility・core・rooftop）。")]
         public string themeId;
 
         [Header("Tile colors (models empty)")]
@@ -63,6 +63,21 @@ namespace UnitySlotTower.Battle
         [Tooltip("塊を残す割合。残らなかった所は空き地。")]
         [Range(0f, 1f)] public float outerNearChance = 0.5f;
         [Min(1)] public int outerNearDepth = 2;
+
+        [Tooltip("マップの外の地面をマップより下げる高さ（spec 031 FR-007 の屋上。0 なら同じ高さ）。")]
+        [Min(0f)] public float outerDrop;
+        [Tooltip("外が下にあるとき、マップの下のビルの壁に当てるマテリアル。")]
+        public Material buildingMaterial;
+
+        [Header("Collapse (spec 031 FR-002)")]
+        [Tooltip("見せ場の後に道へ倒れるビル（横2マス×奥行き1マス）。")]
+        public StagePiece[] collapseBuildings;
+        [Tooltip("崩れた後、置けなくなった列に残る建物の残骸（blockedPieces の代わり）。空なら blockedPieces のまま。")]
+        public StagePiece[] collapsedBlockedPieces;
+        [Tooltip("崩れた後、道を埋めた高台のマスに載せる低いがれき（1マス）。駒と置き場所の光を隠さない高さにする。")]
+        public GameObject[] rubbleModels;
+        [Tooltip("建物が落ちたときの土ぼこり。")]
+        public Material dustMaterial;
 
         [Header("Mood")]
         [Tooltip("マスごとの色の揺らぎ（0.06 なら ±6%）。同じ板が並ぶ単調さを崩す。")]

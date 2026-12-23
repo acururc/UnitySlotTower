@@ -11,8 +11,8 @@ namespace UnitySlotTower.Tests.EditMode.Data
 {
     public sealed class TableValidationTests
     {
+        // ステージ3は飛行だけ（spec 031 FR-006）。
         [TestCase(2)]
-        [TestCase(3)]
         [TestCase(4)]
         [TestCase(5)]
         [TestCase(6)]

@@ -85,6 +85,36 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>出現口の番号（S1 なら 1）。出現口でなければ 0。</summary>
         public int SpawnNumberAt(GridPoint point) => _spawnNumbers[point.X, point.Y];
 
+        /// <summary>その種類のマスが1つでもある（spec 031 FR-008: 置く場所のない職の札を暗くする）。</summary>
+        public bool HasTile(MapTile tile)
+        {
+            foreach (var cell in _tiles)
+            {
+                if (cell == tile)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 建物が崩れた後のマスに中身を差し替え、<paramref name="after"/> にない経路をなくす（spec 031 FR-001）。
+        /// 戦闘・配置・表示が同じマップを見ているので、実体は変えない。残る経路の実体もそのまま。
+        /// </summary>
+        public void CollapseInto(BattleMap after)
+        {
+            if (after.Width != Width || after.Height != Height)
+            {
+                throw new ArgumentException($"'{after.Id}' の大きさが '{Id}' と違う", nameof(after));
+            }
+
+            Array.Copy(after._tiles, _tiles, _tiles.Length);
+            Array.Copy(after._spawnNumbers, _spawnNumbers, _spawnNumbers.Length);
+            _paths.RemoveAll(path => after.FindPath(path.Id) == null);
+        }
+
         public MapPath FindPath(string pathId)
         {
             foreach (var path in _paths)

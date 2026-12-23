@@ -87,6 +87,12 @@ MonoBehaviour:
     model: {fileID: 576349107400473096, guid: 9c237996f4054d14eada546f5f221b87, type: 3}
   outerNearChance: 0.35
   outerNearDepth: 1
+  outerDrop: 0
+  buildingMaterial: {fileID: 0}
+  collapseBuildings: []
+  collapsedBlockedPieces: []
+  rubbleModels: []
+  dustMaterial: {fileID: 0}
   tileTintVariation: 0.07
   highEdgeMaterial: {fileID: 2100000, guid: b9d34fd8b2a3dc046ba390cf65a2dc66, type: 2}
   highEdgeWidth: 0.035

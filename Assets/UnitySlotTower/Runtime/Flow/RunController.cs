@@ -117,6 +117,8 @@ namespace UnitySlotTower.Flow
 
         private void BeginStage()
         {
+            // 持ち越した所持金で何も置けないまま始まらないよう補う（spec 031 FR-009）。
+            State.EnsureMoney(battle.MinMoney(State.StageIndex));
             State.RecordStageStart();
             battle.BeginStage(State);
             StageBegan?.Invoke(State.StageIndex);

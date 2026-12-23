@@ -14,7 +14,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
     public sealed class RunControllerTests
     {
         // stages.csv の順のマップ。
-        private static readonly string[] MapIds = { "first", "battle_a", "battle_b", "elite_a", "battle_c", "battle_d", "battle_e", "boss_a" };
+        private static readonly string[] MapIds = { "first", "battle_a", "roof_a", "elite_a", "battle_c", "battle_d", "battle_e", "boss_a" };
 
         private bool _runInBackground;
         private RunController _run;

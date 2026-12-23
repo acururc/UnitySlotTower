@@ -21,7 +21,7 @@ namespace UnitySlotTower.Tests.PlayMode
         /// </summary>
         public const string ShortWaves =
             "stage,time,enemy_id,spawn,path_id,is_boss\n" +
-            "1,0,melee,S1,first_g1,0\n2,0,melee,S1,battle_a_g1,0\n3,0,melee,S1,battle_b_g1,0\n" +
+            "1,0,melee,S1,first_g1,0\n2,0,melee,S1,battle_a_g1,0\n3,0,air,S1,roof_a_a1,0\n" +
             "4,0,melee,S1,elite_a_g1,0\n5,0,melee,S1,battle_c_g1,0\n6,0,melee,S1,battle_d_g1,0\n" +
             "7,0,melee,S1,battle_e_g1,0\n8,0,melee,S1,boss_a_g1,0\n";
 

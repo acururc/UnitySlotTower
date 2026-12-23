@@ -32789,9 +32789,9 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.060405903
+    x: 0.060167175
     y: 0.355
-    width: 0.8791882
+    width: 0.8796657
     height: 0.55
   near clip plane: 0.3
   far clip plane: 1000
@@ -50817,7 +50817,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.19948186, y: 0.06849313}
   m_AnchorMax: {x: 0.29792744, y: 0.7808219}
-  m_AnchoredPosition: {x: -0.0000038146973, y: 0.00000047683716}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -0.0000076293945, y: 0.0000009536743}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &311110259
@@ -128240,7 +128240,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.3134715, y: 0.06849313}
   m_AnchorMax: {x: 0.4119171, y: 0.7808219}
-  m_AnchoredPosition: {x: -0.0000038146973, y: 0.00000047683716}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -0.0000076293945, y: 0.0000009536743}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &878980569
@@ -134467,9 +134467,9 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.00046125462
+    x: 0.0001899696
     y: 0
-    width: 0.9990775
+    width: 0.9996201
     height: 1
   near clip plane: 31.582169
   far clip plane: 51.58217
@@ -259515,13 +259515,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnitySlotTower.Runtime::UnitySlotTower.Battle.BattleFieldView
   mapTables:
   - {fileID: 4900000, guid: 47b66a35c3c214c429544b5d1e4baa81, type: 3}
-  - {fileID: 4900000, guid: c40bebfdb222bd34ebe51ea6ae1ceba6, type: 3}
   - {fileID: 4900000, guid: dbdc5ac54b67d7e40b2b42cd10d54831, type: 3}
   - {fileID: 4900000, guid: ab2a5495d4f9c804fb77065ecef8fdef, type: 3}
   - {fileID: 4900000, guid: dae4e821cc77fef41ba8b6f4d99c4a14, type: 3}
   - {fileID: 4900000, guid: 00ea076e2d545854fb4630d714adc2fc, type: 3}
   - {fileID: 4900000, guid: 44a9b43f958575b4781ec0b4f88ffd02, type: 3}
   - {fileID: 4900000, guid: 275be3b68aff56249903dbf84fd9b901, type: 3}
+  - {fileID: 4900000, guid: 0efd648307961834cbcdc7074533f629, type: 3}
+  - {fileID: 4900000, guid: ffc60aed870ba014d98caaf2d0c4ce53, type: 3}
   pathsTable: {fileID: 4900000, guid: 90f28fb97f36826468ce4a184e7822fa, type: 3}
   battleCamera: {fileID: 163673590}
   primitiveMaterial: {fileID: 2100000, guid: 5bd546d4aa0fa5f458d1a56393e60739, type: 2}
@@ -259549,6 +259550,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d3008754b013b9a42b8670fdba9106b0, type: 2}
   - {fileID: 11400000, guid: 5c347b4b6ba7bd64dbb6ed81ad5ede52, type: 2}
   - {fileID: 11400000, guid: 7c887fe06f140e24a96aa6e56f0ded24, type: 2}
+  - {fileID: 11400000, guid: 807793e42f6944e46ba7ae6c783f16c5, type: 2}
   outerReach: 8
 --- !u!4 &1813959774
 Transform:
