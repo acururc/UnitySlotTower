@@ -257,7 +257,7 @@ namespace UnitySlotTower.Editor.Setup
             AddHelpLabels(root, null);
         }
 
-        // 早見表の外枠（? ボタン・見出し・閉じる）の名前。ページの中身の文は HelpRebuildSetup が作る（spec 016）。
+        // 早見表を開く ? ボタンの名前。中身の文は HelpRebuildSetup が作る（spec 016）。
         private static void AddHelpLabels(RectTransform root, CsvTable units)
         {
             var help = root.GetComponentInChildren<HelpScreen>(true);
@@ -265,10 +265,7 @@ namespace UnitySlotTower.Editor.Setup
                 AddPauseLabels(root, help);
             else
                 Above((RectTransform)help.OpenButton.transform, "help_open", 52f, 36f);
-            var panel = PanelOf(help);
-            Label(Child(panel, "Mark"), "help_title", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(8f, 0f), new Vector2(220f, 0f), 56f)
-                .Text.alignment = TextAlignmentOptions.Left;
-            RightOf(Child(panel, "Close Button"), "help_close");
+            // 閉じるボタンの名前も HelpRebuildSetup が作る（spec 030。見出しはなくした）。
         }
 
         /// <summary>文字ありのフォントと文言表を読む（ほかの Setup からラベルを作る前に呼ぶ）。</summary>

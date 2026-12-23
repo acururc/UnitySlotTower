@@ -2,7 +2,7 @@
 
 ## 現在の作業
 
-更新: 2026-12-22 Asia/Tokyo / 状態: **spec 029（[`specs/029-entry-exit-screens/spec.md`](../../specs/029-entry-exit-screens/spec.md)、2026-12-22 承認、タイトル・ステージ開始・リザルトの作り直し）は完了（画像 `Artifacts/design/029-screens/final/` を 2026-12-22 にユーザーが承認）。** spec 028 は完了。目的は「ゲーム全体の質を上げる」（2026-12-22 ユーザー）。次はヘルプ画面の見た目: 見本 `Artifacts/design/030-help/mock.png`（`build.js` で作り直し、1枚ずつは `new-*.png`、git 管理外）と下書き [`specs/030-help-look/spec.md`](../../specs/030-help-look/spec.md) を作り、ユーザーの承認待ち（plan・tasks・実装はまだ）。5ページの構成と載せる数値は spec 016 のまま。承認されたら plan・tasks を書いて実装する（組み立ては `Editor/Setup/HelpRebuildSetup.cs`、動く図は `Runtime/Flow/HelpDemo.cs`）。
+更新: 2026-12-23 Asia/Tokyo / 状態: **spec 029（[`specs/029-entry-exit-screens/spec.md`](../../specs/029-entry-exit-screens/spec.md)、2026-12-22 承認、タイトル・ステージ開始・リザルトの作り直し）は完了（画像 `Artifacts/design/029-screens/final/` を 2026-12-22 にユーザーが承認）。** spec 028 は完了。目的は「ゲーム全体の質を上げる」（2026-12-22 ユーザー）。**spec 030（[`specs/030-help-look/spec.md`](../../specs/030-help-look/spec.md)、2026-12-23 承認、ヘルプ画面の見た目）は実装・検証済みで、残りは T006（画像 `Artifacts/design/030-help/final/` のユーザー承認）だけ（[`tasks.md`](../../specs/030-help-look/tasks.md)）。** ヘルプを直すときは `Editor/Setup/HelpRebuildSetup.cs` を変えて Game シーンで Setup `Build Help Pages (spec 016)` を実行し、保存する。絵の元は `Artifacts/design/030-help/assets.js`（git 管理外）。見つけた不具合（未修正、今回の変更前から）: ステージ1の案内の途中でヘルプを開くと、案内の暗幕と黄色い矢印がヘルプの上に重なる。
 - spec 029 の Setup は `Game Entry and Exit Screens (spec 029)` → `Title Screen (spec 029)` の順。筐体（T614）・音（spec 014）・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで両方を再実行する（Title は Game の筐体の写し）。部品は plan.md。
 - 抽選表の合計の決まりは 21（`SlotPatterns.PatternCount`、spec 001 D-60 の20から）。3択の札は `run_rewards.csv` の雛形1行 `shift` から `RunState.DrawRewards` が作る（id `shift:<上げ>><下げ>`）。下げ側の下限は `RunState.SymbolWeight`（RunController が `SlotCabinet.DrawWeight` をつなぐ）。
 - キーボードのテストは `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView` と `backgroundBehavior = IgnoreFocus` を SetUp で設定する（ないと Editor のフォーカスしだいで落ちる。2026-12-14 に `PauseScreenTests`・`RewardChoiceTests` に足した）。
@@ -11,7 +11,7 @@
 - Setup `Pause Screen (spec 026)` は、`Sound (spec 014)`・`Pause Menu (T423)`・ヘルプの Setup・`Battle HUD Layout (spec 021)` を再実行したら、そのあとで再実行する。移したボタンの `TextModeLayout` の位置も板の中へ書き換える。
 - 表示: 上端の帯の `Stage Plate`、所持金のつまみの子 `Deploy Plate`（spec 025）。
 - 見た目: `Runtime/Ui/NeonFrame.cs`（光る線の枠）。プロジェクトはリニア色空間なので半透明は見本より薄い色が強く・暗幕が薄く出る。見本どおりにするには `NeonFrame.LightAlpha`・`DarkAlpha` で補正する。
-- 最後の検証: 2026-12-22 は spec 029 の対象9クラス（PlayMode 54/54）とハーネス 8/8 だけ。全件は 2026-12-14 が最後: EditMode 全件 714/714、PlayMode 全件 成功100・スキップ1・失敗0、ハーネス 8/8。Unity 自動操作は停止済み（8080 閉）。
+- 最後の検証: 2026-12-23 は spec 030 の対象5クラス（PlayMode 24/24）とハーネス 8/8 だけ。全件は 2026-12-14 が最後: EditMode 全件 714/714、PlayMode 全件 成功100・スキップ1・失敗0、ハーネス 8/8。Unity 自動操作は停止済み（8080 閉）。
 - 文字あり版の開発はユーザーが「開発して」と言うまで止める（2026-12-13）。文字ありの重なりは気にしない。
 - 音を変えるときは Setup `Sound (spec 014)`。この Setup は Title シーンの音量も作り直すので、そのあと spec 029 の2つを再実行する。
 - ブランチ: main に直接コミットして origin へ push。CSV は CRLF（run_rewards・slot_reels は LF のまま）。

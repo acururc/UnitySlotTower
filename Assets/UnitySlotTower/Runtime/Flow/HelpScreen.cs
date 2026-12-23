@@ -18,6 +18,7 @@ namespace UnitySlotTower.Flow
     /// 一時停止中の早見表（T404・T351、spec 016）。一時停止中だけ「?」ボタンを出し、押すと開く。
     /// ページは 遊び方・スロットの回し方・図柄の効果・味方・敵 の5つ（spec 016 FR-001）。タブと ◀ ▶（端で反対の端へ回る）で切り替える。
     /// 数値は FR-004 の項目だけを開くたびに CSV の値で書く: 白7・黄7・バー・青7の続く秒数、味方のブロック数・コスト・再配置の待ち秒数。
+    /// 開いているページのタブは明るい枠で光り、下の丸でも示す（spec 030）。
     /// 範囲図は右向きで、本人のマスを本体の色に ▶ で示す。各行の動く図は <see cref="HelpDemo"/>。
     /// キーボードは ?（/）キーで開閉（一時停止していなければ一時停止して開く）。◀ で閉じる。再開すると閉じる。
     /// </summary>
@@ -34,6 +35,8 @@ namespace UnitySlotTower.Flow
             [Tooltip("範囲図で味方のいるマスの色（操作バーのアイコンと同じ色）。")]
             public Color bodyColor = Color.white;
             public TMP_Text blockText;
+            [Tooltip("ブロック数の印。止められない職では薄くする。")]
+            public Graphic blockIcon;
             public TMP_Text costText;
             public TMP_Text cooldownText;
         }
@@ -54,6 +57,8 @@ namespace UnitySlotTower.Flow
         [SerializeField] private GameObject[] pages = new GameObject[PageCount];
         [Tooltip("Page の順。")]
         [SerializeField] private Button[] tabs = new Button[PageCount];
+        [Tooltip("いまのページを示す下の丸（Page の順）。")]
+        [SerializeField] private Graphic[] pageDots = Array.Empty<Graphic>();
         [SerializeField] private Button previousButton;
         [SerializeField] private Button nextButton;
         [Tooltip("図柄ごとの続く秒数（SlotSymbol の順。秒数のない図柄は null）。")]
@@ -62,6 +67,15 @@ namespace UnitySlotTower.Flow
         [SerializeField] private UnitRow[] unitRows = Array.Empty<UnitRow>();
         [SerializeField] private Color rangeCellColor = new Color(1f, 0.6f, 0.15f);
         [SerializeField] private Color emptyCellColor = new Color(0.22f, 0.22f, 0.26f);
+
+        // 一時停止の板（spec 026 案 C）と同じ水色。
+        private static readonly Color FrameLine = new Color(0.216f, 0.49f, 0.608f);
+        private static readonly Color FrameFill = new Color(0.039f, 0.11f, 0.165f);
+        private static readonly Color SelectedLine = new Color(0.788f, 0.949f, 1f);
+        private static readonly Color SelectedFill = new Color(0.13f, 0.46f, 0.64f);
+        private static readonly Color DotOn = new Color(0.361f, 0.824f, 1f);
+        private static readonly Color DotOff = new Color(0.235f, 0.29f, 0.376f);
+        private const float DotOnScale = 1.45f;
 
         private QuitToTitle _quit;
         private bool ConfirmOpen => _quit != null && _quit.IsConfirmOpen;
@@ -98,11 +112,24 @@ namespace UnitySlotTower.Flow
 
                 if (i < tabs.Length && tabs[i] != null)
                 {
-                    tabs[i].image.color = shown ? UiStyle.Ally : UiStyle.ButtonFill;
+                    StyleFrame((NeonFrame)tabs[i].targetGraphic, shown);
+                }
+
+                if (i < pageDots.Length && pageDots[i] != null)
+                {
+                    pageDots[i].color = shown ? DotOn : DotOff;
+                    pageDots[i].rectTransform.localScale = Vector3.one * (shown ? DotOnScale : 1f);
                 }
             }
 
             Deselect();
+        }
+
+        /// <summary>早見表のボタンの枠。selected は開いているページのタブ（明るく光る）。</summary>
+        public static void StyleFrame(NeonFrame frame, bool selected)
+        {
+            frame.color = selected ? SelectedFill : FrameFill;
+            frame.Configure(24f, selected ? 6f : 4f, selected ? SelectedLine : FrameLine, selected ? 24f : 0f, selected ? 0.8f : 0f, 0f, 0f);
         }
 
         public void NextPage() => ShowPage((Page)(((int)CurrentPage + 1) % PageCount));
@@ -220,12 +247,22 @@ namespace UnitySlotTower.Flow
             {
                 var row = unitRows[i];
                 var unit = units[i];
-                BlockText.Show(row.blockText, unit.Block);
+                ShowBlock(row, unit.Block);
                 row.costText.SetText(NumericText.YenFormat, unit.Cost);
                 row.cooldownText.SetText("{0}", (float)Math.Ceiling(unit.Cooldown));
             }
 
             BuildGridsOnce();
+        }
+
+        // 止められない職は「−」と薄い印（spec 030 FR-008）。
+        private static void ShowBlock(UnitRow row, int block)
+        {
+            var blocks = block > 0;
+            if (blocks) row.blockText.SetText("{0}", block);
+            else row.blockText.SetText("−");
+            row.blockText.color = blocks ? UiStyle.TextColor : new Color(0.55f, 0.62f, 0.72f);
+            if (row.blockIcon != null) row.blockIcon.color = new Color(1f, 1f, 1f, blocks ? 1f : NeonFrame.LightAlpha(0.45f));
         }
 
         private void SetSeconds(SlotSymbol symbol, double seconds)

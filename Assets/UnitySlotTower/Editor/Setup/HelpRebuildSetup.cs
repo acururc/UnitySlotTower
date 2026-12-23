@@ -5,75 +5,78 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using UnitySlotTower.Battle;
 using UnitySlotTower.Core.Data;
 using UnitySlotTower.Core.Slot;
 using UnitySlotTower.Flow;
 using UnitySlotTower.Ui;
-using Direction = UnitySlotTower.Battle.TriangleGraphic.Direction;
 
 namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
-    /// spec 016: 早見表の中身（タブ・5ページ・行・動く図・文字ありの文と配置）を作り直す。外枠（Panel・閉じる・見出しの ?）は残す。
+    /// 早見表の中身（タブ・下の段・5ページ・行・動く図・文字ありの文）を作り直す（中身は spec 016、見た目は spec 030）。
     /// 何度実行しても同じ結果。文言を足したら Create Text Mode Font (T352) も実行する。
-    /// 行は 左の列（絵と数値）と右の列（動く図、味方は範囲図も）。文字ありでは右の列を行の上へ縮め、下に文を出す（TextModeLayout）。
-    /// 動く図（HelpDemo）の位置は親の割合なので、縮めても崩れない。絵は今の盤面の見た目に合わせた仮の図形。
+    /// 座標は見本（Artifacts/design/030-help）の px で、画面 1440×1920 が 528×704。動く図の y は床の線からの高さ。
+    /// 絵は Art/Ui/Help（見本の assets.js が書き出す。キャラクターは仮の形）。文字ありでは行の絵を上へ縮め、下に文を出す（TextModeLayout）。
     /// </summary>
     internal static class HelpRebuildSetup
     {
         private const string NumberFontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
         private const string UnitsPath = "Assets/UnitySlotTower/Data/Tables/units.csv";
+        private const string ArtFolder = "Assets/UnitySlotTower/Art/Ui/Help";
+        private const string BillPath = "Assets/UnitySlotTower/Art/VFX/Coin/Bill.png";
+        private const string CoinPath = "Assets/UnitySlotTower/Art/VFX/Coin/Coin.png";
+        private const string HeartPath = "Assets/UnitySlotTower/Art/Icons/Symbols/heart.png";
 
-        // 基準 1440×1920 の px。
-        private const float W = 1440f;
-        private const float H = 1920f;
-        private const float ColA0 = 80f;
-        private const float ColA1 = 320f;
-        private const float ColB0 = 350f;
-        private const float ColB1 = 1360f;
-        private const float ContentTop = 1640f;
-        private const float ContentBottom = 40f;
-        private const float Pad = 10f;
-        /// <summary>文字ありで行の下に取る文の高さ（px）。残りの上を右の列（図）が使う。36 の字の1行は約 66 px。</summary>
-        private const float TwoLineSentence = 160f;
-        /// <summary>行が多いページ（図柄・敵）の文は1行（24字まで）。</summary>
-        private const float OneLineSentence = 96f;
+        // 見本の画面の大きさと、見本の 1px の実際の大きさ。
+        private const float W = 528f;
+        private const float H = 704f;
+        private const float U = 1440f / W;
+        private const float RowX = 12f;
+        private const float RowW = 504f;
+        private const float RowTop = 72f;
         private const float SentenceFont = 36f;
+        private const float OneLine = 84f;
+        private const float TwoLines = 150f;
 
         private static readonly string[] PageNames = { "Guide", "Bet", "Symbols", "Units", "Enemies" };
         private static readonly string[] TabTextIds =
             { "help2_tab_guide", "help2_tab_bet", "help2_tab_symbols", "help2_tab_units", "help2_tab_enemies" };
         internal static readonly string[] EnemyIds = { "melee", "ranged", "air", "heavy", "mid_boss", "final_boss" };
 
-        private static readonly Color Ground = new Color(0.3f, 0.3f, 0.34f);
-        private static readonly Color GroundTile = new Color(0.45f, 0.36f, 0.26f);
-        private static readonly Color HighTile = new Color(0.55f, 0.58f, 0.64f);
-        private static readonly Color CardColor = new Color(0.42f, 0.44f, 0.5f);
-        private static readonly Color Dim = new Color(0.6f, 0.6f, 0.65f);
-        private static readonly Color Melee = new Color(0.55f, 0.12f, 0.15f);
-        private static readonly Color Ranged = new Color(0.6f, 0.2f, 0.55f);
-        private static readonly Color Air = new Color(0.35f, 0.2f, 0.6f);
-        private static readonly Color Shield = new Color(0.62f, 0.66f, 0.72f);
-        private static readonly Color FinalBoss = new Color(0.35f, 0.05f, 0.1f);
-        private static readonly Color Shadow = new Color(0.1f, 0.1f, 0.12f);
-        private static readonly Color ArrowColor = new Color(1f, 0.95f, 0.7f);
-        private static readonly Color EnemyShot = new Color(1f, 0.45f, 0.85f);
-        private static readonly Color Spark = new Color(1f, 0.95f, 0.6f);
-        private static readonly Color Blast = new Color(1f, 0.55f, 0.15f);
-        private static readonly Color Ice = new Color(0.55f, 0.85f, 1f);
-        private static readonly Color SpeedColor = new Color(0.3f, 0.6f, 1f);
-        private static readonly Color Poison = new Color(0.7f, 0.9f, 0.2f);
-        private static readonly Color Heal = new Color(0.3f, 0.85f, 0.35f);
-        private static readonly Color LifeColor = new Color(0.95f, 0.35f, 0.45f);
-        private static readonly Color LineOn = new Color(1f, 0.85f, 0.2f);
-        private static readonly Color Window = new Color(0.15f, 0.14f, 0.2f);
-        private static readonly Color Clear = new Color(1f, 1f, 1f, 0f);
+        private static readonly Color ScreenColor = Rgb(7, 13, 20);
+        private static readonly Color RowFill = Rgb(9, 22, 33);
+        private static readonly Color RowLine = Rgb(55, 125, 155);
+        private static readonly Color BossLine = Rgb(218, 67, 64);
+        private static readonly Color GoldLine = Rgb(206, 165, 49);
+        private static readonly Color ChipFill = Rgb(15, 38, 54);
+        private static readonly Color ChipLine = Rgb(38, 92, 116);
+        private static readonly Color Cyan = Rgb(92, 210, 255);
+        private static readonly Color Gold = Rgb(255, 201, 53);
+        private static readonly Color Red = Rgb(255, 75, 69);
+        private static readonly Color Green = Rgb(75, 227, 122);
+        private static readonly Color Blue = Rgb(90, 168, 255);
+        private static readonly Color Icon = Rgb(207, 239, 255);
+        private static readonly Color Dim = Rgb(74, 85, 104);
+        private static readonly Color Paper = Rgb(247, 248, 244);
+        private static readonly Color Cabinet = Rgb(27, 39, 64);
+        private static readonly Color CabinetLine = Rgb(59, 118, 196);
+        private static readonly Color Arrow = Rgb(255, 243, 160);
+        private static readonly Color EnemyShot = Rgb(255, 138, 230);
+        private static readonly Color BuffShot = Rgb(240, 196, 245);
+        private static readonly Color Bubble = Rgb(236, 255, 150);
 
-        private static Sprite _knob;
-        private static Sprite _box;
+        // 体の絵の大きさ（見本px。足元の中心は下から Foot、上は頭のすぐ上）と、HP バーの幅。
+        private const float Foot = 6f;
+        private static readonly Dictionary<string, Vector3> Bodies = new Dictionary<string, Vector3>
+        {
+            { "tank", new Vector3(52f, 40f, 34f) }, { "sword", new Vector3(38f, 52f, 24f) }, { "archer", new Vector3(50f, 40f, 32f) },
+            { "buffer", new Vector3(48f, 44f, 30f) }, { "foe", new Vector3(44f, 44f, 26f) }, { "shot", new Vector3(44f, 38f, 26f) },
+            { "fly", new Vector3(44f, 40f, 26f) }, { "heavy", new Vector3(50f, 46f, 32f) }, { "mid", new Vector3(62f, 72f, 42f) },
+            { "boss", new Vector3(79f, 91f, 54f) },
+        };
+        private static readonly string[] EnemyBodies = { "foe", "shot", "fly", "heavy", "mid", "boss" };
+
         private static TMP_FontAsset _numbers;
-        private static List<UnitLooks.Look> _looks;
 
         [MenuItem("Tools/UnitySlotTower/Setup/Build Help Pages (spec 016)")]
         private static void BuildMenu()
@@ -87,26 +90,23 @@ namespace UnitySlotTower.Editor.Setup
             }
 
             var help = portrait.GetComponentInChildren<HelpScreen>(true);
-            var bar = BattleHudLayoutSetup.FindDeep(portrait.transform, "Operation Bar");
-            if (help == null || bar == null)
+            if (help == null)
             {
-                Debug.LogError("[SlotTower Setup] 早見表または操作バーがありません。");
+                Debug.LogError("[SlotTower Setup] 早見表がありません。");
                 return;
             }
 
-            Build(help, bar);
+            Build(help);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[SlotTower Setup] 早見表の5ページを作り直した（spec 016）。");
+            Debug.Log("[SlotTower Setup] 早見表を作り直した（spec 016・030）。");
         }
 
         /// <summary>早見表の中身を作り直す（外枠は HelpScreenSetup が作ったもの）。</summary>
-        internal static void Build(HelpScreen help, Transform bar)
+        internal static void Build(HelpScreen help)
         {
-            _knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            _box = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            ImportArt();
             _numbers = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
-            _looks = UnitLooks.Read();
             TextModeSetup.LoadTexts();
 
             var fields = new SerializedObject(help);
@@ -117,210 +117,197 @@ namespace UnitySlotTower.Editor.Setup
             for (var i = panel.childCount - 1; i >= 0; i--)
             {
                 var child = panel.GetChild(i);
-                if (child.name != "Close Button" && child.name != "Mark")
-                {
-                    Object.DestroyImmediate(child.gameObject);
-                }
+                if (child.name != "Close Button") Object.DestroyImmediate(child.gameObject);
             }
 
-            BuildTabs(panel, fields);
+            if (panel.TryGetComponent<Image>(out var ground)) ground.color = ScreenColor;
+            var screen = new Area(panel, W, H);
+            BuildClose(screen, (Button)fields.FindProperty("closeButton").objectReferenceValue);
+            BuildTabs(screen, fields);
             var pages = fields.FindProperty("pages");
             pages.arraySize = HelpScreen.PageCount;
-            var roots = new RectTransform[HelpScreen.PageCount];
+            var roots = new Area[HelpScreen.PageCount];
             for (var i = 0; i < roots.Length; i++)
             {
-                roots[i] = Rect("Page " + PageNames[i], panel, Vector2.zero, Vector2.one);
-                pages.GetArrayElementAtIndex(i).objectReferenceValue = roots[i].gameObject;
+                roots[i] = new Area(Rect("Page " + PageNames[i], panel, Vector2.zero, Vector2.one), W, H);
+                pages.GetArrayElementAtIndex(i).objectReferenceValue = roots[i].Rect.gameObject;
             }
 
             BuildGuide(roots[0]);
             BuildBet(roots[1]);
             BuildSymbols(roots[2], fields);
-            BuildUnits(roots[3], bar, fields);
+            BuildUnits(roots[3], fields);
             BuildEnemies(roots[4]);
-            for (var i = 0; i < roots.Length; i++)
-            {
-                roots[i].gameObject.SetActive(i == 0);
-            }
+            for (var i = 0; i < roots.Length; i++) roots[i].Rect.gameObject.SetActive(i == 0);
 
             fields.ApplyModifiedPropertiesWithoutUndo();
             panelObject.SetActive(wasActive);
         }
 
-        // ---------------- タブ ----------------
+        // ---------------- 上の段（閉じる・タブ）と下の段（◀ 丸 ▶） ----------------
 
-        private static void BuildTabs(RectTransform panel, SerializedObject fields)
+        private static void BuildClose(Area screen, Button close)
         {
-            var bar = Rect("Page Tabs", panel, new Vector2(0f, 1661f / H), new Vector2(1f, 1776f / H));
-            fields.FindProperty("previousButton").objectReferenceValue = Chevron(MakeButton("Previous", bar, ColA0, 190f), true);
-            fields.FindProperty("nextButton").objectReferenceValue = Chevron(MakeButton("Next", bar, 1250f, ColB1), false);
+            var rect = (RectTransform)close.transform;
+            for (var i = rect.childCount - 1; i >= 0; i--) Object.DestroyImmediate(rect.GetChild(i).gameObject);
+            if (rect.TryGetComponent<TextModeLayout>(out var layout)) Object.DestroyImmediate(layout);
+            if (rect.TryGetComponent<Image>(out var image)) Object.DestroyImmediate(image);
+            screen.Fit(rect, 12f, 12f, 64f, 48f);
+            var frame = rect.TryGetComponent<NeonFrame>(out var old) ? old : rect.gameObject.AddComponent<NeonFrame>();
+            HelpScreen.StyleFrame(frame, false);
+            frame.raycastTarget = true;
+            close.targetGraphic = frame;
+            Mark(rect, "Arrow", "Back Arrow", 64f, 48f, 24f);
+            TextModeSetup.HelpInsideBottom(rect, "help_close", 50f, SentenceFont);
+        }
+
+        private static void BuildTabs(Area screen, SerializedObject fields)
+        {
+            var bar = new Area(Rect("Page Tabs", screen.Rect, Vector2.zero, Vector2.one), W, H);
             var tabs = fields.FindProperty("tabs");
-            tabs.arraySize = HelpScreen.PageCount;
-            const float left = 210f;
-            const float gap = 16f;
-            var width = (1230f - left - gap * (HelpScreen.PageCount - 1)) / HelpScreen.PageCount;
+            var dots = fields.FindProperty("pageDots");
+            tabs.arraySize = dots.arraySize = HelpScreen.PageCount;
             for (var i = 0; i < HelpScreen.PageCount; i++)
             {
-                var x = left + i * (width + gap);
-                var button = MakeButton(PageNames[i] + " Tab", bar, x, x + width);
+                var button = MakeButton(bar, PageNames[i] + " Tab", 90f + 86f * i, 12f, 80f, 48f);
                 tabs.GetArrayElementAtIndex(i).objectReferenceValue = button;
-                var icon = Rect("Icon", (RectTransform)button.transform, new Vector2(0f, 0.18f), new Vector2(1f, 0.82f));
-                TextModeLayoutSetup.Set(icon.gameObject, TextModeLayout.Parts.Rect, s =>
+                var rect = (RectTransform)button.transform;
+                switch (i)
                 {
-                    s.anchorMin = new Vector2(0f, 0.56f);
-                    s.anchorMax = new Vector2(1f, 0.96f);
-                    return s;
-                });
-                var art = Rect("Art", icon, Vector2.zero, Vector2.one);
-                var fitter = art.gameObject.AddComponent<AspectRatioFitter>();
-                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                fitter.aspectRatio = 1.6f;
-                TabArt(i, art);
-                TextModeSetup.HelpInsideBottom((RectTransform)button.transform, TabTextIds[i], 50f, 36f);
+                    case 0:
+                        var holder = TabIcon(rect, "Icon", 40f, 34f);
+                        var question = Number("Question", holder, Vector2.zero, Vector2.one, 120f);
+                        question.text = "?";
+                        question.color = Icon;
+                        question.alignment = TextAlignmentOptions.Center;
+                        break;
+                    case 1:
+                        Mark(rect, "Icon", "Coins", 80f, 48f, 32f);
+                        break;
+                    case 2:
+                        SlotSymbolArt.Create(SlotSymbol.Red7, TabIcon(rect, "Icon", 40f, 34f));
+                        break;
+                    case 3:
+                        Picture("Sword", TabIcon(rect, "Icon Sword", 28f, 38f, -9f), "Body sword");
+                        Picture("Tank", TabIcon(rect, "Icon Tank", 34f, 26f, 10f, -6f), "Body tank");
+                        break;
+                    default:
+                        Mark(rect, "Icon", "Body foe", 80f, 48f, 38f);
+                        break;
+                }
+
+                TextModeSetup.HelpInsideBottom(rect, TabTextIds[i], 50f, SentenceFont);
+                dots.GetArrayElementAtIndex(i).objectReferenceValue = Image("Dot " + i, bar.Rect, bar, 211f + 24f * i, 672f, 10f, 10f, "Dot Round", Dim);
             }
+
+            var previous = MakeButton(bar, "Previous", 12f, 659f, 96f, 36f);
+            var next = MakeButton(bar, "Next", 420f, 659f, 96f, 36f);
+            var left = Rect("Arrow", (RectTransform)previous.transform, new Vector2(0.4f, 0.18f), new Vector2(0.6f, 0.82f));
+            left.localScale = new Vector3(-1f, 1f, 1f);
+            Picture("Art", left, "Chevron");
+            Picture("Art", Rect("Arrow", (RectTransform)next.transform, new Vector2(0.4f, 0.18f), new Vector2(0.6f, 0.82f)), "Chevron");
+            fields.FindProperty("previousButton").objectReferenceValue = previous;
+            fields.FindProperty("nextButton").objectReferenceValue = next;
         }
 
-        private static void TabArt(int page, RectTransform art)
+        private static Button MakeButton(Area area, string name, float x, float y, float w, float h)
         {
-            switch (page)
-            {
-                case 0: // 遊び方: 本拠地の家
-                    Img("Wall", art, new Vector2(0.3f, 0f), new Vector2(0.7f, 0.55f), Color.white);
-                    Tri("Roof", art, new Vector2(0.22f, 0.55f), new Vector2(0.78f, 1f), Color.white, Direction.Up);
-                    break;
-                case 1: // 回し方: 積んだコイン
-                    for (var c = 0; c < 3; c++)
-                        Img("Coin " + c, art, new Vector2(0.36f, c * 0.3f), new Vector2(0.64f, c * 0.3f + 0.4f), UiStyle.Coin, _knob);
-                    break;
-                case 2: // 図柄: 赤7
-                    SlotSymbolArt.Create(SlotSymbol.Red7, Rect("Seven", art, new Vector2(0.25f, -0.1f), new Vector2(0.75f, 1.1f)));
-                    break;
-                case 3: // 味方: 人
-                    Img("Head", art, new Vector2(0.40f, 0.62f), new Vector2(0.60f, 0.94f), Color.white, _knob);
-                    Img("Body", art, new Vector2(0.30f, 0f), new Vector2(0.70f, 0.56f), Color.white);
-                    break;
-                default: // 敵: 赤い ◀
-                    Tri("Enemy", art, new Vector2(0.28f, 0.05f), new Vector2(0.72f, 0.95f), UiStyle.Danger, Direction.Left);
-                    break;
-            }
-        }
-
-        private static Button MakeButton(string name, RectTransform bar, float x0, float x1)
-        {
-            var image = Img(name, bar, new Vector2(x0 / W, 0f), new Vector2(x1 / W, 1f), UiStyle.ButtonFill, _box);
-            image.type = Image.Type.Sliced;
-            image.raycastTarget = true;
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
+            var frame = area.Place(name, x, y, w, h).gameObject.AddComponent<NeonFrame>();
+            HelpScreen.StyleFrame(frame, false);
+            frame.raycastTarget = true;
+            var button = frame.gameObject.AddComponent<Button>();
+            button.targetGraphic = frame;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             return button;
         }
 
-        private static Button Chevron(Button button, bool left)
+        // ボタンの中央の印。文字ありでは名前の上へ縮める。w・h は印の大きさ（見本px）。
+        private static RectTransform TabIcon(RectTransform button, string name, float w, float h, float dx = 0f, float dy = 0f)
         {
-            var angle = left ? 40f : -40f;
-            for (var i = 0; i < 2; i++)
+            var bw = button.rect.width > 0f ? button.rect.width / U : 80f;
+            var bh = button.rect.height > 0f ? button.rect.height / U : 48f;
+            var center = new Vector2(0.5f + dx / bw, 0.5f + dy / bh);
+            var half = new Vector2(w / bw, h / bh) * 0.5f;
+            var icon = Rect(name, button, center - half, center + half);
+            TextModeLayoutSetup.Set(icon.gameObject, TextModeLayout.Parts.Rect, s =>
             {
-                var y = i == 0 ? 0.59f : 0.41f;
-                var stroke = Img("Stroke " + i, (RectTransform)button.transform, new Vector2(0.38f, y - 0.04f), new Vector2(0.62f, y + 0.04f),
-                    Color.white);
-                stroke.rectTransform.localEulerAngles = new Vector3(0f, 0f, i == 0 ? angle : -angle);
-            }
+                s.anchorMin.y = 0.68f + (s.anchorMin.y - 0.5f) * 0.6f;
+                s.anchorMax.y = 0.68f + (s.anchorMax.y - 0.5f) * 0.6f;
+                return s;
+            });
+            return icon;
+        }
 
-            return button;
+        private static void Mark(RectTransform button, string name, string art, float bw, float bh, float size)
+        {
+            Picture("Art", TabIcon(button, name, size, size), art);
         }
 
         // ---------------- 行の骨組み ----------------
 
-        private sealed class RowParts
+        // 行の枠（ネオンの線）と、行の中身を置く絵の台。文字ありでは台が上へ縮み、下に文が出る。
+        private static Area Row(Area page, string name, float y, float h, string textId, float sentence, Color line)
         {
-            public RectTransform Row;
-            public RectTransform Left;
-            public RectTransform Show;
-            public float Height;
-        }
-
-        // 行 index（上から）を、ページの本文の高さを count 等分して作る。右の列（Show）は文字ありで上に縮み、下に文が出る。
-        private static RowParts Row(RectTransform page, string name, int index, int count, string textId)
-        {
-            var height = (ContentTop - ContentBottom) / count;
-            var top = ContentTop - index * height;
-            var row = Rect(name, page, new Vector2(0f, (top - height) / H), new Vector2(1f, top / H));
-            if (index < count - 1)
+            var row = page.Place(name, RowX, y, RowW, h);
+            Frame(row, RowFill, line, 9f, 1.5f);
+            var show = Rect("Show", row, Vector2.zero, Vector2.one);
+            var top = (sentence + 10f) / (h * U);
+            TextModeLayoutSetup.Set(show.gameObject, TextModeLayout.Parts.Rect, s =>
             {
-                // 3px: 縮小表示（撮影は約 0.46 倍）でも 1px 以上残り、行の位置によって線が消えないようにする。
-                Img("Divider", row, new Vector2(ColA0 / W, 0f), new Vector2(ColB1 / W, 3f / height), new Color(1f, 1f, 1f, 0.08f));
-            }
-
-            var parts = new RowParts { Row = row, Height = height };
-            parts.Left = Rect("Left", row, new Vector2(ColA0 / W, Pad / height), new Vector2(ColA1 / W, 1f - Pad / height));
-            parts.Show = Rect("Show", row, new Vector2(ColB0 / W, Pad / height), new Vector2(ColB1 / W, 1f - Pad / height));
-            var sentenceTop = (count >= 6 ? OneLineSentence : TwoLineSentence) / height;
-            TextModeLayoutSetup.Set(parts.Show.gameObject, TextModeLayout.Parts.Rect, s =>
-            {
-                s.anchorMin.y = sentenceTop;
+                s.anchorMin.y = top;
                 return s;
             });
-            if (textId != null)
+            TextModeSetup.HelpText(row, textId, new Vector2(0.03f, 8f / (h * U)), new Vector2(0.97f, top), SentenceFont);
+            return new Area(Fitted("Board", show, RowW / h), RowW, h);
+        }
+
+        private static RectTransform Fitted(string name, RectTransform parent, float aspect)
+        {
+            var rect = Rect(name, parent, Vector2.zero, Vector2.one);
+            var fitter = rect.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fitter.aspectRatio = aspect;
+            return rect;
+        }
+
+        // 数字の右の「秒」（文字ありだけ）。数字は左へ寄る。
+        private static void SecondsLabel(TMP_Text value)
+        {
+            var rect = value.rectTransform;
+            var parent = (RectTransform)rect.parent;
+            var right = rect.anchorMax.x;
+            var px = 60f / Mathf.Max(1f, parent.rect.width) * 1.6f;
+            TextModeLayoutSetup.Set(value.gameObject, TextModeLayout.Parts.Rect, s =>
             {
-                TextModeSetup.HelpText(row, textId, new Vector2(ColB0 / W, Pad / height), new Vector2(ColB1 / W, sentenceTop), SentenceFont);
-            }
-
-            return parts;
-        }
-
-        // 左の列の上の札（正方形 size px、左の列の上端に左寄せ）。
-        private static RectTransform Card(RowParts parts, float size, Color color)
-        {
-            var left = parts.Left;
-            var h = parts.Height - 2f * Pad;
-            var w = ColA1 - ColA0;
-            var card = Img("Card", left, new Vector2(0f, 1f - size / h), new Vector2(size / w, 1f), color, _box);
-            card.type = Image.Type.Sliced;
-            return card.rectTransform;
-        }
-
-        // 左の列の数値の1行（下から line 段目、段は 60 px）。アイコンの枠と、数字（右寄せ）を返す。
-        private static (RectTransform icon, TextMeshProUGUI value) Value(RowParts parts, string name, int line, float iconWidth = 56f)
-        {
-            var left = parts.Left;
-            var h = parts.Height - 2f * Pad;
-            var w = ColA1 - ColA0;
-            const float lineHeight = 60f;
-            var y0 = line * lineHeight / h;
-            var y1 = (line + 1) * lineHeight / h;
-            var icon = Rect(name + " Icon", left, new Vector2(0f, y0 + 4f / h), new Vector2(iconWidth / w, y1 - 4f / h));
-            var value = Number(name, left, new Vector2((iconWidth + 8f) / w, y0), new Vector2(170f / w, y1));
-            value.alignment = TextAlignmentOptions.Right;
-            return (icon, value);
-        }
-
-        // 数字の右に「秒」（文字ありだけ）。
-        private static void SecondsLabel(RowParts parts, TMP_Text value)
-        {
-            var w = ColA1 - ColA0;
-            var r = value.rectTransform;
-            TextModeSetup.HelpText(parts.Left, "help2_seconds", new Vector2(174f / w, r.anchorMin.y), new Vector2(240f / w, r.anchorMax.y),
-                SentenceFont);
+                s.anchorMax.x = right - px;
+                return s;
+            });
+            var label = (RectTransform)TextModeSetup.HelpText(parent, "help2_seconds", new Vector2(right - px, rect.anchorMin.y),
+                new Vector2(right, rect.anchorMax.y), SentenceFont).transform;
+            // 行の絵と一緒に縮んでも1文字が収まるよう、上下左右へ広げる。
+            label.offsetMin = new Vector2(2f, -30f);
+            label.offsetMax = new Vector2(18f, 30f);
         }
 
         // ---------------- 1. 遊び方 ----------------
 
-        private static void BuildGuide(RectTransform page)
+        private static void BuildGuide(Area page)
         {
             string[] ids = { "help2_guide_base", "help2_guide_place", "help2_guide_drop" };
             for (var i = 0; i < ids.Length; i++)
             {
-                var parts = Row(page, "Step " + (i + 1), i, ids.Length, ids[i]);
-                var number = Number("Step", parts.Left, new Vector2(0f, 0.6f), new Vector2(0.5f, 1f));
+                var board = Row(page, "Step " + (i + 1), RowTop + i * 193f, 184f, ids[i], TwoLines, RowLine);
+                var ring = board.Place("Ring", 10f, 75f, 34f, 34f);
+                Frame(ring, Rgb(24, 80, 112), Cyan, 17f, 2f);
+                var number = Number("Step", ring, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f), 52f);
                 number.text = (i + 1).ToString();
                 number.alignment = TextAlignmentOptions.Center;
-                var stage = new Stage(parts.Show, 2.1f);
+                var s = Stage.Window(board, 54f, 10f, 440f, 164f, "Back Guide", 20f);
                 switch (i)
                 {
-                    case 0: GuideBase(stage); break;
-                    case 1: GuidePlace(stage); break;
-                    default: GuideDrop(stage); break;
+                    case 0: GuideBase(s); break;
+                    case 1: GuidePlace(s); break;
+                    default: GuideDrop(s); break;
                 }
             }
         }
@@ -328,188 +315,234 @@ namespace UnitySlotTower.Editor.Setup
         // 敵が道を通って本拠地に着き、ライフが1つ減る。
         private static void GuideBase(Stage s)
         {
-            GroundLine(s);
-            s.Box("Base", 0.09f, 0.38f, 0.22f, 0.26f, Dim);
-            s.Tri("Roof", 0.09f, 0.6f, 0.3f, 0.16f, Dim, Direction.Up);
-            var flash = s.Animate(s.Box("Hit", 0.09f, 0.42f, 0.34f, 0.4f, UiStyle.Danger), 0.34f, 0.4f);
-            flash.At(0f, 0.09f, 0.42f, 1f, 0f).At(0.56f, 0.09f, 0.42f, 1f, 0f).At(0.6f, 0.09f, 0.42f, 1f, 0.6f).At(0.75f, 0.09f, 0.42f, 1f, 0f);
+            var house = s.Art("Base", "Base", 72f, 40f, 88f, 92f);
+            s.Move(house).At(0f, 72f, 40f).At(0.5f, 72f, 40f).At(0.53f, 68f, 40f, 0.96f).At(0.57f, 75f, 40f, 1.03f).At(0.62f, 72f, 40f);
+            s.Art("Heart", HeartPath, 72f, 34f, 36f, 31f);
             for (var i = 0; i < 3; i++)
             {
-                var x = 0.05f + i * 0.045f;
-                var pip = s.Animate(s.Ball("Life " + i, x, 0.86f, 0.1f, LifeColor), 0.1f, 0.1f);
-                if (i == 2)
-                    pip.At(0f, x, 0.86f).At(0.58f, x, 0.86f).At(0.64f, x, 0.86f, 1.6f, 0f).At(0.99f, x, 0.86f, 1f, 0f);
-                else
-                    pip.At(0f, x, 0.86f);
+                var x = 40f + i * 34f;
+                var heart = s.Move(s.Art("Life " + i, HeartPath, x, 122f, 32f, 27f));
+                heart.At(0f, x, 122f);
+                if (i == 2) heart.At(0.52f, x, 122f).At(0.56f, x, 122f, 1.35f).At(0.64f, x, 116f, 0.7f, 0.12f).At(0.96f, x, 122f, 1f, 0.12f).At(1f, x, 122f);
             }
 
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out _);
-            enemy.At(0f, 0.95f, 0.4f).At(0.56f, 0.16f, 0.4f).At(0.6f, 0.14f, 0.4f, 1f, 0f).At(1f, 0.14f, 0.4f, 1f, 0f);
-            s.Finish(3f);
+            var flash = s.Move(s.Art("Hit", "Burst", 92f, 28f, 90f, 90f));
+            flash.At(0f, 92f, 28f, 0.3f, 0f).At(0.49f, 92f, 28f, 0.3f, 0f).At(0.52f, 92f, 28f, 0.8f).At(0.62f, 92f, 28f, 0.9f, 0f);
+            for (var i = 0; i < 3; i++)
+            {
+                var x = 250f + i * 80f;
+                var foe = s.Body("Enemy " + i, "foe", 1.45f, out _);
+                foe.At(0f, x, 0f, 1f, 0f).At(0.04f, x - 11f, 0f);
+                if (i == 0) foe.At(0.5f, 112f, 0f).At(0.53f, 100f, 0f, 0.8f, 0f);
+                else foe.At(0.93f, x - 256f * (i == 1 ? 0.62f : 0.6f), 0f).At(0.99f, x - 256f * (i == 1 ? 0.64f : 0.62f), 0f, 1f, 0f);
+            }
+
+            s.Finish(3.4f);
         }
 
         // 札を選び、マスに置いて向きを決める。お金が減る。
         private static void GuidePlace(Stage s)
         {
-            float[] tiles = { 0.42f, 0.56f, 0.7f };
-            foreach (var x in tiles)
-                s.Box("Tile", x, 0.5f, 0.26f, 0.26f, GroundTile);
-            s.Box("High Tile", 0.84f, 0.53f, 0.26f, 0.32f, HighTile);
-            var cursor = s.Animate(s.Box("Cursor", 0.56f, 0.5f, 0.3f, 0.3f, Heal), 0.3f, 0.3f);
-            cursor.At(0f, 0.56f, 0.5f, 1f, 0f).At(0.25f, 0.56f, 0.5f, 1f, 0f).At(0.3f, 0.56f, 0.5f, 1f, 0.55f).At(0.5f, 0.56f, 0.5f, 1f, 0.55f)
-                .At(0.55f, 0.56f, 0.5f, 1f, 0f);
+            float[] tiles = { 216f, 276f, 336f };
+            foreach (var x in tiles) s.Art("Tile", "Tile", x, 6f, 76f, 40f);
+            s.High(400f, 1.1f);
+            var lit = s.Move(s.Art("Tile On", "Tile On", 276f, 6f, 76f, 40f));
+            lit.At(0f, 276f, 6f, 1f, 0f).At(0.16f, 276f, 6f, 1f, 0f).At(0.22f, 276f, 6f).At(0.52f, 276f, 6f).At(0.58f, 276f, 6f, 1f, 0f);
 
-            var card = s.Group("Card", 0.12f, 0.2f, 0.26f, 0.32f);
-            Img("Back", card, Vector2.zero, Vector2.one, CardColor, _box).type = Image.Type.Sliced;
-            UnitShape(Rect("Art", card, new Vector2(0.1f, 0.05f), new Vector2(0.9f, 0.95f)), 1);
-            var select = s.Animate(s.Box("Selected", 0.12f, 0.2f, 0.32f, 0.38f, UiStyle.Ready), 0.32f, 0.38f);
-            select.At(0f, 0.12f, 0.2f, 1f, 0f).At(0.1f, 0.12f, 0.2f, 1f, 0f).At(0.14f, 0.12f, 0.2f, 1f, 0.5f).At(0.45f, 0.12f, 0.2f, 1f, 0.5f)
-                .At(0.5f, 0.12f, 0.2f, 1f, 0f);
-            select.Target.SetSiblingIndex(card.GetSiblingIndex());
+            var card = s.Panel("Card", 62f, 62f, 84f, 104f, Rgb(16, 32, 46), RowLine, 7f, 1.5f);
+            Picture("Art", Rect("Art", card, new Vector2(0.16f, 0.24f), new Vector2(0.84f, 0.96f)), "Body sword");
+            Picture("Bill", Rect("Bill", card, new Vector2(0.25f, 0.01f), new Vector2(0.75f, 0.27f)), BillPath);
+            var select = s.Group("Selected", 62f, 62f, 84f, 104f);
+            Glow(select, Gold, 7f, 2.5f);
+            s.Move(select).At(0f, 62f, 62f, 1f, 0f).At(0.08f, 62f, 62f, 1f, 0f).At(0.12f, 62f, 62f, 1.05f).At(0.18f, 62f, 62f).At(0.45f, 62f, 62f)
+                .At(0.52f, 62f, 62f, 1f, 0f);
 
-            var ghost = s.Group("Ghost", 0.12f, 0.2f, 0.26f, 0.32f);
-            Img("Back", ghost, Vector2.zero, Vector2.one, CardColor, _box).type = Image.Type.Sliced;
-            UnitShape(Rect("Art", ghost, new Vector2(0.1f, 0.05f), new Vector2(0.9f, 0.95f)), 1);
-            s.Animate(ghost, 0.26f, 0.32f).At(0f, 0.12f, 0.2f, 1f, 0f).At(0.3f, 0.12f, 0.2f, 1f, 0.8f).At(0.45f, 0.56f, 0.5f, 0.8f, 0.8f)
-                .At(0.48f, 0.56f, 0.5f, 0.8f, 0f);
+            var ghost = s.Body("Ghost", "sword", 1.35f, out _);
+            ghost.At(0f, 62f, 24f, 1f, 0f).At(0.18f, 62f, 24f, 1f, 0f).At(0.2f, 66f, 30f, 1f, 0.75f).At(0.27f, 120f, 62f, 1f, 0.75f)
+                .At(0.34f, 196f, 58f, 1f, 0.75f).At(0.42f, 276f, 14f, 1f, 0.75f).At(0.44f, 276f, 8f, 1f, 0f);
+            var unit = s.Body("Sword", "sword", 1.35f, out _);
+            unit.At(0f, 276f, 6f, 1f, 0f).At(0.42f, 276f, 6f, 1f, 0f).At(0.44f, 276f, 6f, 1.15f).At(0.49f, 276f, 6f, 0.95f).At(0.53f, 276f, 6f)
+                .At(0.94f, 276f, 6f).At(0.99f, 276f, 6f, 1f, 0f);
+            var facing = s.Move(s.Art("Facing", "Chevron", 316f, 30f, 27f, 30f, Gold));
+            facing.At(0f, 312f, 30f, 1f, 0f).At(0.54f, 312f, 30f, 1f, 0f).At(0.57f, 312f, 30f).At(0.64f, 322f, 30f).At(0.71f, 312f, 30f).At(0.78f, 322f, 30f)
+                .At(0.85f, 312f, 30f).At(0.9f, 312f, 30f, 1f, 0f);
 
-            var unit = s.Ally("Sword", 1, out _);
-            unit.At(0f, 0.56f, 0.55f, 1f, 0f).At(0.45f, 0.56f, 0.55f, 1f, 0f).At(0.48f, 0.56f, 0.55f, 1f, 1f).At(0.95f, 0.56f, 0.55f, 1f, 1f)
-                .At(1f, 0.56f, 0.55f, 1f, 0f);
-            var facing = s.Animate(s.Tri("Facing", 0.65f, 0.55f, 0.12f, 0.16f, Color.white, Direction.Right), 0.12f, 0.16f);
-            facing.At(0f, 0.65f, 0.55f, 1f, 0f).At(0.52f, 0.65f, 0.55f, 1f, 0f).At(0.55f, 0.65f, 0.55f, 1f, 1f).At(0.62f, 0.67f, 0.55f, 1f, 1f)
-                .At(0.69f, 0.65f, 0.55f, 1f, 1f).At(0.76f, 0.67f, 0.55f, 1f, 1f).At(0.82f, 0.65f, 0.55f, 1f, 0f);
-
-            var yen = s.Animate(s.Text("Yen", "¥", 0.12f, 0.45f, 0.2f, UiStyle.Yen), 0.2f, 0.2f);
-            yen.At(0f, 0.12f, 0.42f, 1f, 0f).At(0.46f, 0.12f, 0.42f, 1f, 0f).At(0.5f, 0.12f, 0.45f, 1.3f, 1f).At(0.75f, 0.12f, 0.75f, 0.8f, 0f);
-            s.Finish(3.2f);
+            // 持っている札束の山から、置いた瞬間に1つ落ちる。
+            for (var i = 0; i < 2; i++) s.Art("Money " + i, BillPath, 372f + i * 5f, 100f + i * 9f, 48f, 48f);
+            var bill = s.Move(s.Art("Bill", BillPath, 382f, 118f, 48f, 48f));
+            bill.At(0f, 382f, 118f).At(0.44f, 382f, 118f).At(0.49f, 366f, 120f, 1.1f).At(0.58f, 326f, 104f).At(0.7f, 318f, 80f, 0.9f).At(0.78f, 316f, 70f, 0.8f, 0f)
+                .At(0.95f, 382f, 118f, 1f, 0f).At(1f, 382f, 118f);
+            var less = s.Move(s.Box("Minus", 421f, 109f, 20f, 6f, Red));
+            less.At(0f, 421f, 109f, 1f, 0f).At(0.52f, 421f, 109f, 1f, 0f).At(0.57f, 421f, 109f, 1.2f).At(0.62f, 421f, 109f).At(0.74f, 421f, 103f).At(0.8f, 421f, 101f, 1f, 0f);
+            s.Finish(3.6f);
         }
 
-        // 敵を倒すと ¥ は札へ、コインはスロットへ。
+        // 敵を倒すとお金は札へ、コインはスロットへ。
         private static void GuideDrop(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Sword", 1, out _).At(0f, 0.3f, 0.43f);
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out var gauge);
-            enemy.At(0f, 0.45f, 0.4f).At(0.3f, 0.45f, 0.4f).At(0.35f, 0.45f, 0.4f, 0.6f, 0f).At(1f, 0.45f, 0.4f, 0.6f, 0f);
-            gauge.Bar(0f, 1f).Bar(0.1f, 1f).Bar(0.12f, 0.5f).Bar(0.25f, 0.5f).Bar(0.27f, 0f);
-            Sparks(s, 0.38f, 0.42f, 0.18f, 0.1f, 0.25f);
+            for (var i = 0; i < 2; i++)
+            {
+                var card = s.Panel("Card " + i, 326f + i * 60f, 100f, 54f, 66f, Rgb(16, 32, 46), RowLine, 6f, 1.5f);
+                Picture("Art", Rect("Art", card, new Vector2(0.1f, 0.14f), new Vector2(0.9f, 0.86f)), i == 0 ? "Body tank" : "Body archer");
+            }
 
-            var cardIcon = s.Group("Card", 0.15f, 0.12f, 0.2f, 0.2f);
-            Img("Back", cardIcon, Vector2.zero, Vector2.one, CardColor, _box).type = Image.Type.Sliced;
-            var slot = s.Group("Slot", 0.85f, 0.12f, 0.3f, 0.2f);
-            Img("Back", slot, Vector2.zero, Vector2.one, Window, _box).type = Image.Type.Sliced;
+            var slot = s.Panel("Slot", 356f, 32f, 114f, 44f, Cabinet, CabinetLine, 4f, 2f);
             for (var r = 0; r < 3; r++)
-                Img("Reel " + r, slot, new Vector2(0.1f + r * 0.28f, 0.15f), new Vector2(0.34f + r * 0.28f, 0.85f), Color.white);
-            var glow = s.Animate(s.Box("Glow", 0.85f, 0.12f, 0.36f, 0.26f, UiStyle.Coin), 0.36f, 0.26f);
-            glow.At(0f, 0.85f, 0.12f, 1f, 0f).At(0.68f, 0.85f, 0.12f, 1f, 0f).At(0.72f, 0.85f, 0.12f, 1f, 0.6f).At(0.85f, 0.85f, 0.12f, 1f, 0f);
-            glow.Target.SetSiblingIndex(slot.GetSiblingIndex());
+            {
+                var cell = Rect("Cell " + r, slot, new Vector2(0.03f + r * 0.32f, 0.08f), new Vector2(0.33f + r * 0.32f, 0.92f));
+                cell.gameObject.AddComponent<Image>().color = Paper;
+                cell.GetComponent<Image>().raycastTarget = false;
+                SlotSymbolArt.Create(SlotSymbol.Red7, Rect("Symbol", cell, new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f)));
+            }
 
-            var yen = s.Animate(s.Text("Yen", "¥", 0.45f, 0.45f, 0.2f, UiStyle.Yen), 0.2f, 0.2f);
-            yen.At(0f, 0.45f, 0.45f, 1f, 0f).At(0.34f, 0.45f, 0.45f, 1f, 0f).At(0.4f, 0.4f, 0.75f, 1.2f, 1f).At(0.68f, 0.15f, 0.14f, 0.8f, 1f)
-                .At(0.72f, 0.15f, 0.14f, 0.8f, 0f);
-            var coin = s.Animate(s.Ball("Coin", 0.45f, 0.45f, 0.14f, UiStyle.Coin), 0.14f, 0.14f);
-            coin.At(0f, 0.45f, 0.45f, 1f, 0f).At(0.36f, 0.45f, 0.45f, 1f, 0f).At(0.42f, 0.55f, 0.75f, 1f, 1f).At(0.68f, 0.85f, 0.14f, 0.8f, 1f)
-                .At(0.72f, 0.85f, 0.14f, 0.8f, 0f);
-            s.Finish(3f);
+            foreach (var (name, x, y, w, h, on) in new[] { ("Card Glow", 356f, 100f, 118f, 70f, 0.72f), ("Slot Glow", 356f, 32f, 118f, 48f, 0.78f) })
+            {
+                var glow = s.Group(name, x, y, w, h);
+                Glow(glow, Gold, 6f, 2.4f);
+                s.Move(glow).At(0f, x, y, 1f, 0f).At(on - 0.01f, x, y, 1f, 0f).At(on + 0.02f, x, y, 1.03f).At(on + 0.08f, x, y).At(on + 0.17f, x, y, 1f, 0f);
+            }
+
+            s.Art("Way 1", "Chevron", 258f, 100f, 20f, 22f, Gold);
+            s.Art("Way 2", "Chevron", 258f, 32f, 20f, 22f, Gold);
+            float[] hits = { 0.1f, 0.24f };
+            var ally = s.Body("Sword", "sword", 1.45f, out _);
+            Strikes(s, ally, 58f, 0f, 92f, 1.3f, hits);
+            var foe = s.Body("Enemy", "foe", 1.45f, out var gauge);
+            Recoil(foe, 124f, 0f, 0.1f).At(0.24f, 130f, 0f).At(0.3f, 134f, 4f, 0.7f, 0f).At(0.92f, 124f, 0f, 1f, 0f).At(1f, 124f, 0f);
+            Drain(gauge, 0.5f, hits);
+            var bill = s.Move(s.Art("Bill", BillPath, 124f, 30f, 52f, 52f));
+            bill.At(0f, 124f, 30f, 0.5f, 0f).At(0.27f, 124f, 30f, 0.5f, 0f).At(0.34f, 168f, 104f, 1.1f).At(0.4f, 206f, 100f).At(0.55f, 212f, 100f)
+                .At(0.68f, 280f, 100f, 0.5f).At(0.71f, 288f, 100f, 0.3f, 0f);
+            var coin = s.Move(s.Art("Coin", CoinPath, 124f, 30f, 42f, 42f));
+            coin.At(0f, 124f, 30f, 0.5f, 0f).At(0.29f, 124f, 30f, 0.5f, 0f).At(0.36f, 172f, 62f, 1.1f).At(0.43f, 206f, 32f).At(0.61f, 212f, 32f)
+                .At(0.74f, 280f, 32f, 0.5f).At(0.77f, 288f, 32f, 0.3f, 0f);
+            s.Finish(3.6f);
         }
 
         // ---------------- 2. スロットの回し方 ----------------
 
-        private static void BuildBet(RectTransform page)
+        private static void BuildBet(Area page)
         {
             for (var n = 1; n <= 3; n++)
             {
-                var parts = Row(page, $"Bet {n}", n - 1, 4, $"help2_bet_{n}");
-                var coins = Rect("Coins", parts.Left, new Vector2(0.1f, 0.2f), new Vector2(0.6f, 0.95f));
-                var fitter = coins.gameObject.AddComponent<AspectRatioFitter>();
-                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                fitter.aspectRatio = 0.5f;
-                for (var c = 0; c < n; c++)
-                    Img("Coin " + c, coins, new Vector2(0f, c / 3f), new Vector2(1f, (c + 1) / 3f), UiStyle.Coin, _knob).preserveAspect = true;
-                BetLines(new Stage(parts.Show, 2.4f), n);
+                var board = Row(page, $"Bet {n}", RowTop + (n - 1) * 144f, 136f, $"help2_bet_{n}", OneLine, RowLine);
+                BetLines(Stage.Bare(board), n);
             }
 
-            var spin = Row(page, "Spin", 3, 4, "help2_bet_spin");
-            var lever = Rect("Lever", spin.Left, new Vector2(0.1f, 0.2f), new Vector2(0.6f, 0.95f));
-            var leverFit = lever.gameObject.AddComponent<AspectRatioFitter>();
-            leverFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            leverFit.aspectRatio = 0.5f;
-            Img("Stick", lever, new Vector2(0.42f, 0.1f), new Vector2(0.58f, 0.8f), Dim);
-            Img("Knob", lever, new Vector2(0.15f, 0.65f), new Vector2(0.85f, 1f), UiStyle.Danger, _knob).preserveAspect = true;
-            Spin(new Stage(spin.Show, 2.4f));
+            Spin(Stage.Bare(Row(page, "Spin", RowTop + 432f, 143f, "help2_bet_spin", TwoLines, GoldLine)));
         }
 
-        // 窓と3本の段。賭けたコインが入り、有効な段が光る。
+        // コインを1枚入れるごとに、有効な段が1つ光る（1枚は中段、2枚は上段も、3枚は下段も: spec 011）。
         private static void BetLines(Stage s, int bet)
         {
-            var window = s.Box("Window", 0.55f, 0.5f, 0.9f, 0.9f, Window);
+            const float cw = 76f;
+            const float ch = 36.6f;
+            const float cx = 346f;
+            SlotSymbol[] symbols = { SlotSymbol.Red7, SlotSymbol.Blue7, SlotSymbol.Green7 };
+            int[] order = { 1, 0, 2 };
+            float RowY(int r) => 123f - ch * (r + 0.5f);
+
+            s.Panel("Window", cx, RowY(1), cw * 3f + 10f, ch * 3f + 10f, Cabinet, CabinetLine, 5f, 2f);
             for (var r = 0; r < 3; r++)
-                s.Box("Reel " + r, 0.55f + (r - 1) * 0.3f / s.Aspect, 0.5f, 0.26f, 0.84f, new Color(0.25f, 0.24f, 0.3f));
-            // 段: 1枚は中段、2枚は上段も、3枚は下段も（spec 011）。
-            float[] ys = { 0.5f, 0.78f, 0.22f };
-            for (var line = 0; line < 3; line++)
             {
-                var y = ys[line];
-                var bar = s.Animate(s.Box("Line " + line, 0.55f, y, 1.1f, 0.07f, LineOn), 1.1f, 0.07f);
-                if (line < bet)
-                    bar.At(0f, 0.55f, y, 1f, 0.12f).At(0.45f, 0.55f, y, 1f, 0.12f).At(0.5f, 0.55f, y, 1f, 1f).At(0.95f, 0.55f, y, 1f, 1f)
-                        .At(1f, 0.55f, y, 1f, 0.12f);
-                else
-                    bar.At(0f, 0.55f, y, 1f, 0.12f);
+                for (var c = 0; c < 3; c++)
+                {
+                    var x = cx + (c - 1) * cw;
+                    s.Box("Cell", x, RowY(r), cw - 2f, ch, Paper);
+                    SlotSymbolArt.Create(symbols[r], s.Place("Symbol", x, RowY(r), cw - 8f, ch - 3f));
+                }
             }
 
-            for (var c = 0; c < bet; c++)
+            s.Art("Way", "Chevron", 178f, 68f, 22f, 24f, Cyan);
+            for (var i = 0; i < 3; i++)
             {
-                var start = 0.05f + c * 0.1f;
-                var coin = s.Animate(s.Ball("Coin " + c, 0.1f, 0.5f, 0.16f, UiStyle.Coin), 0.16f, 0.16f);
-                coin.At(0f, 0.1f, 0.5f, 1f, 0f).At(start, 0.1f, 0.5f, 1f, 1f).At(start + 0.2f, 0.55f, 0.5f, 0.6f, 1f)
-                    .At(start + 0.24f, 0.55f, 0.5f, 0.4f, 0f);
+                var x = 39f + i * 46f;
+                Frame(s.Place("Coin Slot " + i, x, 68f, 36f, 36f), RowFill, Dim, 18f, 2.2f);
+                var r = order[i];
+                var y = RowY(r);
+                var on = i < bet;
+                var t = 0.08f + i * 0.13f;
+                var shade = s.Move(s.Box("Shade " + r, cx, y, cw * 3f, ch, new Color(0.02f, 0.04f, 0.07f, NeonFrame.DarkAlpha(0.72f))));
+                shade.At(0f, cx, y);
+                if (on) shade.At(t + 0.06f, cx, y).At(t + 0.1f, cx, y, 1f, 0f).At(0.95f, cx, y, 1f, 0f).At(1f, cx, y);
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    var px = cx + side * (cw * 1.5f + 15f);
+                    s.Art("Pointer Off", "Pointer", px, y, 11f, 14f, Dim).rectTransform.localScale = new Vector3(-side, 1f, 1f);
+                    if (!on) continue;
+                    var pointer = s.Art("Pointer", "Pointer", px, y, 11f, 14f, Gold);
+                    pointer.rectTransform.localScale = new Vector3(-side, 1f, 1f);
+                    s.Move(pointer).At(0f, px, y, 1f, 0f).At(t + 0.06f, px, y, 1f, 0f).At(t + 0.09f, px, y, 1.5f).At(t + 0.15f, px, y).At(0.95f, px, y)
+                        .At(1f, px, y, 1f, 0f);
+                }
+
+                if (!on) continue;
+                var line = s.Group("Line " + r, cx, y, cw * 3f + 2f, ch - 1f);
+                Glow(line, Gold, 3f, 2.6f);
+                s.Move(line).At(0f, cx, y, 1f, 0f).At(t + 0.06f, cx, y, 1f, 0f).At(t + 0.1f, cx, y, 1.02f).At(t + 0.16f, cx, y).At(0.95f, cx, y)
+                    .At(1f, cx, y, 1f, 0f);
+                var coin = s.Move(s.Art("Coin " + i, CoinPath, x, 68f, 44f, 44f));
+                coin.At(0f, x, 92f, 1f, 0f).At(t - 0.05f, x, 92f, 1f, 0f).At(t, x, 80f).At(t + 0.03f, x, 68f, 1.1f).At(t + 0.07f, x, 68f)
+                    .At(0.95f, x, 68f).At(1f, x, 68f, 1f, 0f);
             }
 
-            s.Finish(2.6f);
-            window.transform.SetAsFirstSibling();
+            s.Finish(3.2f);
         }
 
-        // レバーを引くとリールが回って止まり、中段に 7 が3つ揃って光る。
+        // レバーを引く → リールが回って止まり、7が3つ揃って光る → 敵全員に当たる。
         private static void Spin(Stage s)
         {
-            s.Box("Window", 0.45f, 0.5f, 0.9f, 0.9f, Window);
+            s.Art("Lever Foot", "Lever Foot", 38f, 28f, 36f, 16f);
+            var stick = s.Raw(s.Art("Lever Stick", "Lever Stick", 38f, 64f, 11f, 64f));
+            s.Tall(stick, 0f, 38f, 34f, 98f);
+            s.Tall(stick, 0.08f, 38f, 34f, 98f);
+            s.Tall(stick, 0.13f, 38f, 34f, 54f);
+            s.Tall(stick, 0.2f, 38f, 34f, 54f);
+            s.Tall(stick, 0.27f, 38f, 34f, 98f);
+            s.Move(s.Art("Lever Knob", "Lever Knob", 38f, 104f, 38f, 38f)).At(0f, 38f, 104f).At(0.08f, 38f, 104f).At(0.13f, 38f, 58f).At(0.2f, 38f, 58f)
+                .At(0.25f, 38f, 107f).At(0.28f, 38f, 104f);
+            var pull = s.Move(s.Art("Pull", "Chevron", 76f, 76f, 25f, 28f, Gold));
+            pull.Angle(-90f).At(0f, 76f, 88f).At(0.05f, 76f, 82f).At(0.12f, 76f, 60f).At(0.17f, 76f, 56f, 1f, 0f).At(0.94f, 76f, 88f, 1f, 0f).At(1f, 76f, 88f);
+            s.Art("Way 1", "Chevron", 113f, 74f, 20f, 22f, Cyan);
+            s.Art("Way 2", "Chevron", 334f, 74f, 20f, 22f, Cyan);
+
+            s.Panel("Window", 223f, 74f, 172f, 66f, Cabinet, CabinetLine, 5f, 2f);
             SlotSymbol[][] strips =
             {
                 new[] { SlotSymbol.Coin, SlotSymbol.Bar, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.White7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Red7, SlotSymbol.Coin },
                 new[] { SlotSymbol.Bar, SlotSymbol.Green7, SlotSymbol.Coin, SlotSymbol.Yellow7, SlotSymbol.White7, SlotSymbol.Blue7, SlotSymbol.Coin, SlotSymbol.Red7, SlotSymbol.Bar },
                 new[] { SlotSymbol.Yellow7, SlotSymbol.Coin, SlotSymbol.Bar, SlotSymbol.Blue7, SlotSymbol.Coin, SlotSymbol.Green7, SlotSymbol.White7, SlotSymbol.Red7, SlotSymbol.Green7 },
             };
-            float[] stops = { 0.35f, 0.45f, 0.55f };
+            float[] stops = { 0.36f, 0.43f, 0.5f };
             for (var r = 0; r < 3; r++)
             {
-                var x = 0.45f + (r - 1) * 0.3f / s.Aspect;
-                var reel = s.Box("Reel " + r, x, 0.5f, 0.26f, 0.84f, new Color(0.92f, 0.92f, 0.95f)).rectTransform;
+                var reel = s.Box("Reel " + r, 169f + r * 54f, 74f, 52f, 54f, Paper).rectTransform;
                 reel.gameObject.AddComponent<RectMask2D>();
                 var strip = Rect("Strip", reel, Vector2.zero, Vector2.one);
-                for (var c = 0; c < strips[r].Length; c++)
+                for (var c = 0; c < 9; c++)
                 {
-                    var cell = Rect("Cell " + c, strip, new Vector2(0.08f, 1f - (c + 1) / 9f + 0.01f), new Vector2(0.92f, 1f - c / 9f - 0.01f));
-                    SlotSymbolArt.Create(strips[r][c], cell);
+                    SlotSymbolArt.Create(strips[r][c],
+                        Rect("Symbol " + c, strip, new Vector2(0.05f, 1f - (c + 0.95f) / 9f), new Vector2(0.95f, 1f - (c + 0.05f) / 9f)));
                 }
 
-                // 帯の中心 y（窓の割合）: -0.5 で上から 0〜2 番、1.5 で 6〜8 番が見える（7番が中段）。
-                s.Raw(strip).Span(0f, 0.5f, -0.5f, 1f, 3f).Span(0.1f, 0.5f, -0.5f, 1f, 3f).Span(stops[r], 0.5f, 1.5f, 1f, 3f);
+                // 帯は窓9つ分の高さ。中心 y（窓の割合）が k - 3.5 のとき上から k 番目が見える（7番が赤7）。
+                s.Raw(strip).Span(0f, 0.5f, -3.5f, 1f, 9f).Span(0.15f, 0.5f, -3.5f, 1f, 9f).Span(stops[r], 0.5f, 3.62f, 1f, 9f)
+                    .Span(stops[r] + 0.03f, 0.5f, 3.5f, 1f, 9f);
             }
 
-            var line = s.Animate(s.Box("Line", 0.45f, 0.5f, 1.05f, 0.08f, LineOn), 1.05f, 0.08f);
-            line.At(0f, 0.45f, 0.5f, 1f, 0f).At(0.58f, 0.45f, 0.5f, 1f, 0f).At(0.62f, 0.45f, 0.5f, 1f, 1f).At(0.7f, 0.45f, 0.5f, 1f, 0.3f)
-                .At(0.78f, 0.45f, 0.5f, 1f, 1f).At(0.9f, 0.45f, 0.5f, 1f, 0f);
-            var burst = s.Animate(s.Ball("Effect", 0.45f, 0.5f, 0.6f, Blast), 0.6f, 0.6f);
-            burst.At(0f, 0.45f, 0.5f, 0.2f, 0f).At(0.65f, 0.45f, 0.5f, 0.2f, 0f).At(0.7f, 0.45f, 0.5f, 0.5f, 0.9f).At(0.88f, 0.45f, 0.5f, 1.6f, 0f);
+            var line = s.Group("Line", 223f, 74f, 168f, 62f);
+            Glow(line, Gold, 5f, 3f);
+            s.Move(line).At(0f, 223f, 74f, 1f, 0f).At(0.54f, 223f, 74f, 1f, 0f).At(0.57f, 223f, 74f, 1.05f).At(0.63f, 223f, 74f, 1f, 0.3f)
+                .At(0.68f, 223f, 74f).At(0.92f, 223f, 74f).At(0.97f, 223f, 74f, 1f, 0f);
 
-            s.Box("Lever Base", 0.84f, 0.3f, 0.12f, 0.12f, Dim);
-            var stick = s.Animate(s.Box("Lever Stick", 0.84f, 0.5f, 0.05f, 0.4f, Dim), 0.05f, 0.4f);
-            stick.At(0f, 0.84f, 0.5f).At(0.05f, 0.84f, 0.5f).At(0.1f, 0.84f, 0.35f, 0.4f).At(0.2f, 0.84f, 0.5f);
-            var knob = s.Animate(s.Ball("Lever Knob", 0.84f, 0.72f, 0.16f, UiStyle.Danger), 0.16f, 0.16f);
-            knob.At(0f, 0.84f, 0.72f).At(0.05f, 0.84f, 0.72f).At(0.1f, 0.84f, 0.42f).At(0.2f, 0.84f, 0.72f);
-            s.Finish(3f);
+            s.Art("City", "Back Spin", 425f, 71.5f, 134f, 115f);
+            for (var i = 0; i < 3; i++)
+            {
+                var x = 384f + i * 41f;
+                RedHit(s, i, x, 34f, 0.95f, 0.66f + i * 0.03f);
+            }
+
+            s.Finish(4f);
         }
 
         // ---------------- 3. 図柄の効果 ----------------
@@ -517,34 +550,39 @@ namespace UnitySlotTower.Editor.Setup
         private static readonly SlotSymbol[] EffectOrder =
             { SlotSymbol.Red7, SlotSymbol.White7, SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin };
 
-        private static void BuildSymbols(RectTransform page, SerializedObject fields)
+        private static void BuildSymbols(Area page, SerializedObject fields)
         {
             var seconds = fields.FindProperty("secondsTexts");
             seconds.arraySize = SlotSymbols.Count;
-            for (var i = 0; i < seconds.arraySize; i++)
-                seconds.GetArrayElementAtIndex(i).objectReferenceValue = null;
+            for (var i = 0; i < seconds.arraySize; i++) seconds.GetArrayElementAtIndex(i).objectReferenceValue = null;
 
             for (var i = 0; i < EffectOrder.Length; i++)
             {
                 var symbol = EffectOrder[i];
                 var id = SlotSymbols.Ids[(int)symbol];
-                var parts = Row(page, id, i, EffectOrder.Length, "help2_" + id.ToLowerInvariant());
-                var card = Card(parts, 140f, new Color(0.9f, 0.9f, 0.93f));
-                SlotSymbolArt.Create(symbol, Rect("Symbol", card, new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.92f)));
+                var board = Row(page, id, RowTop + i * 83.3f, 75f, "help2_" + id.ToLowerInvariant(), OneLine, RowLine);
+                var card = board.Place("Card", 8f, 7f, 82f, 61f);
+                Frame(card, Paper, Paper, 6f, 1f);
+                SlotSymbolArt.Create(symbol, Rect("Symbol", card, new Vector2(0.07f, 0.02f), new Vector2(0.93f, 0.98f)));
+                Image("Way", board.Rect, board, 97f, 28f, 17f, 19f, "Chevron", Cyan);
                 if (symbol == SlotSymbol.White7 || symbol == SlotSymbol.Blue7 || symbol == SlotSymbol.Yellow7 || symbol == SlotSymbol.Bar)
                 {
-                    var (icon, value) = Value(parts, "Seconds", 0);
-                    Clock(icon);
+                    Image("Clock", board.Rect, board, 422f, 26.5f, 22f, 22f, "Clock", Icon);
+                    var value = Number("Seconds", board.Place("Seconds Box", 446f, 19f, 50f, 37f), Vector2.zero, Vector2.one, 66f);
+                    value.alignment = TextAlignmentOptions.Center;
                     seconds.GetArrayElementAtIndex((int)symbol).objectReferenceValue = value;
-                    SecondsLabel(parts, value);
+                    SecondsLabel(value);
                 }
 
-                var s = new Stage(parts.Show, 3.5f);
+                var s = Stage.Window(board, 122f, 7f, 290f, 61f, "Back Symbol", 9f);
                 switch (symbol)
                 {
-                    case SlotSymbol.Red7: Red7(s); break;
+                    case SlotSymbol.Red7:
+                        for (var n = 0; n < 3; n++) RedHit(s, n, 70f + n * 75f, 0f, 1f, 0.3f + n * 0.05f);
+                        s.Finish(2.6f);
+                        break;
                     case SlotSymbol.White7: White7(s); break;
-                    case SlotSymbol.Blue7: Blue7Speed(s); break;
+                    case SlotSymbol.Blue7: Blue7(s); break;
                     case SlotSymbol.Green7: Green7(s); break;
                     case SlotSymbol.Yellow7: Yellow7(s); break;
                     case SlotSymbol.Bar: BarDemo(s); break;
@@ -553,78 +591,56 @@ namespace UnitySlotTower.Editor.Setup
             }
         }
 
-        private static void Red7(Stage s)
+        // 赤7: 敵1体に爆発が当たり、HP が減る。
+        private static void RedHit(Stage s, int index, float x, float y, float scale, float t)
         {
-            GroundLine(s);
-            for (var i = 0; i < 3; i++)
-            {
-                var x = 0.55f + i * 0.13f;
-                var enemy = s.Enemy("Enemy " + i, Melee, 0.3f, out var gauge);
-                enemy.At(0f, x, 0.4f).At(1f, x - 0.05f, 0.4f);
-                gauge.Bar(0f, 1f).Bar(0.3f, 1f).Bar(0.36f, 0.4f).Bar(0.95f, 0.4f).Bar(1f, 1f);
-                var burst = s.Animate(s.Ball("Burst " + i, x, 0.42f, 0.5f, Blast), 0.5f, 0.5f);
-                burst.At(0f, x, 0.42f, 0.3f, 0f).At(0.28f, x - 0.015f, 0.42f, 0.3f, 0f).At(0.32f, x - 0.017f, 0.42f, 1f, 1f)
-                    .At(0.5f, x - 0.025f, 0.42f, 1.6f, 0f);
-            }
-
-            s.Finish(2.4f);
+            var foe = s.Body("Enemy " + index, "foe", scale, out var gauge);
+            Recoil(foe, x, y, t).At(1f, x, y);
+            gauge.Bar(0f, 1f).Bar(t, 1f).Bar(t + 0.05f, 0.3f).Bar(0.96f, 0.3f).Bar(1f, 1f);
+            var middle = y + 17f * scale;
+            var burst = s.Move(s.Art("Burst " + index, "Burst", x, middle, 48f, 48f));
+            burst.At(0f, x, middle, 0.3f, 0f).At(t - 0.02f, x, middle, 0.3f, 0f).At(t + 0.02f, x, middle).At(t + 0.16f, x, middle, 1.05f, 0f);
         }
 
         private static void White7(Stage s)
         {
-            GroundLine(s);
             for (var i = 0; i < 3; i++)
             {
-                var x = 0.75f + i * 0.1f;
-                var enemy = s.Enemy("Enemy " + i, Melee, 0.3f, out _);
-                enemy.At(0f, x, 0.4f).At(0.3f, x - 0.15f, 0.4f).At(0.8f, x - 0.15f, 0.4f).At(1f, x - 0.25f, 0.4f);
-                var ice = s.Raw(Img("Ice", enemy.Target, Vector2.zero, Vector2.one, Ice));
-                ice.Span(0f, 0.5f, 0.5f, 1.3f, 1.3f, 0f).Span(0.3f, 0.5f, 0.5f, 1.3f, 1.3f, 0f).Span(0.33f, 0.5f, 0.5f, 1.3f, 1.3f, 0.75f)
-                    .Span(0.8f, 0.5f, 0.5f, 1.3f, 1.3f, 0.75f).Span(0.85f, 0.5f, 0.5f, 1.3f, 1.3f, 0f);
-            }
-
-            s.Finish(3f);
-        }
-
-        private static void Green7(Stage s)
-        {
-            GroundLine(s);
-            for (var i = 0; i < 3; i++)
-            {
-                var x = 0.2f + i * 0.17f;
-                var ally = s.Ally("Ally " + i, i, out var gauge);
-                ally.At(0f, x, 0.43f);
-                gauge.Bar(0f, 0.3f).Bar(0.3f, 0.3f).Bar(0.5f, 1f).Bar(0.9f, 1f).Bar(1f, 0.3f);
-                var plus = s.Group("Plus " + i, x, 0.6f, 0.16f, 0.16f);
-                Img("H", plus, new Vector2(0f, 0.35f), new Vector2(1f, 0.65f), Heal);
-                Img("V", plus, new Vector2(0.35f, 0f), new Vector2(0.65f, 1f), Heal);
-                s.Animate(plus, 0.16f, 0.16f).At(0f, x, 0.6f, 1f, 0f).At(0.28f, x, 0.6f, 1f, 0f).At(0.33f, x, 0.66f, 1f, 1f)
-                    .At(0.6f, x, 0.9f, 1f, 0f);
-            }
-
-            s.Finish(2.6f);
-        }
-
-        private static void Yellow7(Stage s)
-        {
-            GroundLine(s);
-            for (var i = 0; i < 3; i++)
-            {
-                var x = 0.6f + i * 0.12f;
-                var enemy = s.Enemy("Enemy " + i, Melee, 0.3f, out var gauge);
-                enemy.At(0f, x, 0.4f).At(1f, x - 0.08f, 0.4f);
-                var tint = s.Raw(Img("Poison", enemy.Target, Vector2.zero, Vector2.one, Poison));
-                tint.Span(0f, 0.5f, 0.5f, 1f, 1f, 0f).Span(0.15f, 0.5f, 0.5f, 1f, 1f, 0f).Span(0.2f, 0.5f, 0.5f, 1f, 1f, 0.55f)
-                    .Span(0.9f, 0.5f, 0.5f, 1f, 1f, 0.55f).Span(0.95f, 0.5f, 0.5f, 1f, 1f, 0f);
-                gauge.Bar(0f, 1f).Bar(0.28f, 1f).Bar(0.3f, 0.8f).Bar(0.43f, 0.8f).Bar(0.45f, 0.6f).Bar(0.58f, 0.6f).Bar(0.6f, 0.4f)
-                    .Bar(0.73f, 0.4f).Bar(0.75f, 0.2f).Bar(0.97f, 0.2f).Bar(1f, 1f);
-                var bubble = s.Raw(Img("Bubble", enemy.Target, Vector2.zero, Vector2.one, Poison, _knob));
-                for (var b = 0; b < 4; b++)
+                var x = 90f + i * 75f;
+                var foe = s.Body("Enemy " + i, "foe", 1f, out _);
+                foe.At(0f, x, 0f, 1f, 0f).At(0.04f, x - 4f, 0f).At(0.25f, x - 20f, 0f).At(0.8f, x - 20f, 0f).At(0.95f, x - 34f, 0f).At(0.99f, x - 37f, 0f, 1f, 0f);
+                foreach (var (name, art, w, h) in new[] { ("Cold", "Body foe ice", 1f, 1f), ("Ice", "Ice", 0.98f, 1.02f) })
                 {
-                    var t = 0.28f + b * 0.15f;
-                    bubble.Span(t, 0.5f, 1.1f, 0.25f, 0.25f, 0f).Span(t + 0.02f, 0.5f, 1.15f, 0.3f, 0.3f, 1f)
-                        .Span(t + 0.12f, 0.5f, 1.6f, 0.3f, 0.3f, 0f);
+                    var ice = s.Raw(Picture(name, foe.Target, art));
+                    ice.Span(0f, 0.5f, 0.5f, w, h, 0f).Span(0.25f, 0.5f, 0.5f, w * 1.1f, h * 1.05f, 0f).Span(0.28f, 0.5f, 0.5f, w * 1.1f, h * 1.05f)
+                        .Span(0.33f, 0.5f, 0.5f, w, h).Span(0.8f, 0.5f, 0.5f, w, h).Span(0.84f, 0.5f, 0.5f, w, h, 0f);
                 }
+            }
+
+            s.Finish(3.4f);
+        }
+
+        // spec 023: 青7が揃うと味方の攻撃が速くなる（はじめは間があき、青い矢印の後は続けて当たる）。
+        private static void Blue7(Stage s)
+        {
+            float[] hits = { 0.12f, 0.42f, 0.54f, 0.66f, 0.78f, 0.9f };
+            for (var i = 0; i < 2; i++)
+            {
+                var x = 74f + i * 14f;
+                var mark = s.Move(s.Art("Fast " + i, "Chevron", x, 20f, 20f, 22f, Blue));
+                mark.At(0f, x - 8f, 20f, 1f, 0f).At(0.28f, x - 8f, 20f, 1f, 0f).At(0.33f, x, 20f, 1.3f).At(0.4f, x, 20f)
+                    .At(0.5f, x + 4f, 20f).At(0.6f, x, 20f).At(0.7f, x + 4f, 20f).At(0.8f, x, 20f).At(0.95f, x, 20f).At(1f, x, 20f, 1f, 0f);
+            }
+
+            Duel(s, 0.95f, 124f, 172f, 0.85f, 0.14f, hits);
+            // 速くなった後は斬撃の残像を重ねる。
+            for (var i = 1; i < 3; i++)
+            {
+                var x = 148f + i * 9f;
+                var trail = s.Move(s.Art("Trail " + i, "Slash", x, 20f, 34f, 47.6f));
+                trail.At(0f, x, 20f, 1f, 0f);
+                for (var h = 1; h < hits.Length; h++)
+                    trail.At(hits[h] - 0.01f, x - 4f, 20f, 0.8f, 0f).At(hits[h] + 0.01f, x, 20f, 1f, 0.8f).At(hits[h] + 0.05f, x + 3f, 20f, 1f, 0.7f).At(hits[h] + 0.09f, x + 6f, 20f, 1f, 0f);
             }
 
             s.Finish(3f);
@@ -632,104 +648,137 @@ namespace UnitySlotTower.Editor.Setup
 
         private static void BarDemo(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Sword", 1, out _).At(0f, 0.25f, 0.43f);
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out var gauge);
-            enemy.At(0f, 0.4f, 0.4f);
-            gauge.Bar(0f, 1f).Bar(0.15f, 1f).Bar(0.17f, 0.9f).Bar(0.6f, 0.9f).Bar(0.62f, 0.55f).Bar(0.8f, 0.55f).Bar(0.82f, 0.2f)
-                .Bar(0.97f, 0.2f).Bar(1f, 1f);
-            var up = s.Animate(s.Tri("Up", 0.25f, 0.82f, 0.18f, 0.2f, SlotSymbolArt.AttackColor, Direction.Up), 0.18f, 0.2f);
-            up.At(0f, 0.25f, 0.82f, 1f, 0f).At(0.4f, 0.25f, 0.82f, 1f, 0f).At(0.45f, 0.25f, 0.82f, 1.4f, 1f).At(0.5f, 0.25f, 0.82f, 1f, 1f)
-                .At(0.95f, 0.25f, 0.82f, 1f, 1f).At(1f, 0.25f, 0.82f, 1f, 0f);
-            Sparks(s, 0.33f, 0.42f, 0.12f, 0.15f);
-            Sparks(s, 0.33f, 0.42f, 0.32f, 0.6f, 0.8f);
+            float[] hits = { 0.14f, 0.56f, 0.8f };
+            var up = s.Move(s.Art("Up", "Up", 90f, 20f, 42f, 44f, Red));
+            up.At(0f, 90f, 12f, 1f, 0f).At(0.32f, 90f, 12f, 1f, 0f).At(0.38f, 90f, 24f, 1.2f).At(0.44f, 90f, 20f).At(0.95f, 90f, 20f).At(1f, 90f, 20f, 1f, 0f);
+            var ally = s.Body("Sword", "sword", 0.95f, out _);
+            Strikes(s, ally, 116f, 0f, 138f, 0.8f, hits);
+            var foe = s.Body("Enemy", "foe", 1f, out var gauge);
+            Recoil(foe, 160f, 0f, hits).At(1f, 160f, 0f);
+            gauge.Bar(0f, 1f).Bar(0.14f, 1f).Bar(0.17f, 0.88f).Bar(0.56f, 0.88f).Bar(0.6f, 0.5f).Bar(0.8f, 0.5f).Bar(0.84f, 0.12f).Bar(0.97f, 0.12f).Bar(1f, 1f);
+            for (var i = 1; i < 3; i++)
+            {
+                var burst = s.Move(s.Art("Burst " + i, "Burst", 160f, 17f, 46f, 46f));
+                burst.At(0f, 160f, 17f, 0.3f, 0f).At(hits[i] - 0.01f, 160f, 17f, 0.3f, 0f).At(hits[i] + 0.02f, 160f, 17f).At(hits[i] + 0.12f, 160f, 17f, 1.05f, 0f);
+            }
+
+            s.Finish(3f);
+        }
+
+        private static void Green7(Stage s)
+        {
+            string[] allies = { "tank", "sword", "archer" };
+            for (var i = 0; i < 3; i++)
+            {
+                var x = 62f + i * 78f;
+                var ally = s.Body("Ally " + i, allies[i], 0.95f, out var gauge);
+                var t = 0.28f + i * 0.04f;
+                ally.At(0f, x, 0f).At(t, x, 0f).At(t + 0.05f, x, 0f, 1.04f).At(t + 0.12f, x, 0f);
+                gauge.Bar(0f, 0.3f).Bar(t, 0.3f).Bar(t + 0.2f, 1f).Bar(0.95f, 1f).Bar(1f, 0.3f);
+                var px = x + 29f;
+                var plus = s.Move(s.Art("Plus " + i, "Plus", px, 20f, 32f, 32f, Green));
+                plus.At(0f, px, 12f, 0.8f, 0f).At(t, px, 12f, 0.8f, 0f).At(t + 0.06f, px, 20f, 1.1f).At(t + 0.3f, px, 28f).At(t + 0.42f, px, 32f, 1f, 0f);
+            }
+
             s.Finish(2.8f);
         }
 
-        // spec 023: 青7が揃うと味方の攻撃が速くなる（はじめは間があき、青い矢印の後は続けて当たる）。
-        private static void Blue7Speed(Stage s)
+        private static void Yellow7(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Sword", 1, out _).At(0f, 0.25f, 0.43f);
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out var gauge);
-            enemy.At(0f, 0.4f, 0.4f);
-            gauge.Bar(0f, 1f).Bar(0.12f, 1f).Bar(0.14f, 0.85f).Bar(0.5f, 0.85f).Bar(0.52f, 0.7f).Bar(0.62f, 0.7f).Bar(0.64f, 0.55f)
-                .Bar(0.74f, 0.55f).Bar(0.76f, 0.4f).Bar(0.86f, 0.4f).Bar(0.88f, 0.25f).Bar(0.97f, 0.25f).Bar(1f, 1f);
-            var up = s.Animate(s.Tri("Up", 0.25f, 0.82f, 0.18f, 0.2f, SpeedColor, Direction.Up), 0.18f, 0.2f);
-            up.At(0f, 0.25f, 0.82f, 1f, 0f).At(0.36f, 0.25f, 0.82f, 1f, 0f).At(0.41f, 0.25f, 0.82f, 1.4f, 1f).At(0.46f, 0.25f, 0.82f, 1f, 1f)
-                .At(0.95f, 0.25f, 0.82f, 1f, 1f).At(1f, 0.25f, 0.82f, 1f, 0f);
-            Sparks(s, 0.33f, 0.42f, 0.12f, 0.14f, 0.52f, 0.64f, 0.76f, 0.88f);
-            s.Finish(2.8f);
-        }
+            for (var i = 0; i < 3; i++)
+            {
+                var x = 84f + i * 75f;
+                var foe = s.Body("Enemy " + i, "foe", 1f, out var gauge);
+                foe.At(0f, x, 0f, 1f, 0f).At(0.04f, x - 1f, 0f).At(0.95f, x - 26f, 0f).At(0.99f, x - 27f, 0f, 1f, 0f);
+                s.Raw(Picture("Poison", foe.Target, "Body foe poison")).Span(0f, 0.5f, 0.5f, 1f, 1f, 0f).Span(0.14f, 0.5f, 0.5f, 1f, 1f, 0f)
+                    .Span(0.2f, 0.5f, 0.5f, 1f, 1f);
+                gauge.Bar(0f, 1f);
+                for (var b = 0; b < 4; b++)
+                {
+                    var t = 0.28f + b * 0.16f;
+                    gauge.Bar(t, 1f - b * 0.2f).Bar(t + 0.03f, 0.8f - b * 0.2f);
+                }
 
-        private static void CoinDemo(Stage s)
-        {
-            GroundLine(s);
-            s.Ally("Sword", 1, out _).At(0f, 0.3f, 0.43f);
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out _);
-            enemy.At(0f, 0.45f, 0.4f).At(0.15f, 0.45f, 0.4f).At(0.2f, 0.45f, 0.4f, 0.6f, 0f).At(0.5f, 0.45f, 0.4f, 1f, 0f)
-                .At(0.55f, 0.45f, 0.4f, 1f, 1f).At(0.65f, 0.45f, 0.4f, 1f, 1f).At(0.7f, 0.45f, 0.4f, 0.6f, 0f).At(1f, 0.45f, 0.4f, 0.6f, 0f);
-            Sparks(s, 0.38f, 0.42f, 0.16f, 0.12f, 0.62f);
+                for (var b = 0; b < 3; b++)
+                {
+                    var bubble = s.Raw(Picture("Bubble " + b, foe.Target, "Dot Round", Bubble));
+                    var bx = 0.26f + b * 0.24f;
+                    for (var n = 0; n < 2; n++)
+                    {
+                        var t = 0.22f + b * 0.08f + n * 0.34f;
+                        bubble.Span(t, bx, 0.45f, 0.1f, 0.1f, 0f).Span(t + 0.03f, bx, 0.6f, 0.24f, 0.24f).Span(t + 0.2f, bx + 0.04f, 1.0f, 0.18f, 0.18f)
+                            .Span(t + 0.24f, bx + 0.04f, 1.06f, 0.06f, 0.06f, 0f);
+                    }
+                }
+            }
 
-            // 2回目の前にコインの図柄が揃い、落とすお金が増える。
-            var mark = s.Group("Coin Symbol", 0.75f, 0.7f, 0.3f, 0.3f);
-            SlotSymbolArt.Create(SlotSymbol.Coin, mark);
-            s.Animate(mark, 0.3f, 0.3f).At(0f, 0.75f, 0.7f, 1f, 0f).At(0.42f, 0.75f, 0.7f, 1f, 0f).At(0.46f, 0.75f, 0.7f, 1.4f, 1f)
-                .At(0.5f, 0.75f, 0.7f, 1f, 1f).At(0.97f, 0.75f, 0.7f, 1f, 1f).At(1f, 0.75f, 0.7f, 1f, 0f);
-            Yen(s, "Yen 1", 0.45f, 0.2f);
-            Yen(s, "Yen 2a", 0.41f, 0.7f);
-            Yen(s, "Yen 2b", 0.49f, 0.72f);
             s.Finish(3.2f);
         }
 
-        private static void Yen(Stage s, string name, float x, float start)
+        // コインの図柄が揃う前は札束1つ、揃った後は3つ落ちる。
+        private static void CoinDemo(Stage s)
         {
-            var yen = s.Animate(s.Text(name, "¥", x, 0.5f, 0.22f, UiStyle.Yen), 0.22f, 0.22f);
-            yen.At(0f, x, 0.5f, 1f, 0f).At(start, x, 0.5f, 1f, 0f).At(start + 0.04f, x, 0.6f, 1.2f, 1f).At(start + 0.22f, x, 0.85f, 1f, 0f);
+            float[] hits = { 0.12f, 0.6f };
+            var ally = s.Body("Sword", "sword", 0.95f, out _);
+            Strikes(s, ally, 84f, 0f, 106f, 0.8f, hits);
+            var foe = s.Body("Enemy", "foe", 1f, out _);
+            foe.At(0f, 128f, 0f).At(0.12f, 128f, 0f).At(0.18f, 136f, 2f, 0.7f, 0f).At(0.42f, 128f, 0f, 1f, 0f).At(0.47f, 128f, 0f).At(0.6f, 128f, 0f)
+                .At(0.66f, 136f, 2f, 0.7f, 0f).At(0.95f, 128f, 0f, 1f, 0f).At(1f, 128f, 0f);
+            var mark = s.Group("Coin Symbol", 32f, 24f, 44f, 44f);
+            SlotSymbolArt.Create(SlotSymbol.Coin, mark);
+            s.Move(mark).At(0f, 32f, 24f, 1f, 0f).At(0.36f, 32f, 24f, 0.5f, 0f).At(0.41f, 32f, 24f, 1.15f).At(0.46f, 32f, 24f).At(0.95f, 32f, 24f)
+                .At(1f, 32f, 24f, 1f, 0f);
+            Bill(s, "Bill 1", 168f, 0.14f, 0.36f);
+            for (var i = 0; i < 3; i++) Bill(s, "Bill 2" + i, 168f + i * 34f, 0.62f + i * 0.02f, 0.95f);
+            var up = s.Move(s.Art("Up", "Up", 270f, 16f, 34f, 36f, Green));
+            up.At(0f, 270f, 10f, 1f, 0f).At(0.72f, 270f, 10f, 1f, 0f).At(0.77f, 270f, 24f, 1.15f).At(0.82f, 270f, 18f).At(0.93f, 270f, 18f).At(0.97f, 270f, 18f, 1f, 0f);
+            s.Finish(3.4f);
+        }
+
+        private static void Bill(Stage s, string name, float x, float t, float end)
+        {
+            var bill = s.Move(s.Art(name, BillPath, x, 16f, 36f, 36f));
+            bill.At(0f, 130f, 16f, 0.4f, 0f).At(t, 130f, 16f, 0.4f, 0f).At(t + 0.05f, (x + 130f) * 0.5f, 32f).At(t + 0.1f, x, 12f).At(t + 0.13f, x, 16f)
+                .At(t + 0.16f, x, 12f).At(end - 0.04f, x, 12f).At(end, x, 18f, 1f, 0f);
         }
 
         // ---------------- 4. 味方 ----------------
 
-        private static void BuildUnits(RectTransform page, Transform bar, SerializedObject fields)
+        private static void BuildUnits(Area page, SerializedObject fields)
         {
             var units = CsvParser.Parse("units.csv", AssetDatabase.LoadAssetAtPath<TextAsset>(UnitsPath).text);
             var rows = fields.FindProperty("unitRows");
             var count = units.Rows.Count;
             rows.arraySize = count;
+            var pitch = 583.2f / count;
+            fields.FindProperty("rangeCellColor").colorValue = Rgb(255, 157, 38);
+            fields.FindProperty("emptyCellColor").colorValue = Rgb(38, 52, 74);
             for (var i = 0; i < count; i++)
             {
                 var id = units.Rows[i].Get("id");
-                var parts = Row(page, $"Unit {i + 1}", i, count, "help2_unit_" + id);
-                var card = Card(parts, 140f, CardColor);
-                UnitShape(Rect("Job Art", card, Vector2.zero, Vector2.one), i);
-
-                // 置く場所（地面・高台）。札の右。
-                var w = ColA1 - ColA0;
-                var h = parts.Height - 2f * Pad;
                 var high = units.Rows[i].Get("tile") == "high";
-                Img("Tile", parts.Left, new Vector2(160f / w, 1f - (high ? 110f : 90f) / h), new Vector2(230f / w, 1f - 50f / h),
-                    high ? HighTile : GroundTile);
+                var board = Row(page, $"Unit {i + 1}", RowTop + i * pitch, pitch - 8.3f, "help2_unit_" + id, OneLine, RowLine);
+                var h = board.H;
+
+                // 本人が、置く場所（地面・高台）に立つ。
+                var portrait = Stage.Window(board, 8f, 8f, 88f, h - 16f, "Back Unit Card", 20f);
+                var stand = high ? portrait.High(44f, 1.35f) : 0f;
+                portrait.Still("Job Art", id, 44f, stand, 1.45f);
 
                 var element = rows.GetArrayElementAtIndex(i);
-                var icon = bar.Find($"Unit Icon {i + 1}");
-                var body = icon != null ? icon.GetComponent<Image>() : null;
-                element.FindPropertyRelative("bodyColor").colorValue = body != null ? body.color : Color.white;
+                element.FindPropertyRelative("bodyColor").colorValue = BodyColor(id);
+                element.FindPropertyRelative("rangeArea").objectReferenceValue = board.Place("Range", 108f, 11f, 92f, 70f);
 
-                var (blockIcon, block) = Value(parts, "Block", 2);
-                BlockIcon(blockIcon);
-                var (costIcon, cost) = Value(parts, "Cost", 1);
-                Object.DestroyImmediate(costIcon.gameObject);
-                var (waitIcon, wait) = Value(parts, "Cooldown", 0);
-                CooldownIcon(waitIcon);
-                SecondsLabel(parts, wait);
-                element.FindPropertyRelative("blockText").objectReferenceValue = block;
-                element.FindPropertyRelative("costText").objectReferenceValue = cost;
+                var y = h - 41f;
+                element.FindPropertyRelative("costText").objectReferenceValue = Chip(board, "Cost", 110f, y, 130f, BillPath, 27f, 27f, Color.white, out _);
+                element.FindPropertyRelative("blockText").objectReferenceValue =
+                    Chip(board, "Block", 248f, y, 112f, "Wall", 20f, 20f, Color.white, out var blockIcon);
+                element.FindPropertyRelative("blockIcon").objectReferenceValue = blockIcon;
+                var wait = Chip(board, "Cooldown", 368f, y, 128f, "Redo", 24f, 25.8f, Icon, out _);
                 element.FindPropertyRelative("cooldownText").objectReferenceValue = wait;
+                SecondsLabel(wait);
 
-                var range = Rect("Range", parts.Show, Vector2.zero, new Vector2(0.27f, 1f));
-                element.FindPropertyRelative("rangeArea").objectReferenceValue = range;
-                var demo = Rect("Demo", parts.Show, new Vector2(0.29f, 0f), Vector2.one);
-                var s = new Stage(demo, 2.0f);
+                var s = Stage.Window(board, 212f, 8f, 284f, 76f, "Back Unit", 12f);
                 switch (id)
                 {
                     case "tank": TankDemo(s); break;
@@ -740,79 +789,109 @@ namespace UnitySlotTower.Editor.Setup
             }
         }
 
+        private static Color BodyColor(string id) => id switch
+        {
+            "tank" => Rgb(79, 127, 196),
+            "sword" => Rgb(210, 72, 60),
+            "archer" => Rgb(63, 165, 84),
+            _ => Rgb(199, 139, 208),
+        };
+
+        // 印と数字の小さな札。
+        private static TMP_Text Chip(Area board, string name, float x, float y, float w, string art, float iw, float ih, Color tint, out Graphic icon)
+        {
+            var chip = new Area(board.Place(name + " Chip", x, y, w, 34f), w, 34f);
+            Frame(chip.Rect, ChipFill, ChipLine, 7f, 1.2f);
+            icon = Image(name + " Icon", chip.Rect, chip, 21f - iw * 0.5f, 17f - ih * 0.5f, iw, ih, art, tint);
+            var value = Number(name, chip.Rect, new Vector2(40f / w, 0.08f), new Vector2(1f - 12f / w, 0.92f), 56f);
+            value.alignment = TextAlignmentOptions.Right;
+            return value;
+        }
+
         private static void TankDemo(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Tank", 0, out _).At(0f, 0.25f, 0.43f);
-            float[] ys = { 0.42f, 0.56f, 0.3f };
+            var tank = s.Body("Tank", "tank", 1.25f, out var gauge);
+            tank.At(0f, 62f, 0f).At(0.34f, 62f, 0f).At(0.37f, 58f, 0f).At(0.42f, 62f, 0f).At(0.6f, 62f, 0f).At(0.63f, 59f, 0f).At(0.68f, 62f, 0f)
+                .At(0.8f, 62f, 0f).At(0.83f, 59f, 0f).At(0.88f, 62f, 0f);
+            gauge.Bar(0f, 1f).Bar(0.35f, 1f).Bar(0.38f, 0.85f).Bar(0.61f, 0.85f).Bar(0.64f, 0.7f).Bar(0.81f, 0.7f).Bar(0.84f, 0.55f).Bar(0.97f, 0.55f).Bar(1f, 1f);
             for (var i = 0; i < 3; i++)
             {
-                var start = i * 0.15f;
-                var enemy = s.Enemy("Enemy " + i, Melee, 0.26f, out _);
-                enemy.At(0f, 0.95f, ys[i], 1f, 0f).At(start, 0.95f, ys[i], 1f, 1f).At(start + 0.3f, 0.42f + i * 0.02f, ys[i])
-                    .At(0.9f, 0.42f + i * 0.02f, ys[i]).At(0.96f, 0.42f + i * 0.02f, ys[i], 1f, 0f);
+                var start = i * 0.1f;
+                var stop = 110f + i * 36f;
+                var foe = s.Body("Enemy " + i, "foe", 1f, out _);
+                foe.At(0f, 258f, 0f, 1f, 0f).At(start, 258f, 0f, 1f, 0f).At(start + 0.04f, 250f, 0f).At(0.35f + i * 0.04f, stop, 0f);
+                if (i == 0) foe.At(0.58f, stop + 4f, 0f).At(0.61f, stop - 4f, 0f).At(0.66f, stop, 0f).At(0.78f, stop + 4f, 0f).At(0.81f, stop - 4f, 0f).At(0.86f, stop, 0f);
+                foe.At(0.94f, stop, 0f).At(0.99f, stop, 0f, 1f, 0f);
             }
 
-            s.Finish(3f);
+            s.Finish(3.4f);
         }
 
         private static void SwordDemo(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Sword", 1, out _).At(0f, 0.25f, 0.43f);
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out var gauge);
-            enemy.At(0f, 0.9f, 0.4f).At(0.3f, 0.42f, 0.4f).At(0.75f, 0.42f, 0.4f).At(0.8f, 0.42f, 0.4f, 0.6f, 0f).At(1f, 0.42f, 0.4f, 0.6f, 0f);
-            gauge.Bar(0f, 1f).Bar(0.4f, 1f).Bar(0.42f, 0.66f).Bar(0.55f, 0.66f).Bar(0.57f, 0.33f).Bar(0.7f, 0.33f).Bar(0.72f, 0f);
-            Sparks(s, 0.34f, 0.42f, 0.2f, 0.4f, 0.55f, 0.7f);
-            s.Finish(2.6f);
+            float[] hits = { 0.4f, 0.56f, 0.72f };
+            var ally = s.Body("Sword", "sword", 1.12f, out _);
+            Strikes(s, ally, 92f, 0f, 118f, 0.95f, hits);
+            var foe = s.Body("Enemy", "foe", 1.12f, out var gauge);
+            foe.At(0f, 250f, 0f, 1f, 0f).At(0.04f, 236f, 0f).At(0.3f, 144f, 0f);
+            foe.At(0.4f, 144f, 0f).At(0.43f, 150f, 0f).At(0.5f, 144f, 0f).At(0.56f, 144f, 0f).At(0.59f, 150f, 0f).At(0.66f, 144f, 0f)
+                .At(0.72f, 144f, 0f).At(0.79f, 156f, 3f, 0.7f, 0f);
+            Drain(gauge, 0.333f, hits);
+            s.Finish(3f);
         }
 
         private static void ArcherDemo(Stage s)
         {
-            GroundLine(s);
-            s.Box("High Tile", 0.15f, 0.32f, 0.3f, 0.16f, HighTile);
-            s.Ally("Archer", 2, out _).At(0f, 0.15f, 0.58f);
-            var air = s.Enemy("Air", Air, 0.24f, out var airGauge, true);
-            air.At(0f, 0.9f, 0.8f).At(0.5f, 0.627f, 0.8f).At(0.55f, 0.6f, 0.8f, 0.6f, 0f).At(1f, 0.6f, 0.8f, 0.6f, 0f);
-            airGauge.Bar(0f, 1f).Bar(0.3f, 1f).Bar(0.32f, 0.5f).Bar(0.5f, 0.5f).Bar(0.52f, 0f);
-            var ground = s.Enemy("Ground", Melee, 0.26f, out var groundGauge);
-            ground.At(0f, 0.95f, 0.38f).At(1f, 0.6f, 0.38f);
-            groundGauge.Bar(0f, 1f).Bar(0.75f, 1f).Bar(0.77f, 0.5f);
-            Shot(s, "Arrow 1", 0.18f, 0.6f, 0.736f, 0.8f, 0.2f, 0.3f, ArrowColor);
-            Shot(s, "Arrow 2", 0.18f, 0.6f, 0.627f, 0.8f, 0.4f, 0.5f, ArrowColor);
-            Shot(s, "Arrow 3", 0.18f, 0.6f, 0.69f, 0.4f, 0.65f, 0.75f, ArrowColor);
-            s.Finish(3f);
+            var stand = s.High(48f, 1f);
+            var archer = s.Body("Archer", "archer", 0.95f, out _);
+            archer.At(0f, 48f, stand);
+            foreach (var t in new[] { 0.16f, 0.36f, 0.62f }) archer.At(t - 0.02f, 48f, stand).At(t, 45f, stand).At(t + 0.06f, 48f, stand);
+            var shadow = s.Move(s.Art("Shadow", "Shadow", 200f, 0f, 38f, 10f));
+            shadow.At(0f, 246f, 0f, 1f, 0f).At(0.04f, 238f, 0f).At(0.46f, 160f, 0f).At(0.52f, 156f, 0f, 1f, 0f);
+            var air = s.Body("Air", "fly", 0.95f, out var airGauge);
+            air.At(0f, 246f, 22f, 1f, 0f).At(0.04f, 238f, 22f).At(0.15f, 218f, 19f).At(0.27f, 195f, 22f).At(0.29f, 200f, 22f).At(0.33f, 188f, 21f)
+                .At(0.46f, 160f, 22f).At(0.52f, 166f, 16f, 0.6f, 0f);
+            airGauge.Bar(0f, 1f).Bar(0.27f, 1f).Bar(0.29f, 0.5f).Bar(0.46f, 0.5f).Bar(0.48f, 0f);
+            var foe = s.Body("Ground", "foe", 0.95f, out var gauge);
+            foe.At(0f, 262f, 0f, 1f, 0f).At(0.12f, 262f, 0f, 1f, 0f).At(0.18f, 256f, 0f).At(0.72f, 190f, 0f).At(0.74f, 196f, 0f).At(0.78f, 188f, 0f)
+                .At(0.94f, 172f, 0f).At(0.99f, 168f, 0f, 1f, 0f);
+            gauge.Bar(0f, 1f).Bar(0.72f, 1f).Bar(0.75f, 0.5f);
+            Shot(s, "Arrow 1", 66f, stand + 16f, 192f, 36f, 0.16f, 0.27f, Arrow);
+            Shot(s, "Arrow 2", 66f, stand + 16f, 158f, 36f, 0.36f, 0.46f, Arrow);
+            Shot(s, "Arrow 3", 66f, stand + 16f, 184f, 16f, 0.62f, 0.72f, Arrow);
+            s.Finish(3.4f);
         }
 
         private static void BufferDemo(Stage s)
         {
-            GroundLine(s);
-            s.Box("High Tile", 0.15f, 0.32f, 0.3f, 0.16f, HighTile);
-            s.Ally("Buffer", 3, out _).At(0f, 0.15f, 0.58f);
-            s.Ally("Sword", 1, out _).At(0f, 0.5f, 0.43f);
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out _);
-            enemy.At(0f, 0.66f, 0.4f);
-            var ring = s.Animate(s.Ball("Ring", 0.15f, 0.58f, 0.5f, Heal), 0.5f, 0.5f);
-            ring.At(0f, 0.15f, 0.58f, 0.2f, 0f).At(0.1f, 0.15f, 0.58f, 0.2f, 0.5f).At(0.35f, 0.15f, 0.58f, 2.4f, 0f);
-            var up = s.Animate(s.Tri("Up", 0.5f, 0.82f, 0.16f, 0.18f, Heal, Direction.Up), 0.16f, 0.18f);
-            up.At(0f, 0.5f, 0.82f, 1f, 0f).At(0.3f, 0.5f, 0.82f, 1f, 0f).At(0.35f, 0.5f, 0.82f, 1.4f, 1f).At(0.4f, 0.5f, 0.82f, 1f, 1f)
-                .At(0.95f, 0.5f, 0.82f, 1f, 1f).At(1f, 0.5f, 0.82f, 1f, 0f);
-            Sparks(s, 0.58f, 0.42f, 0.12f, 0.2f);
-            Sparks(s, 0.58f, 0.42f, 0.3f, 0.55f, 0.8f);
-            s.Finish(2.8f);
+            var stand = s.High(48f, 1f);
+            s.Body("Buffer", "buffer", 0.9f, out _).At(0f, 48f, stand).At(0.24f, 48f, stand).At(0.29f, 48f, stand, 1.1f).At(0.36f, 48f, stand);
+            Shot(s, "Power 1", 66f, stand + 14f, 128f, 24f, 0.29f, 0.38f, BuffShot);
+            Shot(s, "Power 2", 66f, stand + 14f, 128f, 24f, 0.32f, 0.41f, BuffShot);
+            float[] hits = { 0.12f, 0.56f, 0.8f };
+            var up = s.Move(s.Art("Up", "Up", 122f, 20f, 40f, 42f, Green));
+            up.At(0f, 122f, 12f, 1f, 0f).At(0.38f, 122f, 12f, 1f, 0f).At(0.43f, 122f, 26f, 1.2f).At(0.48f, 122f, 22f).At(0.95f, 122f, 22f).At(1f, 122f, 22f, 1f, 0f);
+            var ally = s.Body("Sword", "sword", 1.05f, out _);
+            Strikes(s, ally, 148f, 0f, 172f, 0.9f, hits);
+            var foe = s.Body("Enemy", "foe", 1.05f, out var gauge);
+            Recoil(foe, 196f, 0f, hits).At(1f, 196f, 0f);
+            gauge.Bar(0f, 1f).Bar(0.12f, 1f).Bar(0.15f, 0.85f).Bar(0.56f, 0.85f).Bar(0.6f, 0.5f).Bar(0.8f, 0.5f).Bar(0.84f, 0.15f).Bar(0.97f, 0.15f).Bar(1f, 1f);
+            s.Finish(3.2f);
         }
 
         // ---------------- 5. 敵 ----------------
 
-        private static void BuildEnemies(RectTransform page)
+        private static void BuildEnemies(Area page)
         {
+            float[] scales = { 1.15f, 1.25f, 1.25f, 1.2f, 0.86f, 0.75f };
             for (var i = 0; i < EnemyIds.Length; i++)
             {
                 var id = EnemyIds[i];
-                var parts = Row(page, id, i, EnemyIds.Length, "help2_enemy_" + id);
-                var card = Card(parts, 140f, CardColor);
-                EnemyArt(Rect("Art", card, new Vector2(0.15f, 0.15f), new Vector2(0.85f, 0.85f)), id);
-                var s = new Stage(parts.Show, 3.5f);
+                var board = Row(page, id, RowTop + i * 97.2f, 89f, "help2_enemy_" + id, OneLine, i >= 4 ? BossLine : RowLine);
+                var portrait = Stage.Window(board, 8f, 8f, 92f, 73f, "Back Enemy Card", 12f);
+                if (id == "air") portrait.Art("Shadow", "Shadow", 46f, 0f, 50f, 11f);
+                portrait.Still("Art", EnemyBodies[i], 46f, id == "air" ? 14f : 0f, scales[i]);
+                var s = Stage.Window(board, 110f, 8f, 386f, 73f, "Back Enemy", 11f);
                 switch (id)
                 {
                     case "melee": MeleeDemo(s); break;
@@ -825,184 +904,207 @@ namespace UnitySlotTower.Editor.Setup
             }
         }
 
-        private static void EnemyArt(RectTransform art, string id)
-        {
-            switch (id)
-            {
-                case "ranged":
-                    Cylinder(art, Ranged);
-                    break;
-                case "air":
-                    Img("Body", art, new Vector2(0.1f, 0.3f), new Vector2(0.9f, 1f), Air, _knob).preserveAspect = true;
-                    Img("Shadow", art, new Vector2(0.15f, 0f), new Vector2(0.85f, 0.12f), Shadow, _knob);
-                    break;
-                case "heavy":
-                    Img("Body", art, new Vector2(0.15f, 0.05f), new Vector2(0.95f, 0.85f), Melee);
-                    Img("Shield", art, new Vector2(0f, 0.1f), new Vector2(0.14f, 0.7f), Shield);
-                    break;
-                case "mid_boss":
-                    Img("Body", art, Vector2.zero, Vector2.one, Melee);
-                    break;
-                case "final_boss":
-                    Img("Body", art, Vector2.zero, Vector2.one, FinalBoss);
-                    Img("Ring", art, new Vector2(-0.1f, -0.1f), new Vector2(1.1f, 1.1f), new Color(1f, 0.4f, 0.3f, 0.35f), _knob);
-                    break;
-                default:
-                    Img("Body", art, new Vector2(0.15f, 0.1f), new Vector2(0.85f, 0.8f), Melee);
-                    break;
-            }
-        }
-
         private static void MeleeDemo(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Tank", 0, out _).At(0f, 0.25f, 0.43f);
-            var enemy = s.Enemy("Enemy", Melee, 0.3f, out _);
-            enemy.At(0f, 0.9f, 0.4f).At(0.45f, 0.4f, 0.4f).At(0.5f, 0.38f, 0.4f).At(0.55f, 0.4f, 0.4f).At(0.65f, 0.38f, 0.4f)
-                .At(0.7f, 0.4f, 0.4f).At(0.9f, 0.4f, 0.4f).At(0.98f, 0.4f, 0.4f, 1f, 0f);
-            s.Finish(3f);
+            float[] hits = { 0.5f, 0.68f, 0.86f };
+            var tank = s.Body("Tank", "tank", 1.15f, out var gauge);
+            tank.At(0f, 130f, 0f);
+            foreach (var t in hits) tank.At(t, 130f, 0f).At(t + 0.03f, 125f, 0f).At(t + 0.08f, 130f, 0f);
+            Drain(gauge, 0.15f, hits);
+            var foe = s.Body("Enemy", "foe", 1.15f, out _);
+            foe.At(0f, 350f, 0f, 1f, 0f).At(0.04f, 334f, 0f).At(0.42f, 178f, 0f);
+            foreach (var t in hits) foe.At(t - 0.04f, 183f, 0f).At(t, 172f, 0f).At(t + 0.06f, 178f, 0f);
+            foe.At(0.95f, 178f, 0f).At(0.99f, 178f, 0f, 1f, 0f);
+            s.Finish(3.2f);
         }
 
         private static void RangedDemo(Stage s)
         {
-            GroundLine(s);
-            s.Box("High Tile", 0.25f, 0.32f, 0.3f, 0.16f, HighTile);
-            s.Ally("Archer", 2, out var gauge).At(0f, 0.25f, 0.58f);
-            gauge.Bar(0f, 1f).Bar(0.45f, 1f).Bar(0.47f, 0.7f).Bar(0.75f, 0.7f).Bar(0.77f, 0.4f).Bar(0.97f, 0.4f).Bar(1f, 1f);
-            var enemy = s.Enemy("Enemy", Ranged, 0.3f, out _, false, true);
-            enemy.At(0f, 0.95f, 0.4f).At(0.3f, 0.7f, 0.4f);
-            Shot(s, "Shot 1", 0.68f, 0.45f, 0.27f, 0.6f, 0.35f, 0.45f, EnemyShot, true);
-            Shot(s, "Shot 2", 0.68f, 0.45f, 0.27f, 0.6f, 0.65f, 0.75f, EnemyShot, true);
-            s.Finish(3f);
+            var stand = s.High(84f, 1f);
+            var archer = s.Body("Archer", "archer", 0.95f, out var gauge);
+            archer.At(0f, 84f, stand);
+            foreach (var t in new[] { 0.52f, 0.8f }) archer.At(t, 84f, stand).At(t + 0.03f, 79f, stand).At(t + 0.08f, 84f, stand);
+            gauge.Bar(0f, 1f).Bar(0.52f, 1f).Bar(0.55f, 0.7f).Bar(0.8f, 0.7f).Bar(0.83f, 0.4f).Bar(0.97f, 0.4f).Bar(1f, 1f);
+            var foe = s.Body("Enemy", "shot", 1.1f, out _);
+            foe.At(0f, 350f, 0f, 1f, 0f).At(0.04f, 342f, 0f).At(0.3f, 280f, 0f);
+            foreach (var t in new[] { 0.38f, 0.66f }) foe.At(t - 0.02f, 280f, 0f).At(t, 285f, 0f).At(t + 0.06f, 280f, 0f);
+            foe.At(0.95f, 280f, 0f).At(0.99f, 280f, 0f, 1f, 0f);
+            Shot(s, "Shot 1", 260f, 18f, 100f, stand + 14f, 0.38f, 0.52f, EnemyShot);
+            Shot(s, "Shot 2", 260f, 18f, 100f, stand + 14f, 0.66f, 0.8f, EnemyShot);
+            s.Finish(3.2f);
         }
 
         private static void AirDemo(Stage s)
         {
-            GroundLine(s);
-            s.Box("High Tile", 0.15f, 0.32f, 0.3f, 0.16f, HighTile);
-            s.Ally("Archer", 2, out _).At(0f, 0.15f, 0.58f);
-            s.Ally("Tank", 0, out _).At(0f, 0.45f, 0.43f);
-            var shadow = s.Animate(s.Ball("Shadow", 0.95f, 0.23f, 0.24f, Shadow), 0.24f, 0.06f);
-            shadow.At(0f, 0.95f, 0.23f).At(1f, 0.05f, 0.23f);
-            var air = s.Enemy("Air", Air, 0.24f, out var gauge, true);
-            air.At(0f, 0.95f, 0.8f).At(1f, 0.05f, 0.8f);
-            gauge.Bar(0f, 1f).Bar(0.45f, 1f).Bar(0.47f, 0.6f).Bar(0.7f, 0.6f).Bar(0.72f, 0.2f);
-            Shot(s, "Arrow 1", 0.18f, 0.6f, 0.545f, 0.8f, 0.35f, 0.45f, ArrowColor);
-            Shot(s, "Arrow 2", 0.18f, 0.6f, 0.32f, 0.8f, 0.6f, 0.7f, ArrowColor);
+            var stand = s.High(50f, 1f);
+            var archer = s.Body("Archer", "archer", 0.9f, out _);
+            archer.At(0f, 50f, stand);
+            foreach (var t in new[] { 0.4f, 0.66f }) archer.At(t - 0.02f, 50f, stand).At(t, 47f, stand).At(t + 0.06f, 50f, stand);
+            s.Body("Tank", "tank", 0.72f, out _).At(0f, 214f, 0f);
+            s.Move(s.Art("Shadow", "Shadow", 340f, 0f, 38f, 10f)).At(0f, 350f, 0f, 1f, 0f).At(0.05f, 337f, 0f).At(0.78f, 137f, 0f).At(0.85f, 130f, 0f, 1f, 0f);
+            var air = s.Body("Air", "fly", 0.8f, out var gauge);
+            air.At(0f, 350f, 29f, 1f, 0f).At(0.05f, 337f, 29f).At(0.25f, 282f, 29f).At(0.42f, 236f, 29f).At(0.52f, 208f, 29f).At(0.54f, 212f, 29f).At(0.65f, 173f, 29f)
+                .At(0.78f, 137f, 29f).At(0.85f, 142f, 20f, 0.6f, 0f);
+            gauge.Bar(0f, 1f).Bar(0.52f, 1f).Bar(0.55f, 0.5f).Bar(0.78f, 0.5f).Bar(0.8f, 0f);
+            Shot(s, "Arrow 1", 68f, stand + 14f, 200f, 39f, 0.4f, 0.52f, Arrow);
+            Shot(s, "Arrow 2", 68f, stand + 14f, 134f, 39f, 0.66f, 0.78f, Arrow);
+            s.Finish(3.6f);
+        }
+
+        // 弓の矢は盾ではじけてほとんど減らず、剣は普通に効く。
+        private static void HeavyDemo(Stage s)
+        {
+            float[] hits = { 0.56f, 0.76f };
+            var stand = s.High(50f, 1f);
+            s.Body("Archer", "archer", 0.9f, out _).At(0f, 50f, stand).At(0.1f, 50f, stand).At(0.12f, 47f, stand).At(0.18f, 50f, stand);
+            var ally = s.Body("Sword", "sword", 1f, out _);
+            Strikes(s, ally, 140f, 0f, 163f, 0.85f, hits);
+            var foe = s.Body("Heavy", "heavy", 1.1f, out var gauge);
+            foe.At(0f, 350f, 0f, 1f, 0f).At(0.04f, 338f, 0f).At(0.24f, 262f, 0f).At(0.37f, 262f, 0f).At(0.49f, 190f, 0f);
+            foreach (var t in hits) foe.At(t, 190f, 0f).At(t + 0.03f, 194f, 0f).At(t + 0.09f, 190f, 0f);
+            foe.At(0.95f, 190f, 0f).At(0.99f, 190f, 0f, 1f, 0f);
+            gauge.Bar(0f, 1f).Bar(0.24f, 1f).Bar(0.26f, 0.94f).Bar(0.56f, 0.94f).Bar(0.59f, 0.72f).Bar(0.76f, 0.72f).Bar(0.79f, 0.5f);
+            Shot(s, "Arrow", 68f, stand + 14f, 236f, 22f, 0.12f, 0.24f, Arrow);
+            // はね返る矢
+            Shot(s, "Bounce", 236f, 22f, 206f, 44f, 0.245f, 0.36f, Arrow);
+            for (var i = 0; i < 3; i++)
+            {
+                var y = 34f - i * 13f;
+                var spark = s.Move(s.Box("Spark " + i, 228f, y, 14f, 3f, Color.white));
+                spark.Angle(-35f + i * 35f).At(0f, 230f, y, 0.4f, 0f).At(0.235f, 230f, y, 0.4f, 0f).At(0.25f, 226f, y, 1.1f).At(0.32f, 222f, y).At(0.37f, 218f, y, 0.8f, 0f);
+            }
             s.Finish(3.4f);
         }
 
-        private static void HeavyDemo(Stage s)
-        {
-            GroundLine(s);
-            s.Box("High Tile", 0.12f, 0.32f, 0.3f, 0.16f, HighTile);
-            s.Ally("Archer", 2, out _).At(0f, 0.12f, 0.58f);
-            s.Ally("Sword", 1, out _).At(0f, 0.35f, 0.43f);
-            var heavy = s.Enemy("Heavy", Melee, 0.32f, out var gauge, false, false, true);
-            heavy.At(0f, 0.9f, 0.41f).At(0.35f, 0.5f, 0.41f).At(0.9f, 0.5f, 0.41f).At(0.98f, 0.5f, 0.41f, 1f, 0f);
-            gauge.Bar(0f, 1f).Bar(0.2f, 1f).Bar(0.22f, 0.95f).Bar(0.5f, 0.95f).Bar(0.52f, 0.75f).Bar(0.7f, 0.75f).Bar(0.72f, 0.55f);
-            Shot(s, "Arrow", 0.15f, 0.6f, 0.67f, 0.45f, 0.1f, 0.2f, ArrowColor);
-            Sparks(s, 0.43f, 0.42f, 0.2f, 0.5f, 0.7f);
-            s.Finish(3f);
-        }
-
+        // 止める枠を2つ使う。
         private static void MidBossDemo(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Tank", 0, out _).At(0f, 0.25f, 0.43f);
+            var tank = s.Body("Tank", "tank", 0.98f, out _);
+            tank.At(0f, 132f, 0f).At(0.46f, 132f, 0f).At(0.49f, 124f, 0f).At(0.56f, 132f, 0f);
             for (var i = 0; i < 3; i++)
             {
-                var x = 0.22f + i * 0.03f;
-                var pip = s.Animate(s.Box("Block " + i, x, 0.82f, 0.08f, 0.08f, Dim), 0.08f, 0.08f);
-                if (i < 2)
-                    pip.At(0f, x, 0.82f).At(0.42f, x, 0.82f).Tint(UiStyle.Danger).At(0.45f, x, 0.82f, 1.4f).At(0.5f, x, 0.82f).At(0.97f, x, 0.82f)
-                        .Tint(Dim).At(1f, x, 0.82f);
-                else
-                    pip.At(0f, x, 0.82f);
+                var x = 115f + i * 17f;
+                Frame(s.Place("Block " + i, x, 48f, 14f, 12f), Rgb(223, 230, 240), Rgb(127, 138, 156), 2f, 1.2f);
+                if (i == 2) continue;
+                var used = s.Move(s.Box("Used " + i, x, 48f, 14f, 12f, Red));
+                used.At(0f, x, 48f, 1f, 0f).At(0.46f + i * 0.04f, x, 48f, 1f, 0f).At(0.49f + i * 0.04f, x, 48f, 1.25f).At(0.55f + i * 0.04f, x, 48f)
+                    .At(0.94f, x, 48f).At(0.99f, x, 48f, 1f, 0f);
             }
 
-            var boss = s.Enemy("Boss", Melee, 0.5f, out _);
-            boss.At(0f, 0.95f, 0.5f).At(0.42f, 0.45f, 0.5f).At(0.9f, 0.45f, 0.5f).At(0.98f, 0.45f, 0.5f, 1f, 0f);
-            s.Finish(3.2f);
+            var boss = s.Body("Boss", "mid", 0.74f, out _);
+            boss.At(0f, 345f, 0f, 1f, 0f).At(0.04f, 332f, 0f).At(0.46f, 180f, 0f).At(0.5f, 184f, 0f).At(0.55f, 180f, 0f).At(0.94f, 180f, 0f).At(0.99f, 180f, 0f, 1f, 0f);
+            s.Finish(3.4f);
         }
 
+        // 周りの味方をまとめて攻撃する。
         private static void FinalBossDemo(Stage s)
         {
-            GroundLine(s);
-            s.Ally("Sword", 1, out var g1).At(0f, 0.32f, 0.43f);
-            s.Ally("Tank", 0, out var g2).At(0f, 0.47f, 0.43f);
-            g1.Bar(0f, 1f).Bar(0.42f, 1f).Bar(0.45f, 0.6f).Bar(0.82f, 0.6f).Bar(0.85f, 0.2f).Bar(0.97f, 0.2f).Bar(1f, 1f);
-            g2.Bar(0f, 1f).Bar(0.42f, 1f).Bar(0.45f, 0.6f).Bar(0.82f, 0.6f).Bar(0.85f, 0.2f).Bar(0.97f, 0.2f).Bar(1f, 1f);
-            var ring = s.Animate(s.Ball("Ring", 0.68f, 0.52f, 0.5f, new Color(1f, 0.4f, 0.3f)), 0.5f, 0.5f);
-            ring.At(0f, 0.68f, 0.52f, 0.2f, 0f).At(0.3f, 0.68f, 0.52f, 0.2f, 0.6f).At(0.5f, 0.68f, 0.52f, 2.4f, 0f)
-                .At(0.7f, 0.68f, 0.52f, 0.2f, 0.6f).At(0.9f, 0.68f, 0.52f, 2.4f, 0f);
-            var boss = s.Enemy("Boss", FinalBoss, 0.6f, out _);
-            boss.At(0f, 0.75f, 0.55f).At(0.3f, 0.68f, 0.55f);
-            s.Finish(3.2f);
-        }
-
-        // ---------------- 図の部品 ----------------
-
-        private static void GroundLine(Stage s) => s.Box("Ground", 0.5f, 0.23f, s.Aspect, 0.04f, Ground).transform.SetAsFirstSibling();
-
-        // pos から target へ飛ぶ弾（t0〜t1）。
-        private static void Shot(Stage s, string name, float x0, float y0, float x1, float y1, float t0, float t1, Color color, bool ball = false)
-        {
-            var size = ball ? new Vector2(0.08f, 0.08f) : new Vector2(0.14f, 0.035f);
-            var graphic = ball ? (Graphic)s.Ball(name, x0, y0, size.x, color) : s.Box(name, x0, y0, size.x, size.y, color);
-            var angle = Mathf.Atan2((y1 - y0), (x1 - x0) * s.Aspect) * Mathf.Rad2Deg;
-            graphic.rectTransform.localEulerAngles = new Vector3(0f, 0f, ball ? 0f : angle);
-            var shot = s.Animate(graphic, size.x, size.y);
-            shot.Angle(ball ? 0f : angle).At(0f, x0, y0, 1f, 0f).At(t0, x0, y0, 1f, 0f).At(t0 + 0.01f, x0, y0, 1f, 1f).At(t1, x1, y1, 1f, 1f)
-                .At(t1 + 0.01f, x1, y1, 1f, 0f);
-        }
-
-        // (x, y) に当たりの光をいくつかの時刻で出す。
-        private static void Sparks(Stage s, float x, float y, float size, params float[] times)
-        {
-            var spark = s.Animate(s.Ball("Spark", x, y, size, Spark), size, size);
-            spark.At(0f, x, y, 0.5f, 0f);
-            foreach (var t in times)
-                spark.At(t - 0.01f, x, y, 0.5f, 0f).At(t, x, y, 1f, 1f).At(t + 0.08f, x, y, 1.4f, 0f);
-        }
-
-        private static void UnitShape(RectTransform art, int index)
-        {
-            if (index < _looks.Count)
+            float[] hits = { 0.42f, 0.78f };
+            string[] allies = { "sword", "tank" };
+            for (var i = 0; i < 2; i++)
             {
-                UnitLooks.BuildShape(art, _looks[index]);
+                var x = 96f + i * 52f;
+                var ally = s.Body("Ally " + i, allies[i], 1f, out var gauge);
+                ally.At(0f, x, 0f);
+                foreach (var t in hits) ally.At(t, x, 0f).At(t + 0.03f, x - 7f, 0f).At(t + 0.1f, x, 0f);
+                gauge.Bar(0f, 1f).Bar(0.42f, 1f).Bar(0.45f, 0.6f).Bar(0.78f, 0.6f).Bar(0.81f, 0.2f).Bar(0.97f, 0.2f).Bar(1f, 1f);
+            }
+
+            var boss = s.Body("Boss", "boss", 0.64f, out _);
+            boss.At(0f, 230f, 0f);
+            foreach (var t in hits) boss.At(t - 0.1f, 230f, 0f).At(t - 0.04f, 240f, 0f).At(t, 216f, 0f).At(t + 0.12f, 230f, 0f);
+            var sweep = s.Move(s.Art("Sweep", "Sweep", 140f, 24f, 130f, 62f));
+            sweep.At(0f, 156f, 24f, 0.8f, 0f);
+            foreach (var t in hits) sweep.At(t - 0.03f, 160f, 24f, 0.8f, 0f).At(t, 146f, 24f).At(t + 0.05f, 134f, 24f).At(t + 0.12f, 128f, 24f, 1f, 0f);
+            for (var i = 0; i < 2; i++)
+            {
+                var x = 96f + i * 52f;
+                var burst = s.Move(s.Art("Burst " + i, "Burst", x, 20f, 46f, 46f));
+                burst.At(0f, x, 20f, 0.3f, 0f);
+                foreach (var t in hits) burst.At(t, x, 20f, 0.3f, 0f).At(t + 0.03f, x, 20f).At(t + 0.13f, x, 20f, 1.05f, 0f);
+            }
+
+            s.Finish(3.4f);
+        }
+
+        // ---------------- 動きの部品 ----------------
+
+        // 味方が踏み込んで斬る（hits の時刻に当たる）。slashX は斬撃の光の位置。
+        private static void Strikes(Stage s, Actor ally, float x, float y, float slashX, float size, params float[] hits)
+        {
+            ally.At(0f, x, y);
+            var slash = s.Move(s.Art("Slash", "Slash", slashX, y + 20f, 40f * size, 56f * size));
+            slash.At(0f, slashX, y + 20f, 0.7f, 0f);
+            foreach (var t in hits)
+            {
+                ally.At(t - 0.05f, x, y).At(t - 0.03f, x - 3f, y).At(t, x + 7f, y).At(t + 0.065f, x, y);
+                slash.At(t - 0.02f, slashX - 4f, y + 20f, 0.7f, 0f).At(t, slashX, y + 20f).At(t + 0.03f, slashX + 4f, y + 20f).At(t + 0.07f, slashX + 7f, y + 20f, 0.95f, 0f);
             }
         }
 
-        private static void Cylinder(RectTransform parent, Color color)
+        private static Actor Recoil(Actor foe, float x, float y, params float[] hits)
         {
-            var dark = color;
-            Img("Side", parent, new Vector2(0.1f, 0.15f), new Vector2(0.9f, 0.6f), dark);
-            Img("Bottom", parent, new Vector2(0.1f, 0f), new Vector2(0.9f, 0.3f), dark, _knob);
-            Img("Top", parent, new Vector2(0.1f, 0.45f), new Vector2(0.9f, 0.75f), Color.Lerp(dark, Color.white, 0.25f), _knob);
+            foe.At(0f, x, y);
+            foreach (var t in hits) foe.At(t, x, y).At(t + 0.02f, x + 6f, y).At(t + 0.06f, x, y);
+            return foe;
         }
 
-        private static void BlockIcon(RectTransform parent)
+        private static void Drain(Actor gauge, float part, params float[] hits)
         {
-            Img("Wall", parent, new Vector2(0.05f, 0f), new Vector2(0.35f, 1f), Dim);
-            Tri("Enemy", parent, new Vector2(0.42f, 0.2f), new Vector2(1f, 0.8f), UiStyle.Danger, Direction.Left);
+            var left = 1f;
+            gauge.Bar(0f, left);
+            foreach (var t in hits)
+            {
+                gauge.Bar(t, left);
+                left = Mathf.Max(0f, left - part);
+                gauge.Bar(t + 0.03f, left);
+            }
         }
 
-        private static void CooldownIcon(RectTransform parent)
+        private static void Duel(Stage s, float scale, float allyX, float foeX, float slash, float part, float[] hits)
         {
-            Img("Card", parent, new Vector2(0.15f, 0f), new Vector2(0.85f, 1f), Dim);
-            Img("Gauge", parent, new Vector2(0.15f, 0f), new Vector2(0.85f, 0.6f), new Color(0f, 0f, 0f, 0.6f));
+            var ally = s.Body("Sword", "sword", scale, out _);
+            Strikes(s, ally, allyX, 0f, (allyX + foeX) * 0.5f, slash, hits);
+            var foe = s.Body("Enemy", "foe", 1f, out var gauge);
+            Recoil(foe, foeX, 0f, hits).At(1f, foeX, 0f);
+            Drain(gauge, part, hits);
+            gauge.Bar(0.97f, 1f - part * hits.Length).Bar(1f, 1f);
         }
 
-        private static void Clock(RectTransform parent)
+        // (x0, y0) から (x1, y1) へ飛ぶ光の弾と、薄い尾。
+        private static void Shot(Stage s, string name, float x0, float y0, float x1, float y1, float t0, float t1, Color color)
         {
-            var face = Img("Clock", parent, Vector2.zero, Vector2.one, Color.white, _knob);
-            face.preserveAspect = true;
-            Img("Hand Up", face.rectTransform, new Vector2(0.45f, 0.48f), new Vector2(0.55f, 0.85f), UiStyle.SectionFill);
-            Img("Hand Right", face.rectTransform, new Vector2(0.48f, 0.45f), new Vector2(0.78f, 0.55f), UiStyle.SectionFill);
+            for (var i = 2; i >= 0; i--)
+            {
+                var lag = i * 0.012f;
+                var size = 22f - i * 5f;
+                var alpha = 1f - i * 0.3f;
+                var dot = s.Move(s.Art(name + (i > 0 ? " Tail " + i : ""), "Dot", x0, y0, size, size, color));
+                dot.At(0f, x0, y0, 1f, 0f).At(t0 + lag, x0, y0, 1f, 0f).At(t0 + lag + 0.005f, x0, y0, 1f, alpha).At(t1 + lag, x1, y1, 1f, alpha)
+                    .At(t1 + lag + 0.01f, x1, y1, 1f, 0f);
+            }
         }
 
         // ---------------- 低レベルの部品 ----------------
+
+        private static Color Rgb(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
+
+        private static void Frame(RectTransform rect, Color fill, Color line, float radius, float width)
+        {
+            var frame = rect.gameObject.AddComponent<NeonFrame>();
+            frame.color = fill;
+            frame.raycastTarget = false;
+            frame.Configure(radius * U, width * U, line, 0f, 0f, 0f, 0f);
+        }
+
+        // 中が透明で光る枠。
+        private static void Glow(RectTransform rect, Color line, float radius, float width)
+        {
+            var frame = rect.gameObject.AddComponent<NeonFrame>();
+            frame.color = Color.clear;
+            frame.raycastTarget = false;
+            frame.Configure(radius * U, width * U, line, 6f * U, 0.7f, 0f, 0f);
+        }
 
         internal static RectTransform Rect(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax)
         {
@@ -1015,25 +1117,56 @@ namespace UnitySlotTower.Editor.Setup
             return rect;
         }
 
-        private static Image Img(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, Color color, Sprite sprite = null)
+        private static Image Picture(string name, RectTransform parent, string art) => Picture(name, parent, art, Color.white);
+
+        // 親いっぱいの絵（縦横比は保つ）。
+        private static Image Picture(string name, RectTransform parent, string art, Color tint)
         {
-            var image = Rect(name, parent, anchorMin, anchorMax).gameObject.AddComponent<Image>();
-            image.sprite = sprite;
-            image.color = color;
-            image.raycastTarget = false;
+            var image = Rect(name, parent, Vector2.zero, Vector2.one).gameObject.AddComponent<Image>();
+            Paint(image, art, tint);
+            image.preserveAspect = true;
             return image;
         }
 
-        private static TriangleGraphic Tri(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, Color color, Direction pointing)
+        private static Image Image(string name, RectTransform parent, Area area, float x, float y, float w, float h, string art, Color tint)
         {
-            var triangle = Rect(name, parent, anchorMin, anchorMax).gameObject.AddComponent<TriangleGraphic>();
-            triangle.color = color;
-            triangle.Pointing = pointing;
-            triangle.raycastTarget = false;
-            return triangle;
+            var image = area.Place(name, x, y, w, h).gameObject.AddComponent<Image>();
+            Paint(image, art, tint);
+            return image;
         }
 
-        private static TextMeshProUGUI Number(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax)
+        private static void Paint(Image image, string art, Color tint)
+        {
+            image.sprite = Sprite(art);
+            image.color = tint;
+            image.raycastTarget = false;
+        }
+
+        private static Sprite Sprite(string art)
+        {
+            var path = art.StartsWith("Assets/") ? art : $"{ArtFolder}/{art}.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) throw new System.InvalidOperationException($"絵がない: {path}");
+            return sprite;
+        }
+
+        private static void ImportArt()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ArtFolder }))
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                if (importer.textureType == TextureImporterType.Sprite && importer.textureCompression == TextureImporterCompression.Uncompressed) continue;
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = true; // 縮めて出すときのぎざぎざを防ぐ
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.textureCompression = TextureImporterCompression.Uncompressed; // 圧縮すると印の周りに点のごみが出る
+                importer.SaveAndReimport();
+            }
+        }
+
+        private static TextMeshProUGUI Number(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, float size)
         {
             var text = Rect(name, parent, anchorMin, anchorMax).gameObject.AddComponent<TextMeshProUGUI>();
             text.font = _numbers;
@@ -1041,44 +1174,90 @@ namespace UnitySlotTower.Editor.Setup
             text.color = Color.white;
             text.enableAutoSizing = true;
             text.fontSizeMin = 20f;
-            text.fontSizeMax = 52f;
+            text.fontSizeMax = size;
             text.alignment = TextAlignmentOptions.Left;
             text.raycastTarget = false;
             return text;
         }
 
+        /// <summary>見本px で部品を置く台（左上が原点、y は下向き）。</summary>
+        private sealed class Area
+        {
+            public Area(RectTransform rect, float w, float h)
+            {
+                Rect = rect;
+                W = w;
+                H = h;
+            }
+
+            public RectTransform Rect { get; }
+            public float W { get; }
+            public float H { get; }
+
+            public RectTransform Place(string name, float x, float y, float w, float h)
+            {
+                var rect = HelpRebuildSetup.Rect(name, Rect, Vector2.zero, Vector2.one);
+                Fit(rect, x, y, w, h);
+                return rect;
+            }
+
+            public void Fit(RectTransform rect, float x, float y, float w, float h)
+            {
+                rect.anchorMin = new Vector2(x / W, 1f - (y + h) / H);
+                rect.anchorMax = new Vector2((x + w) / W, 1f - y / H);
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+            }
+        }
+
         // ---------------- 動く図の組み立て ----------------
 
-        /// <summary>
-        /// 動く図の舞台。area いっぱいに縦横比 aspect の枠（AspectRatioFitter）を置き、HelpDemo を付ける。
-        /// 座標は枠の割合（x・y 0〜1）、大きさは枠の高さを 1 とした単位（正方形が正方形に見える）。
-        /// </summary>
+        /// <summary>動く図の舞台。座標は見本px で、x は左から、y は床の線（足元）からの高さ。部品は中心で置く（体は足元で置く）。</summary>
         private sealed class Stage
         {
             private readonly List<HelpDemo.Track> _tracks = new List<HelpDemo.Track>();
+            private readonly float _w;
+            private readonly float _h;
+            private readonly float _floor;
 
-            public Stage(RectTransform area, float aspect)
+            private Stage(RectTransform rect, float w, float h, float floor)
             {
-                Aspect = aspect;
-                Rect = HelpRebuildSetup.Rect("Stage", area, Vector2.zero, Vector2.one);
-                var fitter = Rect.gameObject.AddComponent<AspectRatioFitter>();
-                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                fitter.aspectRatio = aspect;
-                // 広がる輪などが枠の外（文字ありの文など）に描かれないよう切り抜く。
-                Rect.gameObject.AddComponent<RectMask2D>();
+                Rect = rect;
+                _w = w;
+                _h = h;
+                _floor = floor;
             }
 
             public RectTransform Rect { get; }
 
-            public float Aspect { get; }
+            /// <summary>街と床のある窓。floor は窓の下端から床の線まで。</summary>
+            public static Stage Window(Area area, float x, float y, float w, float h, string back, float floor)
+            {
+                var rect = area.Place("Window", x, y, w, h);
+                rect.gameObject.AddComponent<RectMask2D>();
+                Picture("City", rect, back).preserveAspect = false;
+                return new Stage(rect, w, h, floor);
+            }
 
-            public Vector2 Size(float w, float h) => new Vector2(w / Aspect, h);
+            /// <summary>行全体を舞台にする（地の絵なし、y は行の下端から）。</summary>
+            public static Stage Bare(Area board) => new Stage(board.Place("Stage", 0f, 0f, board.W, board.H), board.W, board.H, 0f);
 
-            private RectTransform Place(string name, float x, float y, float w, float h)
+            private Vector2 Point(float x, float y) => new Vector2(x / _w, (_floor + y) / _h);
+
+            private Vector2 Size(float w, float h) => new Vector2(w / _w, h / _h);
+
+            public RectTransform Place(string name, float x, float y, float w, float h)
             {
                 var half = Size(w, h) * 0.5f;
-                var center = new Vector2(x, y);
-                return HelpRebuildSetup.Rect(name, Rect, center - half, center + half);
+                return HelpRebuildSetup.Rect(name, Rect, Point(x, y) - half, Point(x, y) + half);
+            }
+
+            public Image Art(string name, string art, float x, float y, float w, float h) => Art(name, art, x, y, w, h, Color.white);
+
+            public Image Art(string name, string art, float x, float y, float w, float h, Color tint)
+            {
+                var image = Place(name, x, y, w, h).gameObject.AddComponent<Image>();
+                Paint(image, art, tint);
+                return image;
             }
 
             public Image Box(string name, float x, float y, float w, float h, Color color)
@@ -1089,34 +1268,11 @@ namespace UnitySlotTower.Editor.Setup
                 return image;
             }
 
-            public Image Ball(string name, float x, float y, float d, Color color)
+            public RectTransform Panel(string name, float x, float y, float w, float h, Color fill, Color line, float radius, float width)
             {
-                var image = Box(name, x, y, d, d, color);
-                image.sprite = _knob;
-                return image;
-            }
-
-            public TriangleGraphic Tri(string name, float x, float y, float w, float h, Color color, Direction pointing)
-            {
-                var triangle = Place(name, x, y, w, h).gameObject.AddComponent<TriangleGraphic>();
-                triangle.color = color;
-                triangle.Pointing = pointing;
-                triangle.raycastTarget = false;
-                return triangle;
-            }
-
-            public TextMeshProUGUI Text(string name, string value, float x, float y, float size, Color color)
-            {
-                var text = Place(name, x, y, size, size).gameObject.AddComponent<TextMeshProUGUI>();
-                text.font = _numbers;
-                text.text = value;
-                text.color = color;
-                text.enableAutoSizing = true;
-                text.fontSizeMin = 10f;
-                text.fontSizeMax = 200f;
-                text.alignment = TextAlignmentOptions.Center;
-                text.raycastTarget = false;
-                return text;
+                var rect = Place(name, x, y, w, h);
+                Frame(rect, fill, line, radius, width);
+                return rect;
             }
 
             /// <summary>いくつかの絵をまとめる入れ物（CanvasGroup で一緒に消せる）。</summary>
@@ -1127,61 +1283,79 @@ namespace UnitySlotTower.Editor.Setup
                 return rect;
             }
 
-            /// <summary>味方（盤面の見た目の影絵と緑のゲージ）。</summary>
-            public Actor Ally(string name, int index, out Actor gauge)
+            /// <summary>高台を置き、上に立つ体の足元の高さを返す。</summary>
+            public float High(float x, float scale)
             {
-                var group = Group(name, 0f, 0f, 0.36f, 0.36f);
-                // 足元の青い台とゲージで味方と分かるようにする（敵は赤）。
-                Img("Base", group, new Vector2(-0.05f, -0.1f), new Vector2(1.05f, 0.08f), UiStyle.Ally, _knob);
-                UnitShape(HelpRebuildSetup.Rect("Art", group, Vector2.zero, Vector2.one), index);
-                gauge = Gauge(group, UiStyle.Ally);
-                return Animate(group, 0.36f, 0.36f);
+                Art("High", "High", x, -2f + 15f * scale, 50f * scale, 32f * scale);
+                return 24f * scale - 2f;
             }
 
-            /// <summary>敵（盤面の見た目に合わせた図形と赤いゲージ）。</summary>
-            public Actor Enemy(string name, Color color, float size, out Actor gauge, bool air = false, bool ranged = false, bool shield = false)
+            /// <summary>動かない体（左の列の本人の絵）。</summary>
+            public void Still(string name, string kind, float x, float y, float scale)
             {
-                var group = Group(name, 0f, 0f, size, size);
-                if (!air)
-                    Img("Base", group, new Vector2(-0.05f, -0.1f), new Vector2(1.05f, 0.08f), UiStyle.Danger, _knob);
-                if (air)
-                    Img("Body", group, Vector2.zero, Vector2.one, color, _knob);
-                else if (ranged)
-                    Cylinder(group, color);
-                else
-                    Img("Body", group, new Vector2(0.1f, 0f), new Vector2(0.9f, 0.85f), color);
-                if (shield)
-                    Img("Shield", group, new Vector2(-0.08f, 0.05f), new Vector2(0.06f, 0.65f), Shield);
-                gauge = Gauge(group, UiStyle.Danger);
-                return Animate(group, size, size);
+                var size = Bodies[kind];
+                Art(name, "Body " + kind, x, y + (size.y * 0.5f - Foot) * scale, size.x * scale, size.y * scale);
             }
 
-            private Actor Gauge(RectTransform group, Color color)
+            /// <summary>体と HP バー。Actor.At の位置は足元の中心。</summary>
+            public Actor Body(string name, string kind, float scale, out Actor gauge)
             {
-                var back = Img("Gauge", group, new Vector2(0.05f, 1.04f), new Vector2(0.95f, 1.14f), new Color(0.05f, 0.05f, 0.06f));
-                var fill = Img("Fill", back.rectTransform, Vector2.zero, Vector2.one, color);
-                return Raw(fill).Bar(0f, 1f);
+                var size = Bodies[kind];
+                var w = size.x * scale;
+                var h = size.y * scale;
+                var group = Group(name, 0f, 0f, w, h);
+                Picture("Art", group, "Body " + kind);
+                var ally = kind == "tank" || kind == "sword" || kind == "archer" || kind == "buffer";
+                var half = size.z / size.x * 0.5f;
+                var back = HelpRebuildSetup.Rect("Gauge", group, new Vector2(0.5f - half, 1f + 1f / h), new Vector2(0.5f + half, 1f + 5f / h));
+                back.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f);
+                back.GetComponent<Image>().raycastTarget = false;
+                var fill = HelpRebuildSetup.Rect("Fill", back, Vector2.zero, Vector2.one).gameObject.AddComponent<Image>();
+                fill.color = ally ? Cyan : Red;
+                fill.raycastTarget = false;
+                gauge = Raw(fill).Bar(0f, 1f);
+                return Add(group, null, group.GetComponent<CanvasGroup>(), w, h, h * 0.5f - Foot * scale, false);
             }
 
-            /// <summary>位置と大きさを舞台の単位で動かす。</summary>
-            public Actor Animate(Graphic graphic, float w, float h) => Add(graphic.rectTransform, graphic, null, w, h, false);
+            /// <summary>置いた大きさのまま、位置と倍率を動かす。</summary>
+            public Actor Move(Graphic graphic)
+            {
+                var size = Units(graphic.rectTransform);
+                return Add(graphic.rectTransform, graphic, null, size.x, size.y, 0f, false);
+            }
 
-            public Actor Animate(RectTransform group, float w, float h) =>
-                Add(group, null, group.GetComponent<CanvasGroup>(), w, h, false);
+            public Actor Move(RectTransform group)
+            {
+                var size = Units(group);
+                return Add(group, null, group.GetComponent<CanvasGroup>(), size.x, size.y, 0f, false);
+            }
+
+            private Vector2 Units(RectTransform rect) => Vector2.Scale(rect.anchorMax - rect.anchorMin, new Vector2(_w, _h));
 
             /// <summary>親の矩形の割合のまま動かす（入れ物の中の部品）。</summary>
-            public Actor Raw(Graphic graphic) => Add(graphic.rectTransform, graphic, null, 1f, 1f, true);
+            public Actor Raw(Graphic graphic) => Add(graphic.rectTransform, graphic, null, 1f, 1f, 0f, true);
 
-            public Actor Raw(RectTransform rect) => Add(rect, null, null, 1f, 1f, true);
+            public Actor Raw(RectTransform rect) => Add(rect, null, null, 1f, 1f, 0f, true);
 
-            private Actor Add(RectTransform target, Graphic graphic, CanvasGroup group, float w, float h, bool raw)
+            /// <summary>縦の棒: 時刻 t に下端 bottom〜上端 top（幅は置いたまま）。</summary>
+            public void Tall(Actor bar, float t, float x, float bottom, float top)
+            {
+                var p = Point(x, (bottom + top) * 0.5f);
+                bar.Span(t, p.x, p.y, Size(11f, 0f).x, Size(0f, top - bottom).y);
+            }
+
+            private Actor Add(RectTransform target, Graphic graphic, CanvasGroup group, float w, float h, float lift, bool raw)
             {
                 var track = new HelpDemo.Track { target = target, graphic = graphic, group = group };
                 _tracks.Add(track);
-                return new Actor(this, track, w, h, raw, graphic != null ? graphic.color : Color.white);
+                return new Actor(this, track, w, h, lift, raw, graphic != null ? graphic.color : Color.white);
             }
 
             public void Finish(float period) => Rect.gameObject.AddComponent<HelpDemo>().Configure(period, _tracks.ToArray());
+
+            public Vector2 ToPoint(float x, float y) => Point(x, y);
+
+            public Vector2 ToSize(float w, float h) => Size(w, h);
         }
 
         private sealed class Actor
@@ -1191,28 +1365,23 @@ namespace UnitySlotTower.Editor.Setup
             private readonly List<HelpDemo.Key> _keys = new List<HelpDemo.Key>();
             private readonly float _w;
             private readonly float _h;
+            private readonly float _lift;
             private readonly bool _raw;
-            private Color _color;
+            private readonly Color _color;
             private float _angle;
 
-            public Actor(Stage stage, HelpDemo.Track track, float w, float h, bool raw, Color color)
+            public Actor(Stage stage, HelpDemo.Track track, float w, float h, float lift, bool raw, Color color)
             {
                 _stage = stage;
                 _track = track;
                 _w = w;
                 _h = h;
+                _lift = lift;
                 _raw = raw;
                 _color = color;
             }
 
             public RectTransform Target => _track.target;
-
-            /// <summary>以降のキーの色。</summary>
-            public Actor Tint(Color color)
-            {
-                _color = color;
-                return this;
-            }
 
             /// <summary>以降のキーの回転。</summary>
             public Actor Angle(float angle)
@@ -1221,36 +1390,33 @@ namespace UnitySlotTower.Editor.Setup
                 return this;
             }
 
-            /// <summary>時刻 t に中心 (x, y)、大きさ ×scale、透明度 ×alpha。</summary>
+            /// <summary>時刻 t に (x, y)（体は足元、ほかは中心）、大きさ ×scale、透明度 ×alpha。</summary>
             public Actor At(float t, float x, float y, float scale = 1f, float alpha = 1f)
             {
-                var size = _raw ? new Vector2(_w * scale, _h * scale) : _stage.Size(_w * scale, _h * scale);
-                var color = _color;
-                color.a *= alpha;
-                return Push(t, new Vector2(x, y), size, color);
+                if (_raw) throw new System.InvalidOperationException($"{_track.target.name}: 割合で動かす部品には Span を使う");
+                return Push(t, _stage.ToPoint(x, y + _lift * scale), _stage.ToSize(_w * scale, _h * scale), alpha);
             }
 
             /// <summary>親の割合で、時刻 t に中心 (x, y)・大きさ (w, h)・透明度 alpha。</summary>
-            public Actor Span(float t, float x, float y, float w, float h, float alpha = 1f)
-            {
-                var color = _color;
-                color.a *= alpha;
-                return Push(t, new Vector2(x, y), new Vector2(w, h), color);
-            }
+            public Actor Span(float t, float x, float y, float w, float h, float alpha = 1f) =>
+                Push(t, new Vector2(x, y), new Vector2(w, h), alpha);
 
             /// <summary>ゲージの中身: 時刻 t に左から fraction の長さ。</summary>
             public Actor Bar(float t, float fraction)
             {
-                if (_keys.Count > 0 && _keys[_keys.Count - 1].time >= t)
-                {
-                    _keys.Clear();
-                }
-
-                return Push(t, new Vector2(fraction * 0.5f, 0.5f), new Vector2(fraction, 1f), _color);
+                if (_keys.Count == 1 && _keys[0].time >= t) _keys.Clear();
+                return Push(t, new Vector2(fraction * 0.5f, 0.5f), new Vector2(fraction, 1f), 1f);
             }
 
-            private Actor Push(float t, Vector2 position, Vector2 size, Color color)
+            private Actor Push(float t, Vector2 position, Vector2 size, float alpha)
             {
+                if (_keys.Count > 0 && _keys[_keys.Count - 1].time > t + 0.0001f)
+                {
+                    throw new System.InvalidOperationException($"{_track.target.name}: 時刻が戻っている（{_keys[_keys.Count - 1].time} → {t}）");
+                }
+
+                var color = _color;
+                color.a *= alpha;
                 _keys.Add(new HelpDemo.Key { time = t, position = position, size = size, color = color, angle = _angle });
                 _track.keys = _keys.ToArray();
                 return this;

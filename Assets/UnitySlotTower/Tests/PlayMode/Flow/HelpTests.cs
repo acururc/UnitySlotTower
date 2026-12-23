@@ -105,7 +105,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                 Is.True, "秒数のない図柄に数字がある");
             var rows = (HelpScreen.UnitRow[])Field(help, "unitRows");
             Assert.That((rows[0].blockText.text, rows[0].costText.text, rows[0].cooldownText.text), Is.EqualTo(("3", "¥130", "20")), "タンク");
-            Assert.That((rows[3].blockText.text, rows[3].costText.text, rows[3].cooldownText.text), Is.EqualTo(("×", "¥150", "25")), "バッファー");
+            Assert.That((rows[3].blockText.text, rows[3].costText.text, rows[3].cooldownText.text), Is.EqualTo(("−", "¥150", "25")), "バッファー");
             foreach (var name in new[] { "missText", "chanceTexts", "effectTexts", "capTexts" })
             {
                 Assert.That(typeof(HelpScreen).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance), Is.Null, $"{name} が残っている");
@@ -164,6 +164,12 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                     var shown = help.PageRoot((HelpScreen.Page)p).activeInHierarchy;
                     Assert.That(shown, Is.EqualTo(p == (int)page), $"{(HelpScreen.Page)p} の表示");
                 }
+
+                // spec 030 FR-003: 下の丸は開いているページだけ大きく明るい。
+                var dots = (UnityEngine.UI.Graphic[])Field(help, "pageDots");
+                Assert.That(dots.Length, Is.EqualTo(HelpScreen.PageCount));
+                for (var d = 0; d < dots.Length; d++)
+                    Assert.That(dots[d].rectTransform.localScale.x > 1.1f, Is.EqualTo(d == (int)page), $"{page} の丸 {d}");
 
                 Assert.That(help.PreviousButton.gameObject.activeInHierarchy && help.NextButton.gameObject.activeInHierarchy, Is.True);
                 Assert.That(battle.IsPaused, Is.True);
@@ -233,6 +239,74 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                 Assert.That(Snapshot(demos), Is.Not.EqualTo(before), $"{page} の図が一時停止中に動かない");
                 Assert.That(Snapshot(hidden), Is.EqualTo(hiddenBefore), "見えていないページの図が動いている");
             }
+        }
+
+        [UnityTest]
+        [Description("spec 030 AC-004: 動く図の部品は、1周のあいだ窓からはみ出さない")]
+        public IEnumerator Help_Demo_Parts_Stay_Inside_Their_Windows()
+        {
+            GameSession.StartGame();
+            BattleController battle = null;
+            for (var i = 0; i < 300 && (battle == null || battle.Run == null); i++)
+            {
+                yield return null;
+                if (SceneManager.GetActiveScene().name == GameSession.GameScene)
+                    battle = Object.FindAnyObjectByType<BattleController>();
+            }
+
+            Assert.That(battle?.Run, Is.Not.Null);
+            var help = Object.FindAnyObjectByType<HelpScreen>();
+            battle.SetPaused(true);
+            yield return null;
+            help.OpenButton.onClick.Invoke();
+            var problems = new SortedSet<string>();
+            var checkedParts = 0;
+            var corners = new Vector3[4];
+            for (var p = 0; p < HelpScreen.PageCount; p++)
+            {
+                var page = (HelpScreen.Page)p;
+                help.Tab(page).onClick.Invoke();
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                foreach (var demo in help.PageRoot(page).GetComponentsInChildren<HelpDemo>())
+                {
+                    var window = (RectTransform)demo.transform;
+                    var graphics = demo.GetComponentsInChildren<UnityEngine.UI.Graphic>();
+                    for (var step = 0; step <= 50; step++)
+                    {
+                        demo.Evaluate(step / 50f);
+                        foreach (var graphic in graphics)
+                        {
+                            if (!Visible(graphic, window)) continue;
+                            checkedParts++;
+                            var bounds = new Bounds(window.InverseTransformPoint(graphic.transform.TransformPoint(graphic.rectTransform.rect.center)), Vector3.zero);
+                            graphic.rectTransform.GetWorldCorners(corners);
+                            foreach (var corner in corners) bounds.Encapsulate(window.InverseTransformPoint(corner));
+                            // 絵の縁の透明な余白のぶん（約 2 見本px）は許す。
+                            const float slack = 6f;
+                            var r = window.rect;
+                            if (bounds.min.x < r.xMin - slack || bounds.max.x > r.xMax + slack || bounds.min.y < r.yMin - slack || bounds.max.y > r.yMax + slack)
+                                problems.Add($"{page} {window.parent.parent.parent.name}: {graphic.transform.parent.name}/{graphic.name}");
+                        }
+                    }
+                }
+            }
+
+            Assert.That(checkedParts, Is.GreaterThan(1000));
+            Assert.That(problems, Is.Empty, "窓からはみ出す: " + string.Join(", ", problems));
+        }
+
+        // 見えている部品か。回るリールの帯のように、さらに内側で切り抜くものは除く。
+        private static bool Visible(UnityEngine.UI.Graphic graphic, Transform window)
+        {
+            var alpha = graphic.color.a;
+            for (var t = graphic.transform; t != window; t = t.parent)
+            {
+                if (t.TryGetComponent<CanvasGroup>(out var group)) alpha *= group.alpha;
+                if (t != graphic.transform && t.GetComponent<UnityEngine.UI.RectMask2D>() != null) return false;
+            }
+
+            return alpha > 0.05f || graphic is UnitySlotTower.Ui.NeonFrame && alpha > 0f;
         }
 
         // 図の中の動く部品の位置と色をまとめた値。

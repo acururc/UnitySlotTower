@@ -101,7 +101,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             help.Open();
             yield return null;
             Assert.That(help.IsOpen, Is.True);
-            Assert.That(ShownIds(), Does.Contain("help_title").And.Contain("help_close").And.Contain("help2_tab_guide")
+            Assert.That(ShownIds(), Does.Contain("help_close").And.Contain("help2_tab_guide")
                 .And.Contain("help2_tab_enemies").And.Contain("help2_guide_base"));
             Assert.That(ShownIds(), Does.Not.Contain("help2_red7"));
             help.Tab(HelpScreen.Page.Symbols).onClick.Invoke();

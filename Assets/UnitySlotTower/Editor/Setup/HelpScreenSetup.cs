@@ -85,14 +85,8 @@ namespace UnitySlotTower.Editor.Setup
             var area = panel.rectTransform;
 
             var close = CreateButton("Close Button", area, new Vector2(0.03f, 0.935f), new Vector2(0.15f, 0.985f), ButtonColor);
-            var back = CreateRect("Arrow", close.GetComponent<RectTransform>(), new Vector2(0.35f, 0.2f), new Vector2(0.65f, 0.8f));
-            back.localEulerAngles = new Vector3(0f, 0f, 180f);
-            back.gameObject.AddComponent<TriangleGraphic>().raycastTarget = false;
-            var header = CreateText("Mark", area, new Vector2(0.44f, 0.935f), new Vector2(0.56f, 0.985f), HelpColor);
-            header.text = "?";
-            header.alignment = TextAlignmentOptions.Center;
 
-            // ページの中身は spec 016 の HelpRebuildSetup（設定を書いた後に作る）。
+            // 閉じるボタンの見た目とページの中身は HelpRebuildSetup（spec 016・030。設定を書いた後に作る）。
 
             serialized.FindProperty("inputActions").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
@@ -102,7 +96,7 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("panel").objectReferenceValue = panel.gameObject;
             serialized.FindProperty("closeButton").objectReferenceValue = close;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            HelpRebuildSetup.Build(screen, bar);
+            HelpRebuildSetup.Build(screen);
 
             // 実行時は一時停止すると「?」が出る。シーンの編集の邪魔にならないよう閉じて保存する。
             open.gameObject.SetActive(false);
