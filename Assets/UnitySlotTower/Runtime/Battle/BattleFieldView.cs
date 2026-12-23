@@ -278,29 +278,12 @@ namespace UnitySlotTower.Battle
 
         private bool _collapsed;
 
-        /// <summary>同じマップのマスが崩れて変わったとき（spec 031 FR-001）、マス・経路・印だけを作り直し、がれきを置く。カメラとマップの外はそのまま。</summary>
+        /// <summary>同じマップのマスが崩れて変わったとき（spec 031 FR-001）、マス・経路・印だけを作り直す。カメラとマップの外はそのまま。</summary>
         public void Rebuild()
         {
             ResetPathCues();
             _collapsed = true;
             BuildInside();
-            BuildRubble();
-        }
-
-        private void BuildRubble()
-        {
-            var models = _look != null ? _look.rubbleModels : null;
-            if (models == null || models.Length == 0) return;
-            for (var y = 0; y < Map.Height; y++)
-            {
-                for (var x = 0; x < Map.Width; x++)
-                {
-                    var cell = new GridPoint(x, y);
-                    if (Map.TileAt(cell) != MapTile.HighGround) continue;
-                    var prefab = models[PiecePacker.Hash(x + 5, y) % models.Length];
-                    if (prefab != null) PlacePiece(prefab, cell, 1, 1, _modelsRoot, $"Rubble {x},{y}", HighTop);
-                }
-            }
         }
 
         private void BuildInside()

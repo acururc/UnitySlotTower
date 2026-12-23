@@ -74,8 +74,6 @@ namespace UnitySlotTower.Battle
         public StagePiece[] collapseBuildings;
         [Tooltip("崩れた後、置けなくなった列に残る建物の残骸（blockedPieces の代わり）。空なら blockedPieces のまま。")]
         public StagePiece[] collapsedBlockedPieces;
-        [Tooltip("崩れた後、道を埋めた高台のマスに載せる低いがれき（1マス）。駒と置き場所の光を隠さない高さにする。")]
-        public GameObject[] rubbleModels;
         [Tooltip("建物が落ちたときの土ぼこり。")]
         public Material dustMaterial;
 

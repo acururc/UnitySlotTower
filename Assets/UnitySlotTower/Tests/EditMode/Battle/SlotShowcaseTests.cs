@@ -162,6 +162,41 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             Assert.That((field.Tick, log.Count), Is.EqualTo((tick + 10, 3)));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        [Description("spec 031 FR-001・FR-002: 見せ場の赤7が当たった瞬間に崩れ始め（揃いのターンの間も進む）、建物が落ちると残った群れが一度に倒れてからマップが変わる")]
+        public void Red_Strike_Starts_The_Collapse_And_The_Impact_Crushes_The_Rest(bool alignTurn)
+        {
+            var field = Create();
+            field.CollapseSteps = 96;
+            field.CollapseImpactSteps = 42;
+            var leftAtImpact = -1;
+            var starts = 0;
+            var drops = 0;
+            field.CollapseStarted += () => starts++;
+            field.MapCollapsed += () => leftAtImpact = field.Enemies.Count;
+            field.EnemyDefeated += (enemy, money, coins) => drops += money + coins;
+            AdvanceUntilHeld(field);
+            field.ReleaseShowcase();
+            field.ApplySlot(UnitySlotTower.Core.Slot.SlotSymbol.Red7, 0.5);
+            void Step(int steps)
+            {
+                if (alignTurn) field.AdvanceEffectDelays(steps);
+                else field.Advance(steps);
+            }
+
+            for (var i = 0; i < 5 * Second && !field.IsCollapsing; i++) Step(1);
+            Assert.That((field.IsCollapsing, field.Enemies.Count > 0), Is.EqualTo((true, true)), "赤7で崩れ始めない、または群れが先に全滅した");
+            var left = field.Enemies.Count;
+            Step(41);
+            Assert.That((field.Enemies.Count, leftAtImpact), Is.EqualTo((left, -1)), "建物が落ちる前に倒れた");
+            Step(1);
+            Assert.That((field.Enemies.Count, leftAtImpact, drops), Is.EqualTo((0, 0, 0)), "落ちても群れが残る・お金を落とす");
+            Step(54);
+            field.Advance(Second);
+            Assert.That((field.IsCollapsing, field.ShowcaseFinished, starts), Is.EqualTo((false, true, 1)));
+        }
+
         [Test]
         [Description("テスト用に見せ場を無効にすると止まらず、配置も止めず、見せ場の群れは普通の敵（落とし、ライフを減らす）")]
         public void Disabled_Showcase_Never_Holds_Or_Locks()

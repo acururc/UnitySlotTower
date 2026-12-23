@@ -284,7 +284,7 @@ namespace UnitySlotTower.Editor.Setup
                 Piece(dir, "Collapse 2x1 B", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 1.35f, 9)),
                 Piece(dir, "Collapse 2x1 C", 2, 1, root => Ruin(root, wall, glowDim, 2f, 1f, 0.95f, 10)),
             };
-            // 崩れた後: 外側の列は折れた建物の根元と倒れた壁、埋まった道の高台は低いがれき（駒と光を隠さない高さ）。
+            // 崩れた後: 外側の列は折れた建物の根元と倒れた壁。埋まった道の高台には何も載せない（置く場所を見やすく）。
             look.collapsedBlockedPieces = new[]
             {
                 Piece(dir, "Ruins 2x1 A", 2, 1, root =>
@@ -304,27 +304,6 @@ namespace UnitySlotTower.Editor.Setup
                     Block(root, glowDim, new Vector3(0.5f, 0.24f, -0.16f), new Vector3(0.4f, 0.05f, 0.01f), 0f);
                     Block(root, rubble, new Vector3(0f, 0.12f, -0.25f), new Vector3(0.34f, 0.24f, 0.3f), 15f);
                     Block(root, rubble, new Vector3(-0.85f, 0.09f, 0.25f), new Vector3(0.24f, 0.18f, 0.24f), 40f);
-                }),
-            };
-            look.rubbleModels = new[]
-            {
-                Prefab(dir + "/Rubble Tile A.prefab", root =>
-                {
-                    Block(root, wall, new Vector3(-0.12f, 0.002f, 0.1f), new Vector3(0.62f,  0.016f, 0.5f), 14f);
-                    Block(root, rubble, new Vector3(0.34f, 0.06f, 0.34f), new Vector3(0.24f, 0.14f, 0.2f), 28f, 12f);
-                    Block(root, rubble, new Vector3(0.36f, 0.04f, -0.34f), new Vector3(0.18f, 0.09f, 0.16f), -20f);
-                }),
-                Prefab(dir + "/Rubble Tile B.prefab", root =>
-                {
-                    Block(root, wall, new Vector3(0.1f, 0.002f, -0.08f), new Vector3(0.55f,  0.016f, 0.6f), -22f);
-                    Block(root, rubble, new Vector3(-0.35f, 0.07f, 0.33f), new Vector3(0.22f, 0.16f, 0.24f), 40f, -10f);
-                    Block(root, steel, new Vector3(0f, 0.06f, 0.38f), new Vector3(0.6f, 0.035f, 0.035f), 12f);
-                }),
-                Prefab(dir + "/Rubble Tile C.prefab", root =>
-                {
-                    Block(root, wall, new Vector3(0.18f, 0.002f, 0.14f), new Vector3(0.5f,  0.016f, 0.45f), 33f);
-                    Block(root, rubble, new Vector3(-0.34f, 0.05f, -0.32f), new Vector3(0.24f, 0.12f, 0.2f), 10f, 8f);
-                    Block(root, rubble, new Vector3(-0.3f, 0.05f, 0.36f), new Vector3(0.16f, 0.1f, 0.18f), 55f);
                 }),
             };
             look.dustMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/UnitySlotTower/Art/VFX/Red7 Smoke.mat");

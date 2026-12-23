@@ -110,10 +110,6 @@ MonoBehaviour:
     model: {fileID: 8975821255236088191, guid: 406e68706f3c6284aae5d3d58c7ce091, type: 3}
   - size: {x: 2, y: 1}
     model: {fileID: 8316530622633881167, guid: 90bfe31635b37a444a4b87f41fe0c094, type: 3}
-  rubbleModels:
-  - {fileID: 2807884369731946547, guid: 3d0e5d813e154454d85f8a8f5bb43fc7, type: 3}
-  - {fileID: 5198447154571615226, guid: fecbe808e105aa14db6cae83014340e9, type: 3}
-  - {fileID: 1384756810867020336, guid: 454d093359120cc419f34d0de14c8c77, type: 3}
   dustMaterial: {fileID: 2100000, guid: f9e921524b6d2fe46b7b3965d51e4ae8, type: 2}
   tileTintVariation: 0.07
   highEdgeMaterial: {fileID: 2100000, guid: 2a0b84d3448fab340870991302925e75, type: 2}

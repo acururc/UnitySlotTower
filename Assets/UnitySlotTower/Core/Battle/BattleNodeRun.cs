@@ -33,8 +33,8 @@ namespace UnitySlotTower.Core.Battle
         private readonly bool _isFinal;
 
         /// <summary>見せ場の後に建物が崩れる演出の長さと、建物が道に落ちてマップが変わるまでの長さ（秒、spec 031 FR-002）。</summary>
-        public const double CollapseSeconds = 2.0;
-        public const double CollapseImpactSeconds = 1.1;
+        public const double CollapseSeconds = 1.6;
+        public const double CollapseImpactSeconds = 0.7;
 
         /// <summary>
         /// ステージの戦闘（spec 002 FR-101、T607）。報酬はなく、<paramref name="isFinal"/>（最後のステージ）を終えたときだけクリア。

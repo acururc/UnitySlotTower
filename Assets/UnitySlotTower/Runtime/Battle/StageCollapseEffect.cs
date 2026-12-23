@@ -5,10 +5,10 @@ using UnitySlotTower.Core.Battle;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// ステージ1の見せ場の後に、両脇の建物が内側へ倒れて上下の道をふさぐ演出（spec 031 FR-001・FR-002）。
+    /// ステージ1の見せ場の赤7の衝撃で、両脇の建物が内側へ倒れて上下の道をふさぐ演出（spec 031 FR-001・FR-002）。
     /// 建物は、崩れた後に置けなくなる高台のマスの上にステージの開始から立てておく。倒れる進みは戦闘の時計
     /// （<see cref="Battlefield.CollapseFall"/>）に合わせるので、一時停止と倍速に従う。道に落ちた瞬間に建物を消し、
-    /// 作り直したマス（がれき）を土ぼこりで隠す。
+    /// 作り直したマスを土ぼこりで隠す。
     /// </summary>
     public sealed class StageCollapseEffect : MonoBehaviour
     {
@@ -95,7 +95,7 @@ namespace UnitySlotTower.Battle
             if (sign > 0f) model.localScale = Vector3.Scale(model.localScale, new Vector3(1f, FrontHeight, 1f));
             pivot.localPosition = model.localPosition + new Vector3(0f, 0f, sign * BattleFieldView.CellDepth * 0.5f);
             model.SetParent(pivot, true);
-            _buildings.Add(new Building { Pivot = pivot, Sign = sign, Delay = PiecePacker.Hash(cell.X, cell.Y) % 100 / 100f * 0.3f });
+            _buildings.Add(new Building { Pivot = pivot, Sign = sign, Delay = PiecePacker.Hash(cell.X, cell.Y) % 100 / 100f * 0.15f });
         }
 
         /// <summary>倒れ始め: 弱く揺らし、足元に少し土ぼこりを出す。</summary>
@@ -130,9 +130,9 @@ namespace UnitySlotTower.Battle
             var fall = (float)_field.CollapseFall;
             foreach (var building in _buildings)
             {
-                // ゆっくり傾き始めて、だんだん速く倒れる。
+                // 赤7の衝撃ですぐ傾き始め、だんだん速く倒れる。
                 var t = Mathf.Clamp01((fall - building.Delay) / (1f - building.Delay));
-                building.Pivot.localRotation = Quaternion.Euler(building.Sign * FallAngle * t * t * t, 0f, 0f);
+                building.Pivot.localRotation = Quaternion.Euler(building.Sign * FallAngle * t * t, 0f, 0f);
             }
         }
 

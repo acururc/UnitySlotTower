@@ -265,6 +265,8 @@ namespace UnitySlotTower.Core.Battle
         {
             DamageAllEnemies(Effects.RedHpRate(rate));
             RedStruck?.Invoke();
+            // 見せ場の赤7の衝撃で建物が崩れ始める（spec 031 FR-001）。残った群れは建物が落ちた瞬間に倒れる。
+            if (CollapseSteps > 0 && IsShowcasePending && ShowcaseStarted && !IsShowcaseHolding && !IsCollapsing) BeginCollapse();
         }
 
         // 待っている赤7の残りを1ステップ減らし、0 になったものを当てる。
@@ -443,6 +445,8 @@ namespace UnitySlotTower.Core.Battle
         {
             for (var i = 0; i < steps && !IsGameOver; i++)
             {
+                // 崩れは揃いのターンの間も進む（赤7の爆発から間を空けない、spec 031 FR-002）。
+                if (IsCollapsing) StepCollapse();
                 if (Effects != null)
                 {
                     if (Effects.StepPoisonDelay())
@@ -533,11 +537,9 @@ namespace UnitySlotTower.Core.Battle
             }
 
             Effects?.ClearStopAndPoison();
-            if (CollapseSteps > 0)
+            if (CollapseSteps > 0 && !_collapsed)
             {
-                IsCollapsing = true;
-                _collapseStep = 0;
-                CollapseStarted?.Invoke();
+                BeginCollapse();
                 return;
             }
 
@@ -551,8 +553,29 @@ namespace UnitySlotTower.Core.Battle
         }
 
         private int _collapseStep;
+        private bool _collapsed;
 
-        /// <summary>見せ場の群れが全滅してから建物が崩れ終わるまでのステップ数（spec 031 FR-002）。0 なら崩れない。</summary>
+        private void BeginCollapse()
+        {
+            IsCollapsing = true;
+            _collapsed = true;
+            _collapseStep = 0;
+            CollapseStarted?.Invoke();
+        }
+
+        // 建物の下敷きと衝撃で、見せ場の群れの残りを一度に倒す（経路が消える前に）。
+        private void CrushShowcaseEnemies()
+        {
+            foreach (var enemy in _enemies)
+            {
+                if (enemy.FromShowcase && enemy.IsAlive) enemy.TakeDamage(enemy.Hp);
+            }
+
+            RemoveDefeatedEnemies();
+            Effects?.ClearStopAndPoison();
+        }
+
+        /// <summary>見せ場の赤7が当たってから（当たる前に全滅したらその時から）建物が崩れ終わるまでのステップ数（spec 031 FR-002）。0 なら崩れない。</summary>
         public int CollapseSteps { get; set; }
 
         /// <summary>崩れ始めてから建物が道に落ちる（<see cref="MapCollapsed"/>）までのステップ数。</summary>
@@ -575,6 +598,7 @@ namespace UnitySlotTower.Core.Battle
             _collapseStep++;
             if (_collapseStep == Math.Max(1, Math.Min(CollapseImpactSteps, CollapseSteps)))
             {
+                CrushShowcaseEnemies();
                 MapCollapsed?.Invoke();
             }
 

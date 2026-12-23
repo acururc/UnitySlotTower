@@ -174,7 +174,7 @@ namespace UnitySlotTower.Core.Slot
 
         /// <summary>
         /// レバー。<paramref name="canAppear"/> が false の図柄は揃えない（発動中の図柄、E-11）。
-        /// <paramref name="forced"/> があれば抽選せずその揃いにする（ステージ1の見せ場、FR-032）。行と図柄はそれぞれ重ならないこと。
+        /// <paramref name="forced"/> があれば抽選せずその揃いにする（ステージ1の見せ場、FR-032）。行と図柄はそれぞれ重ならないこと。渡した順に通知する（見せ場は赤7を最後にする、spec 031 FR-001）。
         /// </summary>
         public LeverResult TryLever(Func<SlotSymbol, bool> canAppear = null, IReadOnlyList<SlotLineHit> forced = null)
         {
@@ -208,8 +208,6 @@ namespace UnitySlotTower.Core.Slot
                     _used[(int)hit.Symbol] = true;
                     _hits.Add(hit);
                 }
-
-                SortHits();
             }
             else
             {
@@ -260,12 +258,6 @@ namespace UnitySlotTower.Core.Slot
             }
 
             return false;
-        }
-
-        // 中段→上段→下段の順に並べる。
-        private void SortHits()
-        {
-            _hits.Sort((a, b) => Array.IndexOf(LineRows, a.Row).CompareTo(Array.IndexOf(LineRows, b.Row)));
         }
 
         /// <summary>

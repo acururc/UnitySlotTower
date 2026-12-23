@@ -76,7 +76,6 @@ MonoBehaviour:
   buildingMaterial: {fileID: 2100000, guid: 3b8b4934e772ed944a57a7227a84de51, type: 2}
   collapseBuildings: []
   collapsedBlockedPieces: []
-  rubbleModels: []
   dustMaterial: {fileID: 0}
   tileTintVariation: 0.07
   highEdgeMaterial: {fileID: 2100000, guid: e3a18fb1a455bff42ab810ec404cca6c, type: 2}

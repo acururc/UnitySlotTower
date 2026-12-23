@@ -506,10 +506,10 @@ namespace UnitySlotTower.Battle
             Run.ApplySlot(symbol, slotCabinet.LastAlignedRate);
         }
 
-        /// <summary>ステージ1の見せ場の決め打ちの三重当たり（中段 赤7・上段 白7・下段 黄7、spec 015 FR-002）。</summary>
+        /// <summary>ステージ1の見せ場の決め打ちの三重当たり（上段 白7・下段 黄7・中段 赤7、spec 015 FR-002）。この順に発動し、最後の赤7の衝撃で建物が崩れる（spec 031 FR-001）。</summary>
         public static readonly SlotLineHit[] ShowcaseHits =
         {
-            new SlotLineHit(0, SlotSymbol.Red7), new SlotLineHit(-1, SlotSymbol.White7), new SlotLineHit(1, SlotSymbol.Yellow7),
+            new SlotLineHit(-1, SlotSymbol.White7), new SlotLineHit(1, SlotSymbol.Yellow7), new SlotLineHit(0, SlotSymbol.Red7),
         };
 
         private bool _showcaseLeverPulled;

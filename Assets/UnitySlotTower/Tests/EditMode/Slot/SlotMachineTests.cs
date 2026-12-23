@@ -267,7 +267,7 @@ namespace UnitySlotTower.Tests.EditMode.Slot
         }
 
         [Test]
-        [Description("FR-032: 決め打ちは抽選せずその揃いにする（中→上→下の順に並べる）")]
+        [Description("FR-032: 決め打ちは抽選せずその揃いにし、渡した順に通知する（spec 031 FR-001）")]
         public void Forced_Hits_Override_The_Draw()
         {
             var machine = Machine(hitRate: 0, coins: 3, bet: 3);
@@ -278,7 +278,7 @@ namespace UnitySlotTower.Tests.EditMode.Slot
 
             Assert.That(machine.TryLever(null, forced), Is.EqualTo(LeverResult.Started));
 
-            Assert.That(machine.Hits, Is.EqualTo(new[] { forced[1], forced[2], forced[0] }));
+            Assert.That(machine.Hits, Is.EqualTo(forced), "渡した順でない");
             AssertGridMatchesHits(machine);
         }
 
