@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -229,27 +230,21 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return null;
             Assert.That(_cabinet.SelectedBet, Is.EqualTo(1), "見せ場の後に賭けが1枚に戻らない（spec 015 FR-003）");
 
-            // spec 031 FR-001: 赤7は最後で、当たった瞬間に崩れ始める。残った敵は建物が落ちたときに倒れる。
+            // spec 031 FR-001: 赤7は最後で、当たった瞬間に崩れ始める。両脇の道の敵は建物が落ちたときに、真ん中の道の敵は毒で倒れる。
             Assert.That(BattleController.ShowcaseHits[BattleController.ShowcaseHits.Length - 1].Symbol, Is.EqualTo(SlotSymbol.Red7));
             (bool Collapsing, int Enemies) struck = default;
+            var crushed = (Left: -1, Center: false);
+            var ticks = 0;
+            _battle.Field.PoisonTicked += () => ticks++;
+            // 表示とマップの変化の後に呼ばれる。
+            _battle.Field.MapCollapsed += () => crushed = (_battle.Field.Enemies.Count, _battle.Field.Enemies.All(e => e.Path.Id == "first_g2"));
             _battle.RedStruck += () => struck = (true, _battle.Field.Enemies.Count);
-            Time.timeScale = 3f;
-            var until = Time.realtimeSinceStartup + 10f;
-            while (_battle.Field.Enemies.Count > 0 && Time.realtimeSinceStartup < until)
-            {
-                yield return null;
-            }
-
-            Time.timeScale = 1f;
-            Assert.That(_battle.Field.Enemies.Count, Is.EqualTo(0), "三重当たりと崩れで群れが全滅しない");
-            Assert.That((struck.Collapsing, struck.Enemies), Is.EqualTo((true, 6)), "赤7の前に群れが倒れた、または赤7が来ない");
-
             // spec 031 FR-001・FR-002: 両脇の建物が倒れて1本道になる。崩れ終わるまで置けず、次のウェーブも来ない。
             var collapse = Object.FindAnyObjectByType<StageCollapseEffect>();
             Assert.That(collapse, Is.Not.Null);
             var map = _battle.Run.Map;
             var buried = new UnitySlotTower.Core.Battle.GridPoint(4, 1);
-            until = Time.realtimeSinceStartup + 10f;
+            var until = Time.realtimeSinceStartup + 10f;
             while (map.TileAt(buried) != UnitySlotTower.Core.Battle.MapTile.HighGround && Time.realtimeSinceStartup < until)
             {
                 Assert.That(_battle.Field.ShowcaseFinished, Is.False, "マップが変わる前に見せ場が終わった");
@@ -267,6 +262,18 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             }
             Assert.That(_battle.Deployment.Select(unitId), Is.EqualTo(UnitySlotTower.Core.Battle.SummonResult.Locked), "崩れている間に置ける");
             Assert.That(_battle.Field.Waves.StartedWaves, Is.EqualTo(1), "崩れている間に次のウェーブが来た");
+
+            Time.timeScale = 3f;
+            until = Time.realtimeSinceStartup + 10f;
+            while (_battle.Field.Enemies.Count > 0 && Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            Time.timeScale = 1f;
+            Assert.That(_battle.Field.Enemies.Count, Is.EqualTo(0), "三重当たりと崩れと毒で群れが全滅しない");
+            Assert.That((struck.Collapsing, struck.Enemies), Is.EqualTo((true, 6)), "赤7の前に群れが倒れた、または赤7が来ない");
+            Assert.That((crushed.Left, crushed.Center, ticks > 0), Is.EqualTo((2, true, true)), "建物で真ん中の道の敵まで倒れた、両脇の敵が残った、または毒で倒れていない");
             until = Time.realtimeSinceStartup + 10f;
             while (!_battle.Field.ShowcaseFinished && Time.realtimeSinceStartup < until)
             {

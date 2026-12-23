@@ -19,7 +19,7 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 2,4,16,melee,S1,battle_a_g1,0,5,1,1
 2,5,0,melee,S1,battle_a_g1,0,4,1.2,1
 2,5,12,air,S1,battle_a_a1,0,3,4,1
-3,1,10,air,S2,roof_a_a2,0,3,5,1
+3,1,4,air,S2,roof_a_a2,0,3,5,1
 3,2,0,air,S1,roof_a_a1,0,3,5,1
 3,3,0,air,S1,roof_a_a1,0,3,5,1
 3,3,17,air,S2,roof_a_a2,0,3,4,1
@@ -141,7 +141,7 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 2,4,16,melee,S1,battle_a_g1,0,5,1,2
 2,5,0,melee,S1,battle_a_g1,0,4,1.2,2
 2,5,12,air,S1,battle_a_a1,0,3,4,2
-3,1,10,air,S2,roof_a_a2,0,3,5,2
+3,1,4,air,S2,roof_a_a2,0,3,5,2
 3,2,0,air,S1,roof_a_a1,0,3,5,2
 3,3,0,air,S2,roof_a_a2,0,3,4,2
 3,3,14,air,S1,roof_a_a1,0,3,4,2
@@ -220,7 +220,7 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 2,4,16,melee,S1,battle_a_g1,0,5,1,3
 2,5,0,ranged,S1,battle_a_g1,0,3,2,3
 2,5,12,air,S1,battle_a_a1,0,3,4,3
-3,1,10,air,S2,roof_a_a2,0,3,5,3
+3,1,4,air,S2,roof_a_a2,0,3,5,3
 3,2,0,air,S2,roof_a_a2,0,3,5,3
 3,3,0,air,S1,roof_a_a1,0,3,5,3
 3,3,17,air,S1,roof_a_a1,0,3,4,3

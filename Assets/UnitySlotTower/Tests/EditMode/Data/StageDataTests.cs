@@ -38,13 +38,14 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
-        [Description("T617: 敵の HP の倍率はステージ1が1で、後ろのステージほど下がらない（値はプレイで調整。2026-12-13 GAME_ANALYSIS 所見1でステージ2・3を上げた）")]
+        [Description("T617: 敵の HP の倍率はステージ1が1で、後ろのステージほど下がらない（ステージ3だけ例外: 飛行だけで弓しか置けず、最初の敵を早く出す分だけ下げる、spec 031 FR-015。値はプレイで調整。2026-12-13 GAME_ANALYSIS 所見1でステージ2・3を上げた）")]
         public void Enemy_Hp_Rate_Is_One_For_Stage_1_And_Never_Drops()
         {
             var rates = Stages().Stages.Select(s => s.EnemyHpRate).ToArray();
 
             Assert.That(rates[0], Is.EqualTo(1.0));
-            Assert.That(rates, Is.Ordered.Ascending);
+            Assert.That(rates.Where((_, i) => i != 2), Is.Ordered.Ascending);
+            Assert.That(rates[2], Is.InRange(rates[0], rates[3]));
         }
 
         [Test]

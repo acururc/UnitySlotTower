@@ -64,6 +64,7 @@ namespace UnitySlotTower.Core.Battle
                 Field.CollapseImpactSteps = (int)Math.Round(CollapseImpactSeconds * SimulationClock.StepsPerSecond);
                 // 表示より先にマップを変える（戦闘と同じ寿命なので解除しない）。
                 Field.MapCollapsed += () => Map.CollapseInto(collapsedMap);
+                Field.SurvivesCollapse = path => collapsedMap.FindPath(path.Id) != null;
             }
 
             Summoner = new UnitSummoner(units, Wallet, config.DeployLimit, config.RetreatRefundRate,

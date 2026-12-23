@@ -131,8 +131,8 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("018 D4: コインは倍率を +0.1×倍率 上げ、上限1.5で止まって抽選から外れる")]
-        public void Coin_Steps_By_Rate_Up_To_The_Cap()
+        [Description("spec 031 FR-013: コインは揃った数の倍率（1 / 1.2 / 1.5）に関係なく1回で1段（+0.1）上がり、上限1.5で止まって抽選から外れる")]
+        public void Coin_Steps_Once_Whatever_The_Rate_Up_To_The_Cap()
         {
             var field = Create("0,quaker,S1,g,0\n");
 
@@ -144,12 +144,12 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             field.ApplySlot(SlotSymbol.Coin, 1.2);
 
             Assert.That((first, third, field.Effects.MoneyRate, field.Effects.CanRoll(SlotSymbol.Coin)),
-                Is.EqualTo(((1.15, true), (1.45, true), 1.5, false)));
+                Is.EqualTo(((1.1, true), (1.3, true), 1.4, true)));
         }
 
         [Test]
-        [Description("spec 009 + 018: 待っているコインは倍率ぶん数え、吸い込みで倍率ぶん上がる")]
-        public void Pending_Coins_Count_Their_Rate()
+        [Description("spec 009 + 018: 待っているコインは揃った数に関係なく1段と数え、吸い込みで1段上がる")]
+        public void Pending_Coins_Count_One_Step()
         {
             var field = Create("0,quaker,S1,g,0\n", SlotTestRules.Create(coinDelaySeconds: 1));
 
@@ -157,7 +157,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             var waiting = (field.Effects.PendingCoins, field.Effects.MoneyRate);
             field.Advance(60);
 
-            Assert.That((waiting, field.Effects.PendingCoins, field.Effects.MoneyRate), Is.EqualTo(((1.2, 1.0), 0.0, 1.12)));
+            Assert.That((waiting, field.Effects.PendingCoins, field.Effects.MoneyRate), Is.EqualTo(((1.0, 1.0), 0.0, 1.1)));
         }
 
         [Test]

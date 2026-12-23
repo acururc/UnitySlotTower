@@ -191,7 +191,8 @@ namespace UnitySlotTower.Core.Battle
 
                     break;
                 case SlotSymbol.Coin:
-                    if (Effects.QueueCoin(rate))
+                    // お金の倍率は、何枚賭けて何本揃っても1回で1段（spec 031 FR-013）。
+                    if (Effects.QueueCoin())
                     {
                         CoinGained?.Invoke();
                     }
@@ -265,7 +266,7 @@ namespace UnitySlotTower.Core.Battle
         {
             DamageAllEnemies(Effects.RedHpRate(rate));
             RedStruck?.Invoke();
-            // 見せ場の赤7の衝撃で建物が崩れ始める（spec 031 FR-001）。残った群れは建物が落ちた瞬間に倒れる。
+            // 見せ場の赤7の衝撃で建物が崩れ始める（spec 031 FR-001）。埋まる道の群れは建物が落ちた瞬間に、残る道の群れは毒で倒れる。
             if (CollapseSteps > 0 && IsShowcasePending && ShowcaseStarted && !IsShowcaseHolding && !IsCollapsing) BeginCollapse();
         }
 
@@ -563,17 +564,19 @@ namespace UnitySlotTower.Core.Battle
             CollapseStarted?.Invoke();
         }
 
-        // 建物の下敷きと衝撃で、見せ場の群れの残りを一度に倒す（経路が消える前に）。
+        // 建物の下敷きになった見せ場の群れ（経路が消える道の敵）を一度に倒す。残る道の敵はこの後の毒で倒れる。
         private void CrushShowcaseEnemies()
         {
             foreach (var enemy in _enemies)
             {
-                if (enemy.FromShowcase && enemy.IsAlive) enemy.TakeDamage(enemy.Hp);
+                if (enemy.FromShowcase && enemy.IsAlive && SurvivesCollapse?.Invoke(enemy.Path) != true) enemy.TakeDamage(enemy.Hp);
             }
 
             RemoveDefeatedEnemies();
-            Effects?.ClearStopAndPoison();
         }
+
+        /// <summary>崩れた後も残る経路か（その道の敵は建物では倒れない、spec 031 FR-001）。null ならどの経路も残らない。</summary>
+        public Func<MapPath, bool> SurvivesCollapse { get; set; }
 
         /// <summary>見せ場の赤7が当たってから（当たる前に全滅したらその時から）建物が崩れ終わるまでのステップ数（spec 031 FR-002）。0 なら崩れない。</summary>
         public int CollapseSteps { get; set; }
@@ -604,8 +607,9 @@ namespace UnitySlotTower.Core.Battle
 
             if (_collapseStep >= CollapseSteps)
             {
+                // 残った道の敵がいれば戦闘に戻り、全滅したときに見せ場が終わる。
                 IsCollapsing = false;
-                FinishShowcase();
+                CheckShowcaseEnd();
             }
         }
 

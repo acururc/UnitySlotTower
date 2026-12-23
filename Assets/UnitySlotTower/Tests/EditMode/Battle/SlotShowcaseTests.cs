@@ -197,6 +197,40 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             Assert.That((field.IsCollapsing, field.ShowcaseFinished, starts), Is.EqualTo((false, true, 1)));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        [Description("spec 031 FR-001: 崩れた後も残る道の群れは建物では倒れず、停止したまま毒で倒れる。全滅するまで見せ場は終わらない")]
+        public void Enemies_On_The_Surviving_Road_Die_By_Poison_After_The_Collapse(bool alignTurn)
+        {
+            var field = Create();
+            field.CollapseSteps = 96;
+            field.CollapseImpactSteps = 42;
+            field.SurvivesCollapse = path => true;
+            var ended = 0;
+            field.ShowcaseEnded += () => ended++;
+            AdvanceUntilHeld(field);
+            field.ReleaseShowcase();
+            field.Effects.StartStop(3);
+            field.Effects.StartPoison(5);
+            field.ApplySlot(UnitySlotTower.Core.Slot.SlotSymbol.Red7, 0.5);
+            for (var i = 0; i < 5 * Second && !field.IsCollapsing; i++) Step(field, alignTurn, 1);
+            var left = field.Enemies.Count;
+            Assert.That((field.IsCollapsing, left > 0), Is.EqualTo((true, true)));
+            Step(field, alignTurn, 96);
+            Assert.That((field.IsCollapsing, field.Enemies.Count, field.IsShowcasePending, field.Effects.IsPoisoned, field.Effects.IsStopped, ended),
+                Is.EqualTo((false, left, true, true, true, 0)), "建物で倒れた、または毒と停止が消えた");
+            var tickedAt = -1L;
+            field.PoisonTicked += () => tickedAt = field.Tick;
+            for (var i = 0; i < 10 * Second && ended == 0; i++) field.Advance(1);
+            Assert.That((ended, field.Enemies.Count, tickedAt > 0, field.Effects.IsPoisoned, field.Effects.IsStopped), Is.EqualTo((1, 0, true, false, false)));
+        }
+
+        private static void Step(Battlefield field, bool alignTurn, int steps)
+        {
+            if (alignTurn) field.AdvanceEffectDelays(steps);
+            else field.Advance(steps);
+        }
+
         [Test]
         [Description("テスト用に見せ場を無効にすると止まらず、配置も止めず、見せ場の群れは普通の敵（落とし、ライフを減らす）")]
         public void Disabled_Showcase_Never_Holds_Or_Locks()
