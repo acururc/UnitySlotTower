@@ -149,6 +149,13 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return null;
             Assert.That(intro.IconAlpha, Is.EqualTo(0f), "帯が閉じる前に進路の光が走る");
             Assert.That(_fieldView.PathSweep, Is.InRange(0.1f, 0.95f), "帯が閉じた後に進路の光が走らない");
+            foreach (var route in map.Paths)
+            {
+                var lit = 0;
+                foreach (Transform part in _fieldView.transform.Find("Paths/" + route.Id))
+                    if (part.name == "Chevron" && part.localScale.x > 0.01f) lit++;
+                Assert.That(lit, Is.InRange(1, Mathf.CeilToInt(BattleFieldView.SweepTail * 2f) + 1), $"{route.Id}: 進路の矢印が短い列にならない");
+            }
             yield return StageTestUtil.WaitForIntro(_battle);
             yield return null;
             Assert.That((intro.IsShowing, intro.BackgroundAlpha, intro.IconAlpha), Is.EqualTo((false, 0f, 0f)));

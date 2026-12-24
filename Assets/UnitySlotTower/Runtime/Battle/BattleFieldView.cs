@@ -73,7 +73,6 @@ namespace UnitySlotTower.Battle
         private Battlefield _observed;
         private sealed class PathLine
         {
-            public bool Ending;
             public Transform Root;
             public Vector3[] Points;
             public Quaternion[] Headings;
@@ -874,21 +873,22 @@ namespace UnitySlotTower.Battle
             foreach (var dash in line.Shadows) dash.localScale = ShadowSize * scale;
         }
 
-        public bool IsPathVisible(string id) => _lines.TryGetValue(id, out var line) && line.Root.gameObject.activeSelf && !line.Ending;
+        public bool IsPathVisible(string id) => _lines.TryGetValue(id, out var line) && line.Root.gameObject.activeSelf;
         public bool PathHasGroundShadow(string id) => _lines.TryGetValue(id, out var line) && line.Shadows.Length > 0;
 
         public void ShowPath(string id, float seconds)
         {
             if (!_lines.TryGetValue(id, out var line)) return;
-            line.Ending = false;
             line.Remaining = ShowingAllPaths ? float.PositiveInfinity : Mathf.Max(0f, seconds);
             PositionArrows(line);
             ScaleLine(line, 1f);
             line.Root.gameObject.SetActive(true);
         }
 
-        // 進路を見せる光の尾の長さ（マス）と、先頭の矢印の大きさ。
-        private const float SweepTail = 2.5f;
+        /// <summary>進路を見せる矢印の列の長さ（マス）。道全体を残すと、道の多いステージで混み合う（2026-12-24 ユーザー指摘）。</summary>
+        public const float SweepTail = 4f;
+        // 列の後ろのこの長さ（マス）で小さくなって消える。
+        private const float SweepFade = 1.5f;
         private const float SweepGrow = 0.25f;
         private const float SweepScale = 1.1f;
         private static readonly Color SweepColor = new Color(1f, 0.16f, 0.1f);
@@ -897,7 +897,7 @@ namespace UnitySlotTower.Battle
         public float PathSweep { get; private set; }
 
         /// <summary>
-        /// 開始の演出: 矢印を出口から順に出す。先頭は大きく赤く、通り過ぎると元の大きさと色に戻る。
+        /// 開始の演出: 矢印を出口から順に出す。先頭は大きく赤く、後ろほど小さくなって消え、通ったあとには残らない。
         /// どの道も同じ時間で本拠地に着く。全部の進路を出している間（<see cref="ShowAllPaths"/>）だけ効く。
         /// </summary>
         public void SweepPaths(float progress)
@@ -912,13 +912,17 @@ namespace UnitySlotTower.Battle
                 {
                     var behind = head - Mathf.Repeat(i * 0.5f + line.Offset, length);
                     var glow = behind < 0f ? 0f : 1f - Mathf.Clamp01(behind / SweepTail);
-                    line.Arrows[i].localScale = Vector3.one * (Mathf.Clamp01(behind / SweepGrow) * (1f + SweepScale * glow));
+                    line.Arrows[i].localScale = Vector3.one * (SweepShow(behind) * (1f + SweepScale * glow));
                     PaintArrow(line, i, Color.Lerp(line.Color, SweepColor, glow));
                     if (i < line.Shadows.Length)
-                        line.Shadows[i].localScale = ShadowSize * Mathf.Clamp01((head - i * 0.5f - 0.25f) / SweepGrow);
+                        line.Shadows[i].localScale = ShadowSize * SweepShow(head - i * 0.5f - 0.25f);
                 }
             }
         }
+
+        // 先頭からの距離（マス）で、列の中だけ見せる。
+        private static float SweepShow(float behind) =>
+            Mathf.Clamp01(behind / SweepGrow) * Mathf.Clamp01((SweepTail - behind) / SweepFade);
 
         private void PaintArrow(PathLine line, int arrow, Color color)
         {
@@ -933,14 +937,12 @@ namespace UnitySlotTower.Battle
             foreach (var id in _lines.Keys) ShowPath(id, float.PositiveInfinity);
         }
 
-        /// <summary>開始の演出で出した全部の進路を、敵の合図と同じ縮み方で消す（1コマで消すと点滅に見える）。</summary>
+        /// <summary>開始の演出の進路を終える。光の列は本拠地で消えているので、そのまま隠して矢印の色を戻す。</summary>
         public void EndAllPaths()
         {
-            ShowingAllPaths = false;
+            HideAllPaths();
             foreach (var line in _lines.Values)
             {
-                line.Ending = true;
-                line.Remaining = 0f;
                 for (var i = 0; i < line.Arrows.Length; i++) PaintArrow(line, i, line.Color);
             }
         }
