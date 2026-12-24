@@ -1,0 +1,304 @@
+{
+ "styles": {
+  "A": "modern arcade game, polished bright electronic layer over a punchy physical impact, clean and dry",
+  "B": "8-bit retro arcade chiptune, square and triangle waves, crisp bleeps, matching an 8-bit slot machine lever sound"
+ },
+ "chosen": [
+  {
+   "name": "lever",
+   "event": "Lever",
+   "style": "B",
+   "seconds": null,
+   "raw": "Artifacts/audio/codex-trial/retro/lever.wav"
+  },
+  {
+   "name": "line_hit",
+   "event": "LineHit",
+   "style": "A",
+   "seconds": null,
+   "raw": "Artifacts/audio/codex-trial/line_hit/line_hit.wav"
+  }
+ ],
+ "sounds": [
+  {
+   "name": "bet",
+   "event": "Bet",
+   "style": "B",
+   "gen_seconds": 0.5,
+   "seconds": 0.15,
+   "prompt": "inserting one coin, a single very short cheerful two-tone blip"
+  },
+  {
+   "name": "reel_spin",
+   "event": "ReelSpin",
+   "style": "B",
+   "gen_seconds": 3,
+   "seconds": 1.0,
+   "prompt": "slot reels spinning continuously, fast soft electronic ticking whirr, perfectly steady level and pitch from start to end, not shrill, no start or stop sound"
+  },
+  {
+   "name": "reel_stop",
+   "event": "ReelStop",
+   "style": "B",
+   "gen_seconds": 0.5,
+   "seconds": 0.15,
+   "prompt": "one slot reel snapping to a stop, one tight low thunk blip"
+  },
+  {
+   "name": "miss",
+   "event": "Miss",
+   "style": "B",
+   "gen_seconds": 0.6,
+   "seconds": 0.35,
+   "prompt": "no win, two light soft descending notes, gentle and not punishing"
+  },
+  {
+   "name": "button",
+   "event": "Button",
+   "style": "B",
+   "gen_seconds": 0.5,
+   "seconds": 0.08,
+   "prompt": "menu button press, one tiny light click blip"
+  },
+  {
+   "name": "reject",
+   "event": "Reject",
+   "style": "B",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "action not allowed, one short low soft buzz"
+  },
+  {
+   "name": "coin_get_1",
+   "event": "CoinGet",
+   "style": "B",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "picking up one small coin, tiny bright chink"
+  },
+  {
+   "name": "coin_get_2",
+   "event": "CoinGet",
+   "style": "B",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "picking up one small coin, tiny bright chink, slightly lower pitch variation"
+  },
+  {
+   "name": "coin_get_3",
+   "event": "CoinGet",
+   "style": "B",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "picking up two small coins, tiny quick double chink variation"
+  },
+  {
+   "name": "line_fanfare",
+   "event": "LineFanfare",
+   "style": "A",
+   "gen_seconds": 1,
+   "seconds": 0.7,
+   "prompt": "airy metallic sparkle shimmer sweeping upward, unpitched, no melody and no clear musical notes, made to layer over a chime"
+  },
+  {
+   "name": "red7",
+   "event": "Red7",
+   "style": "A",
+   "gen_seconds": 1.5,
+   "seconds": 1.2,
+   "prompt": "dragon fire breath bursting out and ending in a fiery explosion"
+  },
+  {
+   "name": "white7",
+   "event": "White7",
+   "style": "A",
+   "gen_seconds": 1.3,
+   "seconds": 1.0,
+   "prompt": "everything flash-freezing at once, sharp ice crystallizing burst then creaking ice"
+  },
+  {
+   "name": "blue7",
+   "event": "Blue7",
+   "style": "A",
+   "gen_seconds": 1.3,
+   "seconds": 1.0,
+   "prompt": "a whirlwind swirling up and accelerating, speed boost power-up"
+  },
+  {
+   "name": "green7",
+   "event": "Green7",
+   "style": "A",
+   "gen_seconds": 1.3,
+   "seconds": 1.0,
+   "prompt": "healing magic, soft clear warm rising shimmer"
+  },
+  {
+   "name": "yellow7",
+   "event": "Yellow7",
+   "style": "A",
+   "gen_seconds": 1.3,
+   "seconds": 1.0,
+   "prompt": "poison splash spreading, thick bubbling toxic liquid"
+  },
+  {
+   "name": "bar",
+   "event": "Bar",
+   "style": "A",
+   "gen_seconds": 1.2,
+   "seconds": 0.9,
+   "prompt": "power charging up quickly then locking in with a heavy metallic clank"
+  },
+  {
+   "name": "coin_symbol",
+   "event": "CoinSymbol",
+   "style": "A",
+   "gen_seconds": 1.5,
+   "seconds": 1.2,
+   "prompt": "jackpot shower of many gold coins raining down"
+  },
+  {
+   "name": "place",
+   "event": "Place",
+   "style": "A",
+   "gen_seconds": 0.6,
+   "seconds": 0.35,
+   "prompt": "a toy soldier unit placed on a board, solid weighty landing thump"
+  },
+  {
+   "name": "upgrade",
+   "event": "Upgrade",
+   "style": "A",
+   "gen_seconds": 1,
+   "seconds": 0.7,
+   "prompt": "unit level up, bright quick stepped power-up"
+  },
+  {
+   "name": "sword_1",
+   "event": "SwordAttack",
+   "style": "A",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "one light quick sword swing whoosh, no impact"
+  },
+  {
+   "name": "sword_2",
+   "event": "SwordAttack",
+   "style": "A",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "one light quick sword swing whoosh, slightly higher variation, no impact"
+  },
+  {
+   "name": "bow_1",
+   "event": "BowAttack",
+   "style": "A",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "one bow string twang releasing an arrow, short"
+  },
+  {
+   "name": "bow_2",
+   "event": "BowAttack",
+   "style": "A",
+   "gen_seconds": 0.5,
+   "seconds": 0.2,
+   "prompt": "one bow string pluck with arrow whoosh, short variation"
+  },
+  {
+   "name": "hit_1",
+   "event": "Hit",
+   "style": "A",
+   "gen_seconds": 0.5,
+   "seconds": 0.15,
+   "prompt": "one small tight punchy hit, very short"
+  },
+  {
+   "name": "hit_2",
+   "event": "Hit",
+   "style": "A",
+   "gen_seconds": 0.5,
+   "seconds": 0.15,
+   "prompt": "one small tight dull thud hit, very short variation"
+  },
+  {
+   "name": "hit_3",
+   "event": "Hit",
+   "style": "A",
+   "gen_seconds": 0.5,
+   "seconds": 0.15,
+   "prompt": "one small tight snappy hit, very short variation"
+  },
+  {
+   "name": "enemy_defeat_1",
+   "event": "EnemyDefeat",
+   "style": "A",
+   "gen_seconds": 0.7,
+   "seconds": 0.35,
+   "prompt": "small monster popping and vanishing in a puff"
+  },
+  {
+   "name": "enemy_defeat_2",
+   "event": "EnemyDefeat",
+   "style": "A",
+   "gen_seconds": 0.7,
+   "seconds": 0.35,
+   "prompt": "small monster bursting and dissolving, slightly lower variation"
+  },
+  {
+   "name": "enemy_defeat_3",
+   "event": "EnemyDefeat",
+   "style": "A",
+   "gen_seconds": 0.7,
+   "seconds": 0.35,
+   "prompt": "small monster popping with a crunchy burst, variation"
+  },
+  {
+   "name": "boss_defeat",
+   "event": "BossDefeat",
+   "style": "A",
+   "gen_seconds": 2.2,
+   "seconds": 1.8,
+   "prompt": "huge boss destroyed, massive explosion followed by a crumbling tail"
+  },
+  {
+   "name": "boss_appear",
+   "event": "BossAppear",
+   "style": "A",
+   "gen_seconds": 1.8,
+   "seconds": 1.5,
+   "prompt": "boss warning, ominous low alarm blast, threatening"
+  },
+  {
+   "name": "wave_start",
+   "event": "WaveStart",
+   "style": "A",
+   "gen_seconds": 1,
+   "seconds": 0.8,
+   "prompt": "enemy wave starting, modest short signal horn, restrained"
+  },
+  {
+   "name": "base_hit",
+   "event": "BaseHit",
+   "style": "A",
+   "gen_seconds": 0.9,
+   "seconds": 0.6,
+   "prompt": "base gate taking damage, heavy dull metal wall impact, alarming"
+  },
+  {
+   "name": "victory",
+   "event": "Victory",
+   "style": "A",
+   "gen_seconds": 3,
+   "seconds": 2.5,
+   "prompt": "stage clear, short bright triumphant rising instrumental fanfare that ends cleanly"
+  },
+  {
+   "name": "defeat",
+   "event": "Defeat",
+   "style": "A",
+   "gen_seconds": 2.5,
+   "seconds": 2.0,
+   "prompt": "game over, quiet short descending instrumental phrase that settles and ends, clearly sad"
+  }
+ ]
+}

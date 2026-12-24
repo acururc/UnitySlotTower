@@ -15,156 +15,156 @@ MonoBehaviour:
   sounds:
   - id: 0
     clips:
-    - {fileID: 8300000, guid: bffa86461db26d4488910ce857189e4f, type: 3}
-    volume: 0.6
+    - {fileID: 8300000, guid: b71f776e90bca304bbf24cf7241c9869, type: 3}
+    volume: 0.8
     maxVoices: 2
   - id: 1
     clips:
-    - {fileID: 8300000, guid: f1a89f37ee0cc3b4f870b10497d3dd3d, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: 354aabdc80dedda4d8bf74cd7cc4d5bf, type: 3}
+    volume: 1
     maxVoices: 1
   - id: 2
     clips:
-    - {fileID: 8300000, guid: 6cc1a15e4da06324598b625baddf6240, type: 3}
-    volume: 0.9
+    - {fileID: 8300000, guid: 2d4db62dab51b9240b8b99044304a0df, type: 3}
+    volume: 1
     maxVoices: 1
   - id: 3
     clips:
-    - {fileID: 8300000, guid: bd81ce240f2a4f947b631fded972c6bd, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: c8f9c33a6d76bc347a6a8e038960322d, type: 3}
+    volume: 0.75
     maxVoices: 3
   - id: 4
     clips:
-    - {fileID: 8300000, guid: c4d4c6e38276f8142bb21165c178089e, type: 3}
+    - {fileID: 8300000, guid: b5998ad1aae97304c9de870ffd45c31f, type: 3}
     volume: 0.9
     maxVoices: 3
   - id: 26
     clips:
-    - {fileID: 8300000, guid: c8c686ed074faeb4ab6a09c9791494dc, type: 3}
-    volume: 0.6
+    - {fileID: 8300000, guid: e6a34290207b8c74188230493f81ed7c, type: 3}
+    volume: 0.5
     maxVoices: 3
   - id: 5
     clips:
-    - {fileID: 8300000, guid: 28a163a1f6fc2a84b88c0364b3c78e4d, type: 3}
+    - {fileID: 8300000, guid: 3a7df71231851b94a94e2b327e771764, type: 3}
     volume: 0.6
     maxVoices: 1
   - id: 6
     clips:
-    - {fileID: 8300000, guid: 1fb55e7d6804a534f9d62ece93933ee0, type: 3}
+    - {fileID: 8300000, guid: fa9e4fa15ad5124418b6c3b89d63f0e0, type: 3}
     volume: 1
     maxVoices: 2
   - id: 28
     clips:
-    - {fileID: 8300000, guid: 298357a9c33716e4bb75f31f5258680e, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: fc81b6c853562cd4695c76db68886ae2, type: 3}
+    volume: 0.9
     maxVoices: 2
   - id: 7
     clips:
-    - {fileID: 8300000, guid: 4cbc102aa246d9c4b9db53893d2596d1, type: 3}
+    - {fileID: 8300000, guid: 26e6ebcbd73cd1a45b40cfec60bc8473, type: 3}
     volume: 1
     maxVoices: 2
   - id: 8
     clips:
-    - {fileID: 8300000, guid: 70322776612ba254bb5e794f670d70d3, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: 06b5c9abd6e8cfa4dad6d633af3e74e0, type: 3}
+    volume: 0.8
     maxVoices: 2
   - id: 9
     clips:
-    - {fileID: 8300000, guid: f198e4c531786b64a9d70d77a3f8e0d6, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: 593a56e01fb78a2478cafbf744a2c578, type: 3}
+    volume: 0.5
     maxVoices: 2
   - id: 10
     clips:
-    - {fileID: 8300000, guid: 016cb21a0275a0345a9c2ed1661fac0f, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: e52ac49036960d54a8a2a442751dcbff, type: 3}
+    volume: 0.6
     maxVoices: 2
   - id: 11
     clips:
-    - {fileID: 8300000, guid: 79e63a34872136f4ab5f8476650295d2, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: f564418f5a54da24694b07c38d0181de, type: 3}
+    volume: 0.6
     maxVoices: 2
   - id: 12
     clips:
-    - {fileID: 8300000, guid: ec806bab9f628a944b29c228528ac423, type: 3}
+    - {fileID: 8300000, guid: 1df24ff5c92956f40ada1597de936835, type: 3}
     volume: 1
     maxVoices: 2
   - id: 13
     clips:
-    - {fileID: 8300000, guid: 9c4f3461a22c16f4998332b57e686816, type: 3}
-    - {fileID: 8300000, guid: 9f7ed391808eb304cb272fc560485400, type: 3}
-    volume: 0.6
+    - {fileID: 8300000, guid: 07a1e1327b0c05d41b5b7d83a8ba6c51, type: 3}
+    - {fileID: 8300000, guid: 09ae96ea5bc74774f916250af559011f, type: 3}
+    volume: 0.4
     maxVoices: 3
   - id: 14
     clips:
-    - {fileID: 8300000, guid: addb88c512546b443a4991a06189ccff, type: 3}
-    - {fileID: 8300000, guid: faa889866a012d54a8d7564fe966d332, type: 3}
-    volume: 0.6
+    - {fileID: 8300000, guid: 0abe839f6dea0494a95ace9edd896498, type: 3}
+    - {fileID: 8300000, guid: 1aaf67235ce7a4143ba1d89908a7bb2d, type: 3}
+    volume: 0.35
     maxVoices: 3
   - id: 15
     clips:
-    - {fileID: 8300000, guid: 3f21462193ac36b428cc5b74bdf01235, type: 3}
-    - {fileID: 8300000, guid: 299265a9dce677141a037e3fb13c9145, type: 3}
-    - {fileID: 8300000, guid: 42538900cdd98834395e9305be3975f9, type: 3}
-    volume: 0.5
+    - {fileID: 8300000, guid: 490f332851063664099aae85b8b7384a, type: 3}
+    - {fileID: 8300000, guid: e4c95bbb8192496498f40ecc45daf4c5, type: 3}
+    - {fileID: 8300000, guid: ff2bb7f6d2e6f11429c5f23a90c1e181, type: 3}
+    volume: 0.45
     maxVoices: 4
   - id: 16
     clips:
-    - {fileID: 8300000, guid: 3c6551fbaee54d9488c85ad5d6ccf75e, type: 3}
-    - {fileID: 8300000, guid: a826d2ef20227dc4f85da9396627f296, type: 3}
-    - {fileID: 8300000, guid: 470e8518a06e3f346a2cf6e6504fd36d, type: 3}
-    volume: 0.7
+    - {fileID: 8300000, guid: 4e2f046e684c1814ea4e03aa6c746edb, type: 3}
+    - {fileID: 8300000, guid: 7d8978faa47e4944f8ced439530cce5d, type: 3}
+    - {fileID: 8300000, guid: 5dce407a57afb3148ac558c38e4ec1af, type: 3}
+    volume: 0.75
     maxVoices: 3
   - id: 17
     clips:
-    - {fileID: 8300000, guid: 73adb09ead2d3e142bc37422d6fc0707, type: 3}
+    - {fileID: 8300000, guid: c0458cf2843f5724e86ca29ff4a9c22e, type: 3}
     volume: 1
     maxVoices: 1
   - id: 18
     clips:
-    - {fileID: 8300000, guid: eff20235a1f3af74598729da3f1a62eb, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: 28d068d67061d4c4ba86044c6aef425b, type: 3}
+    volume: 0.7
     maxVoices: 2
   - id: 19
     clips:
-    - {fileID: 8300000, guid: 4285a5a982ff0474082d60a6c7f45958, type: 3}
-    volume: 0.35
+    - {fileID: 8300000, guid: 3be89e506e6d9324e92548c429ed3de4, type: 3}
+    volume: 0.3
     maxVoices: 1
   - id: 20
     clips:
-    - {fileID: 8300000, guid: 4bd0210374ef4814f92a63179d5d266e, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: b5bebef814728b840887a9eae963b896, type: 3}
+    volume: 0.7
     maxVoices: 1
   - id: 21
     clips:
-    - {fileID: 8300000, guid: 33fd131f54c1d404d95d9edec260a75b, type: 3}
+    - {fileID: 8300000, guid: b6f0fc1c97ed8a8458732dfb0f4b213e, type: 3}
     volume: 0.9
     maxVoices: 1
   - id: 22
     clips:
-    - {fileID: 8300000, guid: 69c0c0271c738bf4f94c81738db2d7e3, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: d1c32e30a357aeb42b8364c35b19c12c, type: 3}
+    volume: 0.7
     maxVoices: 1
   - id: 23
     clips:
-    - {fileID: 8300000, guid: af5048b9e60477f4ea79815a251d44f0, type: 3}
-    volume: 0.7
+    - {fileID: 8300000, guid: 0e1777ebd21aeae4ba3f56289edd6501, type: 3}
+    volume: 0.35
     maxVoices: 2
   - id: 24
     clips:
-    - {fileID: 8300000, guid: d4d1f139cb770ae4e9eeb5921b88ef30, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: 15a1ff2af1ee4d24d8f3e799fe3d5bf0, type: 3}
+    volume: 0.45
     maxVoices: 1
   - id: 25
     clips:
-    - {fileID: 8300000, guid: 911073b9db2901643b826b98f974d27a, type: 3}
-    - {fileID: 8300000, guid: a3787f466bbd5d94bb33f62a5e746952, type: 3}
-    - {fileID: 8300000, guid: 3d27edebde9ca7745b5705a0d6942054, type: 3}
-    volume: 0.5
+    - {fileID: 8300000, guid: db11b6fafa14ff94f873cbe8d93adc62, type: 3}
+    - {fileID: 8300000, guid: 32881cf4c089a624f8d895dbc5242989, type: 3}
+    - {fileID: 8300000, guid: 0af6042cb12b70b409dc6072ec32a19b, type: 3}
+    volume: 0.2
     maxVoices: 3
   - id: 27
     clips:
-    - {fileID: 8300000, guid: dbd4a5323bc48ae4795c1eb4d4b682c9, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: 61788b99bb32dbb47974f4dc0654f680, type: 3}
+    volume: 0.6
     maxVoices: 2
   bgms:
   - track: 1

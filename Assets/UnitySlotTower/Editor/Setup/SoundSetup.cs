@@ -28,38 +28,38 @@ namespace UnitySlotTower.Editor.Setup
         private const string BattleSoundObject = "Battle Sound";
         private const string VolumeObject = "Sound Volume";
 
-        // 出来事 → ファイル（Se フォルダ）・音量・同時数の上限。名前だけで選んだので AC-003 で聞いて直す。
+        // 出来事 → ファイル（Se フォルダ）・音量・同時数の上限。gen_ は spec 033 で生成した音（scripts/audio/gen_sounds.json）。
         private static readonly (SoundId id, string[] files, float volume, int maxVoices)[] Sounds =
         {
-            (SoundId.Bet, new[] { "synth_bet" }, 0.6f, 2),
-            (SoundId.Lever, new[] { "synth_lever" }, 0.8f, 1),
-            (SoundId.ReelSpin, new[] { "synth_reel_loop" }, 0.9f, 1),
-            (SoundId.ReelStop, new[] { "synth_reel_stop" }, 0.8f, 3),
-            (SoundId.LineHit, new[] { "synth_line_hit" }, 0.9f, 3),
-            (SoundId.LineFanfare, new[] { "synth_line_fanfare" }, 0.6f, 3),
-            (SoundId.Miss, new[] { "synth_miss" }, 0.6f, 1),
-            (SoundId.Red7, new[] { "scifi_explosionCrunch_000" }, 1f, 2),
-            (SoundId.White7, new[] { "impact_impactGlass_heavy_000" }, 1f, 2),
-            (SoundId.Blue7, new[] { "digital_zapThreeToneUp" }, 1f, 2), // spec 024: 攻撃速度アップ（竜巻の瞬間）
-            (SoundId.Green7, new[] { "digital_powerUp3" }, 1f, 2),
-            (SoundId.Yellow7, new[] { "scifi_slime_000" }, 1f, 2),
-            (SoundId.Bar, new[] { "digital_phaserUp3" }, 1f, 2),
-            (SoundId.CoinSymbol, new[] { "rpg_handleCoins" }, 1f, 2),
-            (SoundId.Place, new[] { "impact_impactSoft_heavy_000" }, 1f, 2),
-            (SoundId.SwordAttack, new[] { "rpg_knifeSlice", "rpg_knifeSlice2" }, 0.6f, 3),
-            (SoundId.BowAttack, new[] { "interface_pluck_001", "interface_pluck_002" }, 0.6f, 3),
-            (SoundId.Hit, new[] { "impact_impactPunch_medium_000", "impact_impactPunch_medium_001", "impact_impactPunch_medium_002" }, 0.5f, 4),
-            (SoundId.EnemyDefeat, new[] { "impact_impactPunch_heavy_000", "impact_impactPunch_heavy_001", "impact_impactPunch_heavy_002" }, 0.7f, 3),
-            (SoundId.BossDefeat, new[] { "scifi_lowFrequency_explosion_000" }, 1f, 1),
-            (SoundId.BaseHit, new[] { "impact_impactMetal_heavy_000" }, 1f, 2),
-            (SoundId.WaveStart, new[] { "jingles_jingles_HIT03" }, 0.35f, 1),
-            (SoundId.BossAppear, new[] { "impact_impactBell_heavy_000" }, 1f, 1),
-            (SoundId.Victory, new[] { "synth_victory" }, 0.9f, 1),
-            (SoundId.Defeat, new[] { "jingles_jingles_NES13" }, 1f, 1),
-            (SoundId.Button, new[] { "interface_click_002" }, 0.7f, 2),
-            (SoundId.Reject, new[] { "interface_error_004" }, 0.8f, 1),
-            (SoundId.CoinGet, new[] { "casino_chips-collide-1", "casino_chips-collide-2", "casino_chips-collide-3" }, 0.5f, 3),
-            (SoundId.Upgrade, new[] { "digital_powerUp2" }, 0.8f, 2),
+            (SoundId.Bet, new[] { "gen_bet" }, 0.8f, 2),
+            (SoundId.Lever, new[] { "gen_lever" }, 1f, 1),
+            (SoundId.ReelSpin, new[] { "gen_reel_spin" }, 1f, 1),
+            (SoundId.ReelStop, new[] { "gen_reel_stop" }, 0.75f, 3),
+            (SoundId.LineHit, new[] { "gen_line_hit" }, 0.9f, 3),
+            (SoundId.LineFanfare, new[] { "gen_line_fanfare" }, 0.5f, 3),
+            (SoundId.Miss, new[] { "gen_miss" }, 0.6f, 1),
+            (SoundId.Red7, new[] { "gen_red7" }, 1f, 2),
+            (SoundId.White7, new[] { "gen_white7" }, 0.9f, 2),
+            (SoundId.Blue7, new[] { "gen_blue7" }, 1f, 2), // spec 024: 攻撃速度アップ（竜巻の瞬間）
+            (SoundId.Green7, new[] { "gen_green7" }, 0.8f, 2),
+            (SoundId.Yellow7, new[] { "gen_yellow7" }, 0.5f, 2),
+            (SoundId.Bar, new[] { "gen_bar" }, 0.6f, 2),
+            (SoundId.CoinSymbol, new[] { "gen_coin_symbol" }, 0.6f, 2),
+            (SoundId.Place, new[] { "gen_place" }, 1f, 2),
+            (SoundId.SwordAttack, new[] { "gen_sword_1", "gen_sword_2" }, 0.4f, 3),
+            (SoundId.BowAttack, new[] { "gen_bow_1", "gen_bow_2" }, 0.35f, 3),
+            (SoundId.Hit, new[] { "gen_hit_1", "gen_hit_2", "gen_hit_3" }, 0.45f, 4),
+            (SoundId.EnemyDefeat, new[] { "gen_enemy_defeat_1", "gen_enemy_defeat_2", "gen_enemy_defeat_3" }, 0.75f, 3),
+            (SoundId.BossDefeat, new[] { "gen_boss_defeat" }, 1f, 1),
+            (SoundId.BaseHit, new[] { "gen_base_hit" }, 0.7f, 2),
+            (SoundId.WaveStart, new[] { "gen_wave_start" }, 0.3f, 1),
+            (SoundId.BossAppear, new[] { "gen_boss_appear" }, 0.7f, 1),
+            (SoundId.Victory, new[] { "gen_victory" }, 0.9f, 1),
+            (SoundId.Defeat, new[] { "gen_defeat" }, 0.7f, 1),
+            (SoundId.Button, new[] { "gen_button" }, 0.35f, 2),
+            (SoundId.Reject, new[] { "gen_reject" }, 0.45f, 1),
+            (SoundId.CoinGet, new[] { "gen_coin_get_1", "gen_coin_get_2", "gen_coin_get_3" }, 0.2f, 3),
+            (SoundId.Upgrade, new[] { "gen_upgrade" }, 0.6f, 2),
         };
 
         private static readonly (BgmTrack track, string file, float volume)[] Bgms =
@@ -88,6 +88,18 @@ namespace UnitySlotTower.Editor.Setup
             Debug.Log($"[SlotTower Setup] 音: 効果音 {catalog.Sounds.Count} 件・BGM {catalog.Bgms.Count} 件を割り当て、Title と Game に配置した。");
         }
 
+        /// <summary>spec 033 FR-006: 音の差し替えだけのとき。シーンは作り直さない。</summary>
+        [MenuItem("Tools/UnitySlotTower/Setup/Sound Catalog Only (spec 033)")]
+        private static void BuildCatalogOnly()
+        {
+            ConfigureImporters();
+            var catalog = BuildCatalog();
+            if (catalog != null)
+            {
+                Debug.Log($"[SlotTower Setup] 音の一覧だけ更新: 効果音 {catalog.Sounds.Count} 件・BGM {catalog.Bgms.Count} 件。");
+            }
+        }
+
         private static void ConfigureImporters()
         {
             foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { SeFolder, BgmFolder }))
@@ -101,8 +113,8 @@ namespace UnitySlotTower.Editor.Setup
                 var bgm = path.StartsWith(BgmFolder + "/");
                 var settings = importer.defaultSampleSettings;
                 settings.loadType = bgm ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
-                // 合成音（spec 015、scripts/audio/synth_sounds.py）は小さく、ループの継ぎ目を崩さないよう PCM のまま。
-                settings.compressionFormat = path.Contains("/synth_") ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis;
+                // 合成音（spec 015）とリール回転（spec 033）は、ループの継ぎ目を崩さないよう PCM のまま。
+                settings.compressionFormat = path.Contains("/synth_") || path.EndsWith("/gen_reel_spin.wav") ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis;
                 settings.quality = bgm ? 0.6f : 0.8f;
                 settings.preloadAudioData = !bgm;
                 importer.defaultSampleSettings = settings;
