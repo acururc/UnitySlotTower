@@ -23,20 +23,14 @@ namespace UnitySlotTower.Editor.Setup
         private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
         private const string TablesPath = "Assets/UnitySlotTower/Data/Tables/";
 
-        // 案 A 主役と代償（spec 028 D5、見本 Artifacts/design/reward-choice.html）の色。半透明はリニア色空間でも見本どおりに見えるよう補正する。
-        private static readonly Color PanelColor = new Color(4f / 255f, 6f / 255f, 12f / 255f, NeonFrame.DarkAlpha(0.72f));
-        private static readonly Color BoardFill = new Color(0.11f, 0.12f, 0.16f, 1f);
-        private static readonly Color Gold = new Color(0.914f, 0.725f, 0.227f);
-        private static readonly Color DarkGold = new Color(0.353f, 0.251f, 0.059f);
-        private static readonly Color SelectedGold = new Color(1f, 0.945f, 0.69f);
-        private static readonly Color TrayFill = new Color(0f, 0f, 0f, NeonFrame.DarkAlpha(0.45f));
+        // 半透明はリニア色空間でも見本どおりに見えるよう補正する。
+        private static readonly Color PanelColor = new Color(4f / 255f, 6f / 255f, 12f / 255f, NeonFrame.DarkAlpha(0.78f));
+        private static readonly Color DownFill = GuiKit.Hex("170a10");
         // 下げる図柄は色を落とす（見本の saturate .55 brightness .85 の代わり）。
         private static readonly Color DimSymbol = new Color(0.72f, 0.72f, 0.74f, 1f);
 
-        // 上げる図柄の後ろの光（spec 028 D6）。白いぼけた丸を図柄の色で染める。
-        private const string GlowSpritePath = "Assets/UnitySlotTower/Art/VFX/Coin/Coin Glow.png";
-        private const float GlowAlpha = 0.6f;
-        private const string NumberFontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
+        // 札の上の面は、上げる図柄の色を暗い地へこの割合で混ぜた色。
+        private const float FaceAmount = 0.5f;
         // 増える数字・▲の印の色と、減る数字・▼の印の色（spec 028 FR-004・FR-006）。
         private static readonly Color GainColor = new Color(0.427f, 1f, 0.541f);
         private static readonly Color LossColor = new Color(1f, 0.42f, 0.37f);
@@ -44,18 +38,6 @@ namespace UnitySlotTower.Editor.Setup
         private static readonly Color UpRing = new Color(0.725f, 1f, 0.792f);
         private static readonly Color DownBadge = new Color(0.70f, 0.2f, 0.165f);
         private static readonly Color DownRing = new Color(1f, 0.76f, 0.733f);
-        private static readonly Color NowColor = new Color(0.914f, 0.929f, 0.961f);
-
-        // 見本の札の幅（px）。見本の大きさに k を掛けてゲームの大きさにする。
-        private const float MockCardWidth = 140f;
-        private const float CardLeft = 0.03f;
-        private const float CardGap = 0.025f;
-        private const float CardBottom = 0.31f;
-        private const float CardTop = 0.785f;
-
-        private static Sprite _knob;
-        private static Sprite _glow;
-        private static TMP_FontAsset _numbers;
 
         [MenuItem("Tools/UnitySlotTower/Setup/Reward Choice Screen (spec 019)")]
         private static void Build()
@@ -69,11 +51,6 @@ namespace UnitySlotTower.Editor.Setup
                 Debug.LogError("[SlotTower Setup] Game シーンの Portrait Root / BattleController / RunController が見つからない。");
                 return;
             }
-
-            _knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            _glow = AssetDatabase.LoadAssetAtPath<Sprite>(GlowSpritePath);
-            if (_glow == null) Debug.LogError($"[SlotTower Setup] 光の絵がない: {GlowSpritePath}");
-            _numbers = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
 
             var old = root.Find(RootName);
             if (old != null)
@@ -96,23 +73,29 @@ namespace UnitySlotTower.Editor.Setup
             var screen = screenRect.gameObject.AddComponent<RewardChoiceScreen>();
 
             // 背景が下の戦闘・操作バー・筐体へのクリックを遮る。
-            var panel = CreateImage("Panel", screenRect, Vector2.zero, Vector2.one, PanelColor, null);
+            var panel = CreateImage("Panel", screenRect, Vector2.zero, Vector2.one, Color.clear, null);
             panel.raycastTarget = true;
             var area = panel.rectTransform;
+            // 暗くするのは上の窓だけ。操作部とリールは明るいまま（見本 screens/reward.png）。
+            var shade = GuiKit.At(root, GuiKit.Child(area, "Shade"), 78f, 166f, 1160f, 970f).gameObject.AddComponent<Image>();
+            shade.color = PanelColor;
+            shade.raycastTarget = false;
+            // 進み具合の後ろに HUD の数字が透けないよう、上の段は塗りつぶす。
+            var top = GuiKit.At(root, GuiKit.Child(area, "Top Shade"), 78f, 160f, 1160f, 130f).gameObject.AddComponent<Image>();
+            top.color = GuiKit.Hex("03060c");
+            top.raycastTarget = false;
 
             var serialized = new SerializedObject(screen);
             var cards = serialized.FindProperty("cards");
             cards.arraySize = RunController.RewardChoiceCount;
             var count = RunController.RewardChoiceCount;
-            var width = (1f - 2f * CardLeft - (count - 1) * CardGap) / count;
-            var k = root.rect.width * width / MockCardWidth;
-            for (var i = 0; i < count; i++)
-            {
-                var left = CardLeft + i * (width + CardGap);
-                BuildCard(area, i, new Vector2(left, CardBottom), new Vector2(left + width, CardTop), k, cards.GetArrayElementAtIndex(i));
-            }
+            for (var i = 0; i < count; i++) BuildCard(root, area, i, cards.GetArrayElementAtIndex(i));
 
-            serialized.FindProperty("selectedLift").floatValue = 8f * k;
+            var track = GuiKit.At(root, GuiKit.Child(area, "Stage Track"), 298f, 196f, 720f, 74f).gameObject.AddComponent<StageTrack>();
+            track.Configure(GuiKit.Sprite($"{GuiKit.ScreenArt}/Crown.png"));
+            serialized.FindProperty("stageTrack").objectReferenceValue = track;
+            serialized.FindProperty("battle").objectReferenceValue = battle;
+            serialized.FindProperty("selectedLift").floatValue = 30f * GuiKit.U;
 
             serialized.FindProperty("inputActions").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
@@ -137,8 +120,8 @@ namespace UnitySlotTower.Editor.Setup
             glows.arraySize = glowColors.Length;
             for (var i = 0; i < glowColors.Length; i++)
             {
-                var color = glowColors[i];
-                color.a = GlowAlpha;
+                var color = Color.Lerp(DownFill, glowColors[i], FaceAmount);
+                color.a = 1f;
                 glows.GetArrayElementAtIndex(i).colorValue = color;
             }
 
@@ -161,49 +144,56 @@ namespace UnitySlotTower.Editor.Setup
             Debug.Log("[SlotTower Setup] 報酬の3択を作成した。");
         }
 
-        // 案 A（spec 028 FR-006）: 金の枠の板。上に主役の上げる図柄（大・▲・割合）、下の暗いくぼみに代償の下げる図柄（小・▼・割合）。
-        // 位置は札に対する割合（見本の札 140×300 px から）、線・角・文字の大きさは見本の px × k。
-        private static void BuildCard(RectTransform parent, int index, Vector2 anchorMin, Vector2 anchorMax, float k,
-            SerializedProperty card)
+        // 戦闘の札と同じ形（spec 032 FR-004、見本 screens/reward.png）: 上は上げる図柄の色の面に大きな絵・▲・割合、
+        // 下は暗い段に下げる図柄（小・▼・割合）。位置は見本の px。
+        private static void BuildCard(RectTransform root, RectTransform parent, int index, SerializedProperty card)
         {
-            // 押せる範囲だけの透明な板。見た目は子の枠が描く。
-            var image = CreateImage($"Card {index + 1}", parent, anchorMin, anchorMax, Color.clear, null);
-            image.raycastTarget = true;
+            const float w = 356f;
+            const float h = 700f;
+            var x = 92f + index * 388f;
+            const float y = 330f;
+            var rect = GuiKit.At(root, GuiKit.Child(parent, $"Card {index + 1}"), x, y, w, h);
+            // 押せる範囲だけの透明な板。見た目は子が描く。
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = Color.clear;
             var button = image.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
-            var rect = image.rectTransform;
+            RectTransform Part(string name, float px, float py, float pw, float ph) => GuiKit.At(root, GuiKit.Child(rect, name), x + px, y + py, pw, ph);
 
-            // 選んでいるときの明るい金の光（最初は隠す）→ 外側の暗い金の縁 → 金の線の板。
-            var frame = Neon(rect, "Frame", -6f * k, Color.clear, SelectedGold, 22f * k, 3f * k, 26f * k, 0.9f);
+            GuiKit.Frame(Part("Board", 0f, 0f, w, h), DownFill, GuiKit.Hex("4f7596"), 3f, 34f);
+            // 上の面: 下の辺が右上がり（板の上に、下の段の色の三角を重ねて作る）。
+            var face = GuiKit.Frame(Part("Face", 2f, 2f, w - 4f, 478f), Color.white, Color.clear, 0f, 33f);
+            face.Shape(UiPanel.Corners.TopLeft).Shade(new Color(0.1f, 0.1f, 0.12f, 1f));
+            GuiKit.Lean(Part("Streak", 40f, 2f, 222f, 476f), new Color(1f, 1f, 1f, NeonFrame.LightAlpha(0.16f)), Color.clear, 0f, new Vector4(160f, 0f, 160f, 0f));
+            var slope = Part("Slope", 2f, 430f, w - 4f, 50f).gameObject.AddComponent<SlopeGraphic>();
+            slope.color = DownFill;
+            slope.LineColor = GuiKit.Hex("4f7596");
+            slope.raycastTarget = false;
+            var frame = GuiKit.Frame(Part("Frame", 0f, 0f, w, h), new Color(1f, 1f, 1f, NeonFrame.LightAlpha(0.12f)), GuiKit.Hex("eafaff"), 6f, 34f, 20f, 0.9f);
             frame.gameObject.SetActive(false);
-            Neon(rect, "Rim", -3f * k, Color.clear, DarkGold, 19f * k, 3f * k, 10f * k, 0.6f);
-            Neon(rect, "Board", 0f, BoardFill, Gold, 16f * k, 3f * k, 0f, 0f);
 
-            // 主役: 上げる図柄（後ろに図柄の色の光）・▲・割合（後の数字を大きく緑）。
-            var glow = CreateImage("Glow", rect, new Vector2(0.03f, 0.56f), new Vector2(0.97f, 0.985f), Color.white, _glow);
-            var icon = CreateImage("Icon", rect, new Vector2(0.145f, 0.607f), new Vector2(0.855f, 0.94f), Color.white, null);
+            var icon = Part("Icon", 58f, 56f, 240f, 220f).gameObject.AddComponent<Image>();
             icon.preserveAspect = true;
-            Badge(rect, "Up Badge", new Vector2(0.82f, 0.897f), 30f * k, true);
-            var share = ShareRow(rect, new Vector2(0.05f, 0.42f), new Vector2(0.95f, 0.553f), 4f * k);
-            var nowShare = Number("Now", share, NowColor, 19f * k);
-            Arrow(share, 9f * k, 14f * k);
-            var afterShare = Number("After", share, GainColor, 27f * k);
+            icon.raycastTarget = false;
+            Badge(Part("Up Badge", w - 88f, 24f, 76f, 60f), true);
+            var nowShare = Number(Part("Now", 26f, 336f, 116f, 60f), 44f, GuiKit.Dim, TextAlignmentOptions.MidlineRight);
+            GuiKit.Icon(Part("Arrow", 154f, 356f, 26f, 32f), "Right", GuiKit.Hex("8aa0ba"));
+            var afterShare = Number(Part("After", 178f, 326f, 164f, 90f), 86f, GainColor, TextAlignmentOptions.MidlineRight);
 
-            // 代償: 暗いくぼみに、主役と同じ並び（絵・右上に▼・下に割合）で下げる図柄（小・色を落とす）。減る数字は赤。
-            var tray = CreateRect("Down", rect, new Vector2(0.071f, 0.033f), new Vector2(0.929f, 0.307f));
-            Neon(tray, "Tray", 0f, TrayFill, Color.clear, 10f * k, 0f, 0f, 0f);
-            var downIcon = CreateImage("Icon", tray, new Vector2(0.18f, 0.42f), new Vector2(0.82f, 0.94f), DimSymbol, null);
+            var tray = GuiKit.Child(rect, "Down");
+            RectTransform Low(string name, float px, float py, float pw, float ph) => GuiKit.At(root, GuiKit.Child(tray, name), x + px, y + py, pw, ph);
+            var downIcon = Low("Icon", 26f, 520f, 128f, 120f).gameObject.AddComponent<Image>();
+            downIcon.color = DimSymbol;
             downIcon.preserveAspect = true;
-            Badge(tray, "Down Badge", new Vector2(0.86f, 0.78f), 20f * k, false);
-            var downShare = ShareRow(tray, new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.4f), 3f * k);
-            var downNowShare = Number("Now", downShare, NowColor, 15f * k);
-            Arrow(downShare, 7f * k, 10f * k);
-            var downAfterShare = Number("After", downShare, LossColor, 17f * k);
+            downIcon.raycastTarget = false;
+            Badge(Low("Down Badge", 120f, 506f, 52f, 40f), false);
+            var downNowShare = Number(Low("Now", 180f, 524f, 90f, 44f), 34f, GuiKit.Dim, TextAlignmentOptions.MidlineLeft);
+            var downAfterShare = Number(Low("After", 180f, 578f, 158f, 66f), 60f, LossColor, TextAlignmentOptions.MidlineRight);
 
             card.FindPropertyRelative("button").objectReferenceValue = button;
             card.FindPropertyRelative("icon").objectReferenceValue = icon;
-            card.FindPropertyRelative("glow").objectReferenceValue = glow;
+            card.FindPropertyRelative("glow").objectReferenceValue = face;
             card.FindPropertyRelative("nowShare").objectReferenceValue = nowShare;
             card.FindPropertyRelative("afterShare").objectReferenceValue = afterShare;
             card.FindPropertyRelative("downRow").objectReferenceValue = tray.gameObject;
@@ -213,72 +203,22 @@ namespace UnitySlotTower.Editor.Setup
             card.FindPropertyRelative("frame").objectReferenceValue = frame.gameObject;
         }
 
-        // 親いっぱいに（inset が負なら外へはみ出して）角の丸い板・線・外の光を描く。
-        private static NeonFrame Neon(RectTransform parent, string name, float inset, Color fill, Color line, float radius,
-            float width, float glow, float glowAlpha)
+        // ▲（上げ、緑）か ▼（下げ、赤）の斜めの札。
+        private static void Badge(RectTransform badge, bool up)
         {
-            var rect = CreateRect(name, parent, Vector2.zero, Vector2.one);
-            rect.offsetMin = new Vector2(inset, inset);
-            rect.offsetMax = new Vector2(-inset, -inset);
-            var frame = rect.gameObject.AddComponent<NeonFrame>();
-            frame.color = fill;
-            frame.raycastTarget = false;
-            frame.Configure(radius, width, line, glow, glowAlpha, 0f, 0f);
-            return frame;
+            var lean = badge.rect.height * 0.14f / GuiKit.U;
+            GuiKit.Lean(badge, up ? UpBadge : DownBadge, up ? UpRing : DownRing, 3f, new Vector4(lean, 0f, lean, 0f));
+            var mark = CreateRect("Mark", badge, new Vector2(0.32f, 0.24f), new Vector2(0.68f, 0.76f)).gameObject.AddComponent<TriangleGraphic>();
+            mark.raycastTarget = false;
+            mark.color = Color.white;
+            mark.Pointing = up ? TriangleGraphic.Direction.Up : TriangleGraphic.Direction.Down;
         }
 
-        // ▲（上げ、緑）か ▼（下げ、赤）の丸い印。明るい縁 → 色の丸 → 白い三角。
-        private static void Badge(RectTransform parent, string name, Vector2 center, float size, bool up)
+        private static TMP_Text Number(RectTransform rect, float size, Color color, TextAlignmentOptions alignment)
         {
-            var badge = CreateRect(name, parent, center, center);
-            badge.sizeDelta = new Vector2(size, size);
-            var ring = CreateImage("Ring", badge, Vector2.zero, Vector2.one, up ? UpRing : DownRing, _knob);
-            ring.raycastTarget = false;
-            var fill = CreateImage("Fill", badge, new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.92f), up ? UpBadge : DownBadge, _knob);
-            fill.raycastTarget = false;
-            var mark = CreateRect("Mark", badge, new Vector2(0.27f, up ? 0.3f : 0.28f), new Vector2(0.73f, up ? 0.72f : 0.7f));
-            var triangle = mark.gameObject.AddComponent<TriangleGraphic>();
-            triangle.raycastTarget = false;
-            triangle.color = Color.white;
-            triangle.Pointing = up ? TriangleGraphic.Direction.Up : TriangleGraphic.Direction.Down;
-        }
-
-        // 「いま ▶ 後」の行。桁数が変わっても、並び全体が札の中央にそろう。
-        private static RectTransform ShareRow(RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, float spacing)
-        {
-            var row = CreateRect("Share", parent, anchorMin, anchorMax);
-            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.spacing = spacing;
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = true;
-            return row;
-        }
-
-        private static void Arrow(RectTransform row, float width, float height)
-        {
-            var slot = CreateRect("Arrow", row, Vector2.zero, Vector2.one);
-            slot.gameObject.AddComponent<LayoutElement>().preferredWidth = width;
-            var arrow = CreateRect("Mark", slot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            arrow.sizeDelta = new Vector2(width, height);
-            var triangle = arrow.gameObject.AddComponent<TriangleGraphic>();
-            triangle.raycastTarget = false;
-            triangle.color = new Color(0.81f, 0.84f, 0.89f);
-        }
-
-        private static TextMeshProUGUI Number(string name, RectTransform row, Color color, float size)
-        {
-            var text = CreateRect(name, row, Vector2.zero, Vector2.one).gameObject.AddComponent<TextMeshProUGUI>();
-            text.font = _numbers;
+            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.text = "15%";
-            text.enableAutoSizing = false;
-            text.fontSize = size;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = color;
-            text.raycastTarget = false;
-            return text;
+            return GuiKit.Number(text, size, color, alignment);
         }
 
         private static RectTransform CreateRect(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax)

@@ -1,0 +1,13 @@
+Icons from https://game-icons.net (source: https://github.com/game-icons/icons)
+License: Creative Commons Attribution 3.0 (CC BY 3.0) https://creativecommons.org/licenses/by/3.0/
+Changes: background removed, recolored (white or gradient), dark outline added, exported to PNG; Boss combines two icons.
+
+Icons made by Lorc:
+  broadsword (Role sword), edged-shield (Role tank), high-shot (Role archer), flying-flag (Flag, Screens/Stage Flag),
+  daemon-skull (Foe, Screens/Boss), queen-crown (Screens/Crown, Screens/Boss), trophy (Screens/Trophy), broken-heart (Screens/Broken Heart)
+Icons made by Delapouite:
+  megaphone (Role buffer), upgrade (Upgrade), house (Home), anticlockwise-rotation (Retry), musical-notes (Note),
+  speaker (Speaker), check-mark (Yes), banknote (Money)
+Icons made by Skoll: hearts (Life)
+Icons made by Sbed: cancel (No)
+Icons made by Guard13007: play-button (Play, Right), pause-button (Pause)

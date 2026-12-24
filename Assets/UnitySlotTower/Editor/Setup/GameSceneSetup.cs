@@ -88,9 +88,9 @@ namespace UnitySlotTower.Editor.Setup
         // 筐体の中（1440×720 px、左下原点）の部品の位置（px）。リール窓は T315 と同じ縦横比（約 2.03:1）で 1016×500 px。
         // T614（実機の台の並び）: リール窓は下の段（実機の下パネルの位置、450 px。台の銀のふち（窓の外 30〜52 px）が中身に収まる）、
         // その上の低いボタン台（ButtonDeckPx、台の 3D モデルの張り出し）の左にレバー、右にコインの絵と枚数（Claude の仮置き）。
-        // 旧 T368 は窓が上・レバーとコインが下だった。
-        internal static readonly Rect ReelWindowPx = new Rect(263f, 66f, 914f, 450f);
-        internal static readonly Rect ButtonDeckPx = new Rect(16f, 596f, 1408f, 118f);
+        // 旧 T368 は窓が上・レバーとコインが下だった。spec 032 で操作部の段を広げ、窓をそのぶん下げた（操作部の部品は GuiBattleSetup が置く）。
+        internal static readonly Rect ReelWindowPx = new Rect(263f, 11f, 914f, 450f);
+        internal static readonly Rect ButtonDeckPx = new Rect(16f, 503f, 1408f, 209f);
         internal static readonly Rect LeverPx = new Rect(40f, 604f, 190f, 104f);
         internal static readonly Rect CoinIconPx = new Rect(1046f, 616f, 84f, 76f);
         internal static readonly Rect CreditPx = new Rect(1140f, 606f, 270f, 96f);

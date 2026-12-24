@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnitySlotTower.Battle;
 
 namespace UnitySlotTower.Slot
 {
@@ -12,6 +13,8 @@ namespace UnitySlotTower.Slot
     public sealed class SlotShowcaseGuide : MonoBehaviour
     {
         [SerializeField] private SlotCabinet cabinet;
+        [Tooltip("一時停止の間は案内を出さない（一時停止・確認の板に矢印が重なるため）。")]
+        [SerializeField] private BattleController battle;
         [Tooltip("筐体の上・下・左・右を覆う暗幕（anchor と pivot は左下）。")]
         [SerializeField] private RectTransform[] shades = new RectTransform[4];
         [Tooltip("暗幕・矢印・案内をまとめた子（出し入れする）。")]
@@ -42,7 +45,7 @@ namespace UnitySlotTower.Slot
 
         private void LateUpdate()
         {
-            var show = cabinet != null && cabinet.LeverHighlighted;
+            var show = cabinet != null && cabinet.LeverHighlighted && (battle == null || !battle.IsPaused);
             if (show != IsShown)
             {
                 SetShown(show);
@@ -93,8 +96,9 @@ namespace UnitySlotTower.Slot
             var top = area.yMax + pad;
             Place(0, left, max.y, right, top);
             Place(1, left, bottom, right, min.y);
-            Place(2, left, min.y, min.x, max.y);
-            Place(3, max.x, min.y, right, max.y);
+            // 操作部は筐体の枠の幅いっぱいにある（spec 032）ので、横は暗くしない。
+            Place(2, left, min.y, left, max.y);
+            Place(3, right, min.y, right, max.y);
             if (message != null)
             {
                 message.anchoredPosition = new Vector2((min.x + max.x) * 0.5f - area.xMin, max.y + messageLift - area.yMin);

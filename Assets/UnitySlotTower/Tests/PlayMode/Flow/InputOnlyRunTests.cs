@@ -150,7 +150,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(_battle.Field.Units.Count, Is.EqualTo(1), "マウスで味方を置けない");
             AddUpgradeCoins();
             yield return Click(GameObject.Find("Upgrade Icon 1").transform);
-            Assert.That(_battle.Upgrades.Level("tank"), Is.EqualTo(2), "強化アイコンで強化できない");
+            Assert.That(_battle.Upgrades.Level("sword"), Is.EqualTo(2), "強化アイコンで強化できない");
 
             // スロット: レバーのクリック。1回でコインが1枚減る。リールは自動で止まる。
             var coinsBeforeSpin = _cabinet.Wallet.Coins;
@@ -247,7 +247,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
         }
 
         // 初期コイン（30）では召喚（15）と強化（20）を両方は払えないので、強化の分だけ足す（操作の確認が目的）。
-        private void AddUpgradeCoins() => _battle.Wallet.Add(_battle.Upgrades.NextCost("tank").Value);
+        private void AddUpgradeCoins() => _battle.Wallet.Add(_battle.Upgrades.NextCost("sword").Value);
 
         private IEnumerator WaitForNextStage()
         {

@@ -22,14 +22,7 @@ namespace UnitySlotTower.Editor.Setup
 
         // 案 C ネオンの色と大きさ（見本 pause-menu.html の値。半透明はリニア色空間でも見本どおりに見えるよう NeonFrame で補正）。
         internal const float MockRootWidth = 438f;
-        private static readonly Color Line = new Color(0.373f, 0.816f, 1f, 1f);
-        private static readonly Color LineSelected = new Color(0.788f, 0.949f, 1f, 1f);
         internal static readonly Color IconColor = new Color(0.741f, 0.941f, 1f, 1f);
-        private static readonly Color BoardFill = new Color(8f / 255f, 14f / 255f, 24f / 255f, NeonFrame.DarkAlpha(0.82f));
-        private static readonly Color ButtonFill = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.06f));
-        private static readonly Color SelectedFill = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.22f));
-        private static readonly Color TrackColor = new Color(0.373f, 0.816f, 1f, NeonFrame.LightAlpha(0.2f));
-        private static readonly Color KnobColor = new Color(0.875f, 0.969f, 1f, 1f);
         private static readonly string[] OldLooks = { UiSkin.SkinName, "Frame", "Pause Frame", "Neon", "Selected" };
 
         [MenuItem("Tools/UnitySlotTower/Setup/Pause Screen (spec 026)")]
@@ -77,34 +70,31 @@ namespace UnitySlotTower.Editor.Setup
             var blocker = ImageAt(panel, "Blocker", Vector2.zero, new Vector2(1f, bandBottom), Color.clear);
             blocker.raycastTarget = true;
 
-            // 見た目は案 C ネオン（D4、Artifacts/design/pause-menu.html）。見本の px を Portrait Root の幅に合わせて拡大する。
-            var k = root.rect.width / MockRootWidth;
-            var board = ImageAt(panel, "Board", new Vector2(0.09f, 0.28f), new Vector2(0.91f, 0.86f), Color.clear);
+            // 見た目は spec 032（見本 screens/pause.png）。位置は見本の px。
+            var board = ImageAt(panel, "Board", Vector2.zero, Vector2.one, Color.clear);
             board.raycastTarget = true;
-            Neon(board.transform, BoardFill, Line, 14f * k, 2f * k, 14f * k, 0.75f, 14f * k, 0.25f);
+            GuiKit.At(root, board.rectTransform, 318f, 300f, 680f, 720f);
+            GuiKit.Frame(GuiKit.Child(board.transform, "Frame"), GuiKit.PlateFill, GuiKit.Blue, 3.5f, 44f, 14f);
 
-            var resume = ButtonAt(board.transform, "Resume Button", new Vector2(0.096f, 0.651f), new Vector2(0.904f, 0.914f));
-            var mark = Rect(resume.transform, "Mark", new Vector2(0.44f, 0.22f), new Vector2(0.56f, 0.78f))
-                .gameObject.AddComponent<TriangleGraphic>();
-            mark.Pointing = TriangleGraphic.Direction.Right;
-            mark.color = IconColor;
-            mark.raycastTarget = false;
-
+            var resume = ButtonAt(board.transform, "Resume Button", Vector2.zero, Vector2.one);
             var open = (RectTransform)help.OpenButton.transform;
             var home = (RectTransform)quit.HomeButton.transform;
-            Place(open, board.transform, new Vector2(0.096f, 0.394f), new Vector2(0.477f, 0.594f));
-            Place(home, board.transform, new Vector2(0.523f, 0.394f), new Vector2(0.904f, 0.594f));
+            Place(open, board.transform, Vector2.zero, Vector2.one);
+            Place(home, board.transform, Vector2.zero, Vector2.one);
+            GuiKit.At(root, (RectTransform)resume.transform, 370f, 356f, 576f, 210f);
+            GuiKit.At(root, open, 370f, 600f, 276f, 150f);
+            GuiKit.At(root, home, 670f, 600f, 276f, 150f);
 
             var frames = new GameObject[3];
             var buttons = new[] { resume, help.OpenButton, quit.HomeButton };
-            for (var i = 0; i < buttons.Length; i++)
-            {
-                frames[i] = NeonButton(buttons[i], k);
-            }
+            for (var i = 0; i < buttons.Length; i++) frames[i] = NeonButton(buttons[i], i == 0);
+            GuiKit.ButtonMark(resume, "Play", 0.6f, Color.white);
+            GuiKit.ButtonMark(quit.HomeButton, "Home", 0.62f, IconColor, "House");
 
             var holder = (RectTransform)volume.transform;
-            Place(holder, board.transform, new Vector2(0.096f, 0.05f), new Vector2(0.904f, 0.30f));
-            NeonVolume(holder, k);
+            Place(holder, board.transform, Vector2.zero, Vector2.one);
+            GuiKit.At(root, holder, 384f, 794f, 548f, 176f);
+            NeonVolume(holder);
 
             var component = screen.gameObject.AddComponent<PauseScreen>();
             var fields = new SerializedObject(component);
@@ -162,46 +152,15 @@ namespace UnitySlotTower.Editor.Setup
             EditorUtility.SetDirty(layout);
         }
 
-        internal static NeonFrame Neon(Transform parent, Color fill, Color line, float radius, float width,
-            float glowOut, float glowOutAlpha, float glowIn, float glowInAlpha, string name = "Neon")
+        /// <summary>ボタンを spec 032 の面にし、キーボードで選んだときの明るい縁（返り値、最初は隠す）を重ねる。</summary>
+        internal static GameObject NeonButton(Button button, bool main)
         {
-            var frame = Rect(parent, name, Vector2.zero, Vector2.one).gameObject.AddComponent<NeonFrame>();
-            frame.color = fill;
-            frame.raycastTarget = false;
-            frame.Configure(radius, width, line, glowOut, glowOutAlpha, glowIn, glowInAlpha);
-            frame.transform.SetAsFirstSibling();
-            return frame;
+            GuiKit.Remove(button.transform, OldLooks);
+            return GuiKit.ButtonFace(button, main);
         }
 
-        /// <summary>ボタンを光る線の枠にし、キーボードで選んだときの明るい枠（返り値、最初は隠す）を重ねる。印は薄い水色。</summary>
-        internal static GameObject NeonButton(Button button, float k)
-        {
-            foreach (var name in OldLooks)
-            {
-                var old = button.transform.Find(name);
-                if (old != null) Object.DestroyImmediate(old.gameObject);
-            }
-
-            var image = button.GetComponent<Image>();
-            image.sprite = null;
-            image.color = Color.clear;
-            image.raycastTarget = true;
-            foreach (var graphic in button.GetComponentsInChildren<Graphic>(true))
-            {
-                if (graphic.name is "Mark" or "Walls" or "Roof") graphic.color = IconColor;
-            }
-
-            var selected = Neon(button.transform, SelectedFill, LineSelected, 10f * k, 2f * k, 18f * k, 0.95f, 0f, 0f, "Selected");
-            var normal = Neon(button.transform, ButtonFill, Line, 10f * k, 2f * k, 10f * k, 0.6f, 0f, 0f);
-            normal.transform.SetAsFirstSibling();
-            selected.transform.SetSiblingIndex(1);
-            selected.gameObject.SetActive(false);
-            button.targetGraphic = normal;
-            return selected.gameObject;
-        }
-
-        /// <summary>音量の箱をなくし、細い水色の線とつまみにする（Sound の Setup が作った作りのまま色と太さだけ変える）。</summary>
-        internal static void NeonVolume(RectTransform holder, float k)
+        /// <summary>音量を、斜めの目盛り10本にする（Sound の Setup が作ったスライダーはそのまま使い、溝とつまみは描かない）。</summary>
+        internal static void NeonVolume(RectTransform holder)
         {
             var board = holder.Find("Panel");
             var skin = board != null ? board.Find(UiSkin.SkinName) : null;
@@ -211,29 +170,35 @@ namespace UnitySlotTower.Editor.Setup
             foreach (var slider in holder.GetComponentsInChildren<Slider>(true))
             {
                 var area = (RectTransform)slider.transform;
-                area.anchorMin = new Vector2(0.2f, 0.5f);
+                area.anchorMin = new Vector2(0.17f, 0.5f);
                 area.anchorMax = new Vector2(1f, 0.5f);
-                area.offsetMin = new Vector2(0f, -3f * k);
-                area.offsetMax = new Vector2(0f, 3f * k);
-                if (slider.TryGetComponent<Image>(out var track)) track.color = TrackColor;
-                if (slider.fillRect != null && slider.fillRect.TryGetComponent<Image>(out var fill)) fill.color = Line;
-                if (slider.handleRect != null)
+                area.offsetMin = new Vector2(0f, -17f * GuiKit.U);
+                area.offsetMax = new Vector2(0f, 17f * GuiKit.U);
+                foreach (var graphic in new[] { slider.transform, slider.fillRect, slider.handleRect })
                 {
-                    slider.handleRect.anchorMin = new Vector2(slider.handleRect.anchorMin.x, 0.5f);
-                    slider.handleRect.anchorMax = new Vector2(slider.handleRect.anchorMax.x, 0.5f);
-                    slider.handleRect.sizeDelta = new Vector2(20f * k, 20f * k);
-                    if (slider.handleRect.TryGetComponent<Image>(out var knob)) knob.color = KnobColor;
+                    if (graphic != null && graphic.TryGetComponent<Image>(out var image)) image.color = Color.clear;
                 }
+
+                GuiKit.Remove(area, "Segments");
+                var bar = GuiKit.Child(area, "Segments");
+                bar.SetAsFirstSibling();
+                var segments = new Graphic[10];
+                for (var i = 0; i < segments.Length; i++)
+                {
+                    var segment = GuiKit.Child(bar, $"Segment {i + 1}");
+                    segment.anchorMin = new Vector2(i * 0.1f, 0f);
+                    segment.anchorMax = new Vector2(i * 0.1f + 0.098f, 1f);
+                    segments[i] = GuiKit.Lean(segment, GuiKit.OffFill, GuiKit.Hex("2a3b52"), 2f, new Vector4(8f, 0f, 8f, 0f));
+                }
+
+                GuiKit.Bar(bar.gameObject, segments, GuiKit.Blue, GuiKit.OffFill, slider);
             }
 
-            foreach (var name in new[] { "Note Icon", "Speaker Icon" })
+            foreach (var (path, art) in new[] { ("Panel/Bgm Row/Note Icon", "Note"), ("Panel/Se Row/Speaker Icon", "Speaker") })
             {
-                foreach (var row in new[] { "Panel/Bgm Row/", "Panel/Se Row/" })
-                {
-                    var icon = holder.Find(row + name);
-                    if (icon == null) continue;
-                    foreach (var graphic in icon.GetComponentsInChildren<Graphic>(true)) graphic.color = IconColor;
-                }
+                var icon = (RectTransform)holder.Find(path);
+                for (var i = icon.childCount - 1; i >= 0; i--) Object.DestroyImmediate(icon.GetChild(i).gameObject);
+                GuiKit.Icon(GuiKit.Child(icon, "Mark"), art, IconColor);
             }
         }
 

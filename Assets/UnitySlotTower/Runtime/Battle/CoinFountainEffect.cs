@@ -65,6 +65,8 @@ namespace UnitySlotTower.Battle
         [SerializeField, Range(0f, 1f)] private float skillTrayGap = 0.15f;
         [Tooltip("開閉式の札。下の縁は札の列の上端に沿い、つまみの上を回り込む（spec 021 変更8）。空なら Awake で探す。")]
         [SerializeField] private CardDrawer drawer;
+        [Tooltip("所持金の枠の左右の斜辺が、上端で内へ寄る幅（枠の高さに対する割合）。縁は枠の上の角まで敷き、斜辺との間にすき間を作らない（spec 032）。")]
+        [SerializeField, Range(0f, 1f)] private float tabSlant = 44f / 74f;
         [Tooltip("縁を描く層。HUD（発動中スキル・ボタン・札）より後ろに置き、HUD を縁の上に重ねる（変更8）。この層と同じ親で画面いっぱい。空ならこの層。")]
         [SerializeField] private RectTransform frameLayer;
         [Tooltip("縁の上のきらめきの絵（空なら sparkleSprite）、1段あたりの数、大きさ（縁の太さ = 1）、1回の長さ（秒、最小〜最大）。")]
@@ -337,7 +339,7 @@ namespace UnitySlotTower.Battle
             }
 
             var cards = LocalRect(drawer.CardsRect);
-            var tab = LocalRect(drawer.TabRect);
+            var tab = TabCore();
             var monitor = BattleRect();
             // 札の列は枠の外（下）へ隠れた分を除く。
             cards.yMin = Mathf.Max(cards.yMin, monitor.yMin);
@@ -943,7 +945,7 @@ namespace UnitySlotTower.Battle
             if (drawer != null)
             {
                 baseY = Mathf.Clamp(LocalRect(drawer.CardsRect).yMax, monitor.yMin, monitor.yMax);
-                tab = LocalRect(drawer.TabRect);
+                tab = TabCore();
             }
 
             // 上の線はつまみの上端に付ける（変更11: 縁は細くせず、すき間も出さない）。つまみの横も角で曲げて飾る（変更13）。
@@ -962,6 +964,14 @@ namespace UnitySlotTower.Battle
                 SetSegment(o + 2, new Vector2(tabEdge, baseY), new Vector2(sign, 0f), Vector2.up, Mathf.Abs(edgeX - tabEdge));
                 SetSegment(o + 3, new Vector2(edgeX, baseY), Vector2.up, new Vector2(-sign, 0f), monitor.yMax - baseY);
             }
+        }
+
+        // 所持金の枠（台形）の、上端の角より内側の四角。縁は枠より後ろに描くので、斜辺の下へ入った分は枠に隠れる。
+        private Rect TabCore()
+        {
+            var tab = LocalRect(drawer.TabRect);
+            var slant = Mathf.Min(tab.height * tabSlant, tab.width * 0.45f);
+            return Rect.MinMaxRect(tab.xMin + slant, tab.yMin, tab.xMax - slant, tab.yMax);
         }
 
         private void SetSegment(int index, Vector2 from, Vector2 direction, Vector2 normal, float length)

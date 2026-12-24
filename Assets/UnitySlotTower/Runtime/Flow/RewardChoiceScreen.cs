@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnitySlotTower.Battle;
 using UnitySlotTower.Core.Run;
 using UnitySlotTower.Core.Slot;
 using UnitySlotTower.Slot;
@@ -24,8 +25,8 @@ namespace UnitySlotTower.Flow
             public Button button;
             [Tooltip("上げる図柄の絵。")]
             public Image icon;
-            [Tooltip("上げる図柄の絵の後ろの光（図柄の色で染める）。")]
-            public Image glow;
+            [Tooltip("札の上の面（上げる図柄の色で染める、spec 032 FR-004）。")]
+            public Graphic glow;
             [Tooltip("上げる図柄のいまの揃う割合（%）。")]
             public TMP_Text nowShare;
             [Tooltip("上げる図柄の選んだ後の揃う割合（%）。")]
@@ -46,6 +47,9 @@ namespace UnitySlotTower.Flow
         [SerializeField] private SlotCabinet slotCabinet;
         [SerializeField] private GameObject panel;
         [SerializeField] private Card[] cards = new Card[3];
+        [Tooltip("札の上の進み具合（spec 032 FR-004）。")]
+        [SerializeField] private StageTrack stageTrack;
+        [SerializeField] private BattleController battle;
 
         [Tooltip("リールの図柄の絵（SlotSymbol の並び: 赤7・青7・緑7・黄7・バー・コイン・白7）。")]
         [SerializeField] private Sprite[] symbolSprites = new Sprite[7];
@@ -169,6 +173,8 @@ namespace UnitySlotTower.Flow
             Select(0);
             if (slotCabinet != null) slotCabinet.HeldByScreen = true;
             panel.SetActive(true);
+            // いま終えたステージまでが金、次が水色。
+            if (stageTrack != null && battle != null && battle.StageCount > 0) stageTrack.Show(battle, battle.StageNumber, battle.StageNumber + 1, false);
         }
 
         /// <summary><paramref name="index"/> 番目の札を選ぶ。開いていなければ何もしない。</summary>

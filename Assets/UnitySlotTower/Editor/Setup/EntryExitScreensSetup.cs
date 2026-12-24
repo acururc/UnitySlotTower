@@ -43,8 +43,9 @@ namespace UnitySlotTower.Editor.Setup
             }
 
             ImportArt();
-            Assign(intro, ("swordMark", Art("Sword")), ("crownMark", Art("Crown")), ("bossMark", Art("Boss")), ("bandSprite", Art("Band")), ("lights", lights));
-            BuildResult(result, lights, root.rect.width / PauseScreenSetup.MockRootWidth);
+            Assign(intro, ("stageMark", Art("Stage Flag")), ("crownMark", Art("Crown")), ("bossMark", Art("Boss")), ("bandSprite", Art("Band")), ("lights", lights));
+            GuiKit.ImportArt();
+            BuildResult(result, lights, root);
 
             // 所持金は桁が増えても1行のまま縮める（FR-008）。
             var money = Ref<TMP_Text>(status, "moneyText");
@@ -55,28 +56,7 @@ namespace UnitySlotTower.Editor.Setup
             money.textWrappingMode = TextWrappingModes.NoWrap;
             KeepFont(money);
 
-            // 音量はタイトルと同じ印にそろえる。
-            var volume = Object.FindAnyObjectByType<SoundVolumePanel>(FindObjectsInactive.Include);
-            if (volume != null) SoundMarks((RectTransform)volume.transform);
             Save(scene);
-        }
-
-        // 音量の印（音符・スピーカー）を1枚の絵に替え、つまみを丸くする。
-        private static void SoundMarks(RectTransform holder)
-        {
-            foreach (var (path, art) in new[] { ("Panel/Bgm Row/Note Icon", "Note"), ("Panel/Se Row/Speaker Icon", "Speaker") })
-            {
-                var icon = (RectTransform)holder.Find(path);
-                foreach (var child in icon.Cast<Transform>().ToArray()) Object.DestroyImmediate(child.gameObject);
-                Picture(icon, "Mark", art, new Vector2(0f, -0.05f), new Vector2(1f, 1.05f), PauseScreenSetup.IconColor);
-            }
-
-            foreach (var slider in holder.GetComponentsInChildren<Slider>(true))
-            {
-                // 高さは溝の太さが足されるので、その分を引いて正円にする。
-                var knob = slider.handleRect;
-                knob.sizeDelta = new Vector2(knob.sizeDelta.x, knob.sizeDelta.x - ((RectTransform)knob.parent).rect.height);
-            }
         }
 
         [MenuItem("Tools/UnitySlotTower/Setup/Title Screen (spec 029)")]
@@ -118,14 +98,16 @@ namespace UnitySlotTower.Editor.Setup
             // 黒で塗るだけのカメラは、筐体を写すカメラより先に描く。
             GameObject.Find("Background Camera").GetComponent<Camera>().depth = -100f;
 
-            // 上の窓: ぼかした街・ロゴ・開始・音量。
-            var k = root.rect.width / PauseScreenSetup.MockRootWidth;
+            // 上の窓: ぼかした街・ロゴ・開始・音量・下端の金の破片（見本 screens/title.png、位置は見本の px）。
+            GuiKit.ImportArt();
             var panel = (RectTransform)root.Find("Title Panel");
-            var window = Window(panel, Color.white);
+            var window = Window(panel, new Color(0.3f, 0.32f, 0.4f));
+            GuiKit.Gems(window);
             window.SetAsFirstSibling();
 
             var logo = (RectTransform)panel.Find("Logo");
-            PauseScreenSetup.Place(logo, panel, At(0.13f, 0.51f), At(0.87f, 0.965f));
+            PauseScreenSetup.Place(logo, panel, Vector2.zero, Vector2.one);
+            GuiKit.At(root, logo, 268f, 200f, 780f, 408f);
             if (logo.TryGetComponent<TextMeshProUGUI>(out var words)) Object.DestroyImmediate(words);
             if (!logo.TryGetComponent<Image>(out var picture)) picture = logo.gameObject.AddComponent<Image>();
             picture.sprite = Art("Logo");
@@ -134,20 +116,20 @@ namespace UnitySlotTower.Editor.Setup
             Motion(logo.gameObject, 0.45f, 0.7f, 0f, 0.012f, 3.2f);
 
             var start = title.StartButton;
-            PauseScreenSetup.Place((RectTransform)start.transform, panel, At(0.33f, 0.29f), At(0.67f, 0.455f));
-            Mark(start, "Play", 0.8f);
-            // 選べるボタンは1つだけなので、いつも選ばれた見た目にする。
-            PauseScreenSetup.NeonButton(start, k).SetActive(true);
+            PauseScreenSetup.Place((RectTransform)start.transform, panel, Vector2.zero, Vector2.one);
+            GuiKit.At(root, (RectTransform)start.transform, 438f, 650f, 440f, 170f);
+            PauseScreenSetup.NeonButton(start, true);
+            GuiKit.ButtonMark(start, "Play", 0.62f, Color.white, "Arrow", "Flag Mark", "Play");
             Motion(start.gameObject, 0f, 1f, 0f, 0.018f, 1.6f);
 
             var holder = (RectTransform)volume.transform;
-            PauseScreenSetup.Place(holder, panel, At(0.2f, 0.04f), At(0.8f, 0.225f));
-            PauseScreenSetup.NeonVolume(holder, k);
-            SoundMarks(holder);
+            PauseScreenSetup.Place(holder, panel, Vector2.zero, Vector2.one);
+            GuiKit.At(root, holder, 374f, 850f, 560f, 160f);
+            PauseScreenSetup.NeonVolume(holder);
             Save(scene);
         }
 
-        // Game の筐体の 3D モデル・光・リール窓を写す。操作（レバー・BET・コイン）は写さない。
+        // Game の筐体の 3D モデル・光・リール窓を写す。操作部は見た目だけを写す（ランプと枚数は消えている、押せない）。
         private static void CopyCabinet(Scene game, Scene scene, RectTransform root, TitleScreen title, PortraitScreenLayout layout)
         {
             var roots = game.GetRootGameObjects();
@@ -172,10 +154,32 @@ namespace UnitySlotTower.Editor.Setup
             var slot = Object.Instantiate(sourceSlot.gameObject, root, false).GetComponent<RectTransform>();
             slot.name = sourceSlot.name;
             slot.SetAsFirstSibling();
+            var parts = new SerializedObject(slot.GetComponent<SlotCabinet>());
+            var bet = ((Button)parts.FindProperty("betButton").objectReferenceValue).transform;
+            var lever = slot.GetComponent<SlotCabinet>().LeverRect;
+            var lampsOn = parts.FindProperty("betCoins");
+            var lampsOff = parts.FindProperty("betSlots");
+            for (var i = 0; i < lampsOn.arraySize; i++)
+            {
+                ((GameObject)lampsOn.GetArrayElementAtIndex(i).objectReferenceValue).SetActive(false);
+                ((GameObject)lampsOff.GetArrayElementAtIndex(i).objectReferenceValue).SetActive(true);
+            }
+
+            var credit = slot.GetComponentInChildren<SevenSegment>(true);
+            credit.Value = -1;
+            var keep = new[] { slot.Find("Reel Window"), slot.Find(SlotCabinetFrameSetup.WindowLightsName), slot.Find("Control Deck"), slot.Find("Coin Icon"), credit.transform, bet, lever };
+            foreach (var motion in slot.GetComponentsInChildren<SlotControlDeck>(true)) Object.DestroyImmediate(motion);
             Object.DestroyImmediate(slot.GetComponent<SlotCabinet>());
             foreach (var child in slot.Cast<Transform>().ToArray())
             {
-                if (child.name != "Reel Window" && child.name != SlotCabinetFrameSetup.WindowLightsName) Object.DestroyImmediate(child.gameObject);
+                if (!keep.Contains(child)) Object.DestroyImmediate(child.gameObject);
+            }
+
+            foreach (var part in new[] { bet, lever, slot.Find("Coin Icon"), slot.Find("Control Deck") })
+            {
+                foreach (var label in part.GetComponentsInChildren<TextModeLabel>(true)) Object.DestroyImmediate(label.gameObject);
+                foreach (var switcher in part.GetComponentsInChildren<TextModeLayout>(true)) Object.DestroyImmediate(switcher);
+                foreach (var button in part.GetComponentsInChildren<Button>(true)) Object.DestroyImmediate(button);
             }
 
             foreach (var graphic in slot.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
@@ -220,7 +224,7 @@ namespace UnitySlotTower.Editor.Setup
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void BuildResult(ResultScreen result, SlotCabinetLights lights, float k)
+        private static void BuildResult(ResultScreen result, SlotCabinetLights lights, RectTransform root)
         {
             // 後ろの板は見えないまま下の操作を遮る。中身は筐体の上の窓の中だけに置く。
             var panel = (RectTransform)Ref<GameObject>(result, "panel").transform;
@@ -230,21 +234,22 @@ namespace UnitySlotTower.Editor.Setup
             var clear = Ref<GameObject>(result, "clearIcon");
             var gameOver = Ref<GameObject>(result, "gameOverIcon");
             foreach (var group in new[] { clear, gameOver }) group.transform.SetParent(panel, false); // 作り直しても消えないよう窓の外へ
-            var window = Window(panel, new Color(0.62f, 0.62f, 0.66f));
+            var window = Window(panel, new Color(0.3f, 0.3f, 0.36f));
             window.SetAsFirstSibling();
 
             var win = Group(clear, window);
             Picture(win, "Glow", "Glow", new Vector2(0f, 0.3f), new Vector2(1f, 1.24f), new Color(1f, 0.66f, 0.12f, 0.4f));
             Motion(Picture(win, "Rays", "Rays", new Vector2(-0.15f, 0.15f), new Vector2(1.15f, 1.39f), new Color(1f, 0.78f, 0.25f, 0.22f)), 0f, 1f, 7f, 0f);
             var flash = Picture(win, "Flash", "Glow", new Vector2(-0.1f, 0.2f), new Vector2(1.1f, 1.34f), new Color(1f, 0.97f, 0.85f, 0f)).GetComponent<Image>();
-            Motion(Picture(win, "Trophy", "Trophy", new Vector2(0.32f, 0.585f), new Vector2(0.68f, 0.965f), Color.white), 0.4f, 0.2f, 0f, 0.015f);
+            Motion(Picture(win, "Trophy", "Trophy", new Vector2(0.36f, 0.65f), new Vector2(0.64f, 0.98f), Color.white), 0.4f, 0.2f, 0f, 0.015f);
+            GuiKit.Gems(win);
             var confetti = Child(win, "Confetti", Vector2.zero, Vector2.one).gameObject.AddComponent<UiConfetti>();
             confetti.raycastTarget = false;
 
             var lose = Group(gameOver, window);
             Picture(lose, "Shade", null, Vector2.zero, Vector2.one, new Color(0.13f, 0.004f, 0.012f, 0.72f));
             Picture(lose, "Glow", "Glow", new Vector2(0.1f, 0.4f), new Vector2(0.9f, 1.16f), new Color(0.8f, 0.05f, 0.08f, 0.32f));
-            Motion(Picture(lose, "Heart", "Broken Heart", new Vector2(0.34f, 0.628f), new Vector2(0.66f, 0.932f), Color.white), 0.35f, 1.5f, 0f, 0f);
+            Motion(Picture(lose, "Heart", "Broken Heart", new Vector2(0.375f, 0.675f), new Vector2(0.625f, 0.965f), Color.white), 0.35f, 1.5f, 0f, 0f);
 
             foreach (var name in new[] { "Floor Icon", "Floor", "Stage Track" })
             {
@@ -252,22 +257,42 @@ namespace UnitySlotTower.Editor.Setup
                 if (old != null) Object.DestroyImmediate(old.gameObject);
             }
 
-            var track = Child(panel, "Stage Track", At(0.17f, 0.475f), At(0.83f, 0.565f)).gameObject.AddComponent<StageTrack>();
+            var track = Child(panel, "Stage Track", Vector2.zero, Vector2.one).gameObject.AddComponent<StageTrack>();
+            GuiKit.At(root, (RectTransform)track.transform, 298f, 515f, 720f, 74f);
             Assign(track, ("crown", Art("Crown")));
 
-            foreach (var (name, min, max) in new[]
+            // 所持金とコイン: 斜めの板に、左に絵・右に金の数字。1行ずつ滑り込む（ResultScreen）。
+            var rows = new CanvasGroup[2];
+            foreach (var (index, row, icon, value, art) in new[]
                      {
-                         ("Money Icon", At(0.17f, 0.325f), At(0.26f, 0.405f)), ("Money", At(0.28f, 0.31f), At(0.6f, 0.42f)),
-                         ("Coin Icon", At(0.64f, 0.325f), At(0.72f, 0.405f)), ("Coins", At(0.74f, 0.31f), At(0.93f, 0.42f)),
+                         (0, "Money Row", "Money Icon", "Money", $"{GuiKit.HudArt}/Money.png"),
+                         (1, "Coins Row", "Coin Icon", "Coins", $"{SlotSymbolArt.SpriteFolder}/coin.png"),
                      })
             {
-                PauseScreenSetup.Place((RectTransform)panel.Find(name), panel, min, max);
-            }
+                var y = 614f + index * 108f;
+                var old = panel.Find(row);
+                var mark = (RectTransform)(panel.Find(icon) ?? old.Find(icon));
+                var number = (RectTransform)(panel.Find(value) ?? old.Find(value));
+                mark.SetParent(panel, false);
+                number.SetParent(panel, false);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+                var holder = Child(panel, row, Vector2.zero, Vector2.one);
+                rows[index] = holder.gameObject.AddComponent<CanvasGroup>();
+                rows[index].blocksRaycasts = false;
+                GuiKit.Lean(GuiKit.At(root, GuiKit.Child(holder, "Plate"), 276f, y, 764f, 92f), GuiKit.PlateFill, GuiKit.Hex("3f5673"), 2.5f, new Vector4(24f, 0f, 24f, 0f));
 
-            // 文字あり版の欄の名前は、絵の上に左をそろえて置く。
-            foreach (var name in new[] { "Money Icon", "Coin Icon" })
-            {
-                foreach (var caption in panel.Find(name).GetComponentsInChildren<TextModeLabel>(true))
+                // 前の絵（お札・コインの図形）は消し、文字あり版の名前だけ残す。
+                foreach (var child in mark.Cast<Transform>().ToArray())
+                {
+                    if (child.GetComponent<TextModeLabel>() == null) Object.DestroyImmediate(child.gameObject);
+                }
+
+                if (mark.TryGetComponent<AspectRatioFitter>(out var fitter)) Object.DestroyImmediate(fitter);
+                mark.SetParent(holder, false);
+                number.SetParent(holder, false);
+                GuiKit.Picture(mark, art, Color.white).enabled = true;
+                GuiKit.At(root, mark, 318f, y + 4f, 96f, 84f);
+                foreach (var caption in mark.GetComponentsInChildren<TextModeLabel>(true))
                 {
                     var rect = (RectTransform)caption.transform;
                     rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
@@ -275,21 +300,17 @@ namespace UnitySlotTower.Editor.Setup
                     rect.offsetMax = new Vector2(360f, 56f);
                     foreach (var words in caption.GetComponentsInChildren<TMP_Text>(true)) words.alignment = TextAlignmentOptions.MidlineLeft;
                 }
-            }
 
-            foreach (var text in new[] { Ref<TMP_Text>(result, "moneyText"), Ref<TMP_Text>(result, "slotCoinsText") })
-            {
-                text.textWrappingMode = TextWrappingModes.NoWrap;
-                text.fontSizeMax = 84f;
-                text.fontStyle = FontStyles.Bold;
-                text.alignment = TextAlignmentOptions.MidlineLeft;
+                var text = number.GetComponent<TMP_Text>();
+                GuiKit.Number(text, 74f, GuiKit.Gold, TextAlignmentOptions.MidlineRight);
+                GuiKit.At(root, number, 430f, y + 4f, 574f, 84f);
                 KeepFont(text);
             }
 
-            var left = (At(0.12f, 0.075f), At(0.56f, 0.24f));
-            var retry = ResultButton(result.RetryButton, panel, left, "Retry", k);
-            var stageRetry = ResultButton(result.StageRetryButton, panel, left, "Retry", k);
-            var home = ResultButton(result.TitleButton, panel, (At(0.61f, 0.075f), At(0.88f, 0.24f)), "Home", k);
+            var retry = ResultButton(result.RetryButton, panel, root, true);
+            var stageRetry = ResultButton(result.StageRetryButton, panel, root, true);
+            var home = ResultButton(result.TitleButton, panel, root, false);
+            Assign(result, ("moneyRow", rows[0]), ("coinsRow", rows[1]));
             Assign(result, ("stageTrack", track), ("lights", lights), ("clearFlash", flash), ("stageRetryFrame", stageRetry));
             var fields = new SerializedObject(result);
             var frames = fields.FindProperty("selectionFrames");
@@ -299,24 +320,13 @@ namespace UnitySlotTower.Editor.Setup
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static GameObject ResultButton(Button button, RectTransform panel, (Vector2 min, Vector2 max) at, string mark, float k)
+        private static GameObject ResultButton(Button button, RectTransform panel, RectTransform root, bool main)
         {
-            PauseScreenSetup.Place((RectTransform)button.transform, panel, at.min, at.max);
-            Mark(button, mark, 0.8f);
-            return PauseScreenSetup.NeonButton(button, k);
-        }
-
-        // ボタンの印を絵に替える（前の三角・旗は消す）。
-        private static void Mark(Button button, string art, float size)
-        {
-            foreach (var name in new[] { "Arrow", "Flag Mark", "Play", "Mark" })
-            {
-                var old = button.transform.Find(name);
-                if (old != null) Object.DestroyImmediate(old.gameObject);
-            }
-
-            var half = size * 0.5f;
-            Picture((RectTransform)button.transform, "Mark", art, new Vector2(0f, 0.5f - half), new Vector2(1f, 0.5f + half), PauseScreenSetup.IconColor);
+            PauseScreenSetup.Place((RectTransform)button.transform, panel, Vector2.zero, Vector2.one);
+            GuiKit.At(root, (RectTransform)button.transform, main ? 262f : 764f, 860f, main ? 470f : 290f, 146f);
+            var selected = PauseScreenSetup.NeonButton(button, main);
+            GuiKit.ButtonMark(button, main ? "Retry" : "Home", 0.66f, main ? Color.white : PauseScreenSetup.IconColor, "Arrow", "Flag Mark", "Play");
+            return selected;
         }
 
         // 結果ごとの絵の入れ物。文字あり版の見出しだけ残し、ほかは作り直す。
@@ -357,9 +367,6 @@ namespace UnitySlotTower.Editor.Setup
             city.GetComponent<UiMotion>().Configure(0f, 1f, 0f, 0.03f, 18f);
             return window;
         }
-
-        // 窓の中の割合を Portrait Root の割合にする。
-        private static Vector2 At(float x, float y) => new Vector2(x, Mathf.Lerp(WindowMin.y, 1f, y));
 
         private static GameObject Picture(RectTransform parent, string name, string art, Vector2 min, Vector2 max, Color color, bool keepAspect = true)
         {

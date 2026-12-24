@@ -32,7 +32,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             }
 
             Assert.That(_battle != null && _battle.Run != null && _status != null, Is.True, "ステージ1が始まらない");
-            Assert.That(_status.StageText != null && _status.DeployText != null, Is.True,
+            Assert.That(_status.StageText != null && _status.DeployBar != null, Is.True,
                 "ステージ・配置数の表示がない（Setup の Stage And Deploy Count (spec 025)）");
         }
 
@@ -55,27 +55,27 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         {
             yield return StageTestUtil.WaitForIntro(_battle);
             yield return null;
-            var normal = _status.DeployText.color;
-            Assert.That(_status.DeployText.text, Is.EqualTo("0/8"));
+            var normal = _status.DeployBar.ColorOf(0);
+            Assert.That((_status.DeployBar.Lit, _status.DeployBar.Count), Is.EqualTo((0, 8)));
 
             _battle.Wallet.Add(500);
             Place("sword");
             yield return null;
-            Assert.That(_status.DeployText.text, Is.EqualTo("1/8"));
-            Assert.That(_status.DeployText.color, Is.EqualTo(normal));
+            Assert.That(_status.DeployBar.Lit, Is.EqualTo(1));
+            Assert.That(_status.DeployBar.ColorOf(0), Is.Not.EqualTo(normal).And.Not.EqualTo(_status.DeployFullColor));
 
             var unit = _battle.Field.Units.First(u => u.IsAlive);
             _battle.Deployment.Retreat(unit);
             yield return null;
-            Assert.That(_status.DeployText.text, Is.EqualTo("0/8"));
+            Assert.That((_status.DeployBar.Lit, _status.DeployBar.Count), Is.EqualTo((0, 8)));
 
             // 上限を1にして1体置くと上限に達して赤。
             typeof(UnitSummoner).GetField("_deployLimit", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(_battle.Summoner, 1);
             Place("archer");
             yield return null;
-            Assert.That(_status.DeployText.text, Is.EqualTo("1/1"));
-            Assert.That(_status.DeployText.color, Is.EqualTo(_status.DeployFullColor));
+            Assert.That(_status.DeployBar.Lit, Is.EqualTo(1));
+            Assert.That(_status.DeployBar.ColorOf(0), Is.EqualTo(_status.DeployFullColor));
         }
 
         // 置けるマスを探して置く。

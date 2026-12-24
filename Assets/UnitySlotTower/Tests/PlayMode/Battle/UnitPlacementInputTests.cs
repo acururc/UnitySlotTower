@@ -100,7 +100,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             var unit = _battle.Field.Units[0];
             Assert.That((unit.Definition.Id, unit.Cell, unit.Facing, deployment.Phase),
-                Is.EqualTo(("tank", target, Facing.Up, DeployPhase.Idle)));
+                Is.EqualTo(("sword", target, Facing.Up, DeployPhase.Idle)));
         }
 
         [UnityTest]
@@ -152,7 +152,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return MouseAt(left, false);
 
             var unit = _battle.Field.Units[0];
-            Assert.That((unit.Definition.Id, unit.Cell, unit.Facing), Is.EqualTo(("tank", target, Facing.Left)));
+            Assert.That((unit.Definition.Id, unit.Cell, unit.Facing), Is.EqualTo(("sword", target, Facing.Left)));
         }
 
         [UnityTest]
@@ -189,11 +189,11 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 Is.EqualTo((0, refund, (BattleUnit)null)), "X で撤退して返還する");
 
             // T617 で強化の費用を上げたので、強化の分を足す（操作の確認が目的）。
-            _battle.Wallet.Add(_battle.Upgrades.NextCost("tank").Value);
+            _battle.Wallet.Add(_battle.Upgrades.NextCost("sword").Value);
             var coins = _battle.Wallet.Coins;
             yield return Tap(Key.LeftShift, Key.Digit1);
-            Assert.That((_battle.Upgrades.Level("tank"), coins - _battle.Wallet.Coins),
-                Is.EqualTo((2, _battle.Upgrades.Current("tank").Cost)), "Shift + 1 で強化する");
+            Assert.That((_battle.Upgrades.Level("sword"), coins - _battle.Wallet.Coins),
+                Is.EqualTo((2, _battle.Upgrades.Current("sword").Cost)), "Shift + 1 で強化する");
         }
 
         [UnityTest]
@@ -216,7 +216,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
                 Is.EqualTo((0, false)), "撤退ボタン（詳細の板）で撤退し、選びがなくなると板ごと隠す");
 
             _battle.Wallet.Add(_battle.Upgrades.NextCost("sword").Value);
-            yield return Click(GameObject.Find("Upgrade Icon 2").transform);
+            yield return Click(GameObject.Find("Upgrade Icon 1").transform);
             Assert.That(_battle.Upgrades.Level("sword"), Is.EqualTo(2), "強化アイコンで強化する");
         }
 
@@ -360,9 +360,9 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         [Description("2026-12-03 案 A: 札の強化ボタンはお金が足りれば Ready（金色・矢印が揺れる）、足りなければ Short（値段が出たまま）、最大で Max（星、値段を消す）")]
         public IEnumerator Upgrade_Button_Shows_Ready_Short_And_Max()
         {
-            var icon = GameObject.Find("Upgrade Icon 2").GetComponent<UnitUpgradeIcon>();
-            var cost = GameObject.Find("Upgrade Icon 2").transform.Find("Cost").gameObject;
-            var star = GameObject.Find("Upgrade Icon 2").transform.Find("Max Star").gameObject;
+            var icon = GameObject.Find("Upgrade Icon 1").GetComponent<UnitUpgradeIcon>();
+            var cost = GameObject.Find("Upgrade Icon 1").transform.Find("Cost").gameObject;
+            var star = GameObject.Find("Upgrade Icon 1").transform.Find("Max Star").gameObject;
             var wallet = _battle.Wallet;
 
             wallet.TrySpend(wallet.Coins);
@@ -399,14 +399,29 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That(
                 (Text(icon, "Cost"), Text(status, "Life"), Text(Object.FindAnyObjectByType<CardDrawer>().transform, "Tab/Coins"), Text(upgrade, "Cost")),
                 Is.EqualTo(("¥" + _battle.Units.Get("archer").Cost, _battle.Field.Life.ToString(),
-                    "¥" + _battle.Wallet.Coins, "¥" + _battle.Upgrades.NextCost("archer"))));
+                    "¥" + _battle.Wallet.Coins, _battle.Upgrades.NextCost("archer").ToString())));
+        }
+
+        [UnityTest]
+        [Description("spec 032 AC-003: 札は units.csv の値段の順。足りない札は光らず、青い棒が 所持金÷値段 の長さになる。足りると光る")]
+        public IEnumerator Cards_Are_In_Price_Order_And_Show_How_Close_The_Money_Is()
+        {
+            var units = _battle.Units.All;
+            for (var i = 1; i < units.Count; i++) Assert.That(units[i].Cost, Is.GreaterThan(units[i - 1].Cost), "札が値段の順でない");
+            Assert.That(_battle.Wallet.TrySpend(_battle.Wallet.Coins - 75), Is.True);
+            yield return null;
+            var card = GameObject.Find("Unit Icon 4").GetComponent<UnitBarIcon>();
+            Assert.That((card.IsLit, card.AffordRatio), Is.EqualTo((false, 0.5f)), "足りない札の見た目");
+            _battle.Wallet.Add(75);
+            yield return null;
+            Assert.That((card.IsLit, card.AffordRatio), Is.EqualTo((true, 1f)), "足りた札の見た目");
         }
 
         [UnityTest]
         [Description("AC-053: 詳細の板にブロック数が出る（札からは 2026-12-03 に外した）。向き選びの間はブロック数の印を出さない（2026-11-27）。スキルのゲージと絵はない（AC-112）")]
         public IEnumerator Block_Count_Shows_In_Detail_Not_On_Cards()
         {
-            var tankBlock = _battle.Units.Get("tank").Block.ToString();
+            var block = _battle.Units.Get("sword").Block.ToString();
             Assert.That((GameObject.Find("Card Frame 1").transform.Find("Block"), GameObject.Find("Card Frame 3").transform.Find("Block")),
                 Is.EqualTo(((Transform)null, (Transform)null)), "札にブロック数が残っている");
             Assert.That(GameObject.Find("Skill Gauge 1"), Is.Null, "スキルゲージが残っている");
@@ -425,7 +440,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return null;
             var detail = Object.FindAnyObjectByType<UnitDetailPanel>();
             Assert.That((detail.IsShown, Text(detail.transform, "Content/Block/Icon/Value"), detail.transform.Find("Content/Skill")),
-                Is.EqualTo((true, tankBlock, (Transform)null)), "配置済みの味方を押すと詳細にブロック数が出て、スキルの枠はない");
+                Is.EqualTo((true, block, (Transform)null)), "配置済みの味方を押すと詳細にブロック数が出て、スキルの枠はない");
         }
 
         [UnityTest]
@@ -459,10 +474,10 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var icon = GameObject.Find("Unit Icon 1").GetComponent<UnitBarIcon>();
             Assert.That(icon.CooldownText.enabled, Is.False, "召喚する前に待ち時間の数字が出ている");
 
-            yield return PlaceTank(_ => { });
+            yield return PlaceFirst(_ => { });
             yield return null;
-            var cooldown = _battle.Units.Get("tank").Cooldown;
-            var remaining = _battle.Summoner.CooldownRemaining("tank");
+            var cooldown = _battle.Units.Get("sword").Cooldown;
+            var remaining = _battle.Summoner.CooldownRemaining("sword");
             Assert.That((icon.CooldownText.enabled, icon.CooldownText.text),
                 Is.EqualTo((true, ((int)System.Math.Ceiling(remaining)).ToString())), "待ち時間の秒数が出ない");
             Assert.That(remaining, Is.GreaterThan(cooldown - 1d), "待ち時間が始まっていない");
@@ -497,13 +512,13 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             _battle.Wallet.Add(250 - _battle.Wallet.Coins);
         }
 
-        private IEnumerator PlaceTank(System.Action<BattleUnit> placed)
+        private IEnumerator PlaceFirst(System.Action<BattleUnit> placed)
         {
             yield return Tap(Key.Digit1);
             yield return MoveCursorTo(FirstPlaceableCell());
             yield return Tap(Key.Enter);
             yield return Tap(Key.Enter);
-            Assert.That(_battle.Field.Units.Count, Is.EqualTo(1), "タンクを置けない");
+            Assert.That(_battle.Field.Units.Count, Is.EqualTo(1), "1枚目の札の味方を置けない");
             placed(_battle.Field.Units[0]);
         }
 

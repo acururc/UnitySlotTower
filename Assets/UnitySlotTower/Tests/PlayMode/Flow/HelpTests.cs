@@ -104,7 +104,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(seconds[(int)SlotSymbol.Red7] == null && seconds[(int)SlotSymbol.Green7] == null && seconds[(int)SlotSymbol.Coin] == null,
                 Is.True, "秒数のない図柄に数字がある");
             var rows = (HelpScreen.UnitRow[])Field(help, "unitRows");
-            Assert.That((rows[0].blockText.text, rows[0].costText.text, rows[0].cooldownText.text), Is.EqualTo(("3", "¥130", "20")), "タンク");
+            Assert.That((rows[0].blockText.text, rows[0].costText.text, rows[0].cooldownText.text), Is.EqualTo(("2", "¥100", "12")), "剣士");
             Assert.That((rows[3].blockText.text, rows[3].costText.text, rows[3].cooldownText.text), Is.EqualTo(("−", "¥150", "25")), "バッファー");
             foreach (var name in new[] { "missText", "chanceTexts", "effectTexts", "capTexts" })
             {

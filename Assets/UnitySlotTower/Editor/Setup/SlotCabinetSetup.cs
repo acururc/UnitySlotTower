@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -18,7 +17,6 @@ namespace UnitySlotTower.Editor.Setup
     internal static class SlotCabinetSetup
     {
         private const string TableFolder = "Assets/UnitySlotTower/Data/Tables/";
-        private const string FontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
         private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
         private const int CellCount = 5;
         private const string PaylineName = "Payline Mark";
@@ -35,7 +33,6 @@ namespace UnitySlotTower.Editor.Setup
 
         private static Sprite _knob;
         private static Sprite _box;
-        private static TMP_FontAsset _font;
 
         [MenuItem("Tools/UnitySlotTower/Setup/Build Slot Cabinet")]
         private static void Build()
@@ -69,7 +66,8 @@ namespace UnitySlotTower.Editor.Setup
             CreatePaylineMarks(slotArea, window);
 
             var coin = CreateImage("Coin Icon", slotArea, CoinIconMin, CoinIconMax, new Color(1f, 0.82f, 0.2f), _knob, true);
-            var credit = CreateNumber("Credit", slotArea, new Vector2(0.823f, 0.252f), new Vector2(0.986f, 0.371f), Color.white);
+            var credit = CreateRect("Credit", slotArea, new Vector2(0.823f, 0.252f), new Vector2(0.986f, 0.371f)).gameObject
+                .AddComponent<UnitySlotTower.Ui.SevenSegment>();
             var legacyIcon = CreateLegacyIcon(slotArea);
 
             var serialized = new SerializedObject(cabinet);
@@ -84,7 +82,7 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("reelWindow").objectReferenceValue = window;
             serialized.FindProperty("coinIcon").objectReferenceValue = coin;
             serialized.FindProperty("fixedSpinsIcon").objectReferenceValue = legacyIcon;
-            serialized.FindProperty("creditText").objectReferenceValue = credit;
+            serialized.FindProperty("credit").objectReferenceValue = credit;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var scene = slotArea.gameObject.scene;
@@ -173,7 +171,6 @@ namespace UnitySlotTower.Editor.Setup
         {
             _knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
             _box = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-            _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
         }
 
         // 旧表示の印: 赤い枠に白いリール3本（小さなスロット窓）。文字を使わない（FR-003）。最初は隠しておく。
@@ -373,21 +370,6 @@ namespace UnitySlotTower.Editor.Setup
             var button = image.gameObject.AddComponent<Button>();
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             return button;
-        }
-
-        private static TextMeshProUGUI CreateNumber(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax,
-            Color color)
-        {
-            var text = CreateRect(name, parent, anchorMin, anchorMax).gameObject.AddComponent<TextMeshProUGUI>();
-            text.font = _font;
-            text.text = "0";
-            text.color = color;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 10f;
-            text.fontSizeMax = 200f;
-            text.alignment = TextAlignmentOptions.Center;
-            text.raycastTarget = false;
-            return text;
         }
 
         private static void SetTable(SerializedObject serialized, string property, string fileName) =>

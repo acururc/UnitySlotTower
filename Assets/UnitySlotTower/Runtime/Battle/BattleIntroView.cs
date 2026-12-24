@@ -28,7 +28,8 @@ namespace UnitySlotTower.Battle
         [Tooltip("旧表示の印。常に非表示。")]
         [SerializeField] private RectTransform playMark;
         [Header("中央の帯（spec 029 FR-003・FR-004）")]
-        [SerializeField] private Sprite swordMark;
+        [UnityEngine.Serialization.FormerlySerializedAs("swordMark")]
+        [SerializeField] private Sprite stageMark;
         [SerializeField] private Sprite crownMark;
         [Tooltip("ボスのステージの大きい印（王冠をかぶった角の頭骨）。")]
         [SerializeField] private Sprite bossMark;
@@ -81,6 +82,8 @@ namespace UnitySlotTower.Battle
         private RectTransform _band;
         private Image _bandFill;
         private Image _bandTop;
+        private NeonFrame[] _bandSides;
+        private static readonly Color BossNumber = new Color(1f, 0.42f, 0.37f, 1f);
         private Image _bandBottom;
         private Image _nodeIcon;
         private TMP_Text _stageNumber;
@@ -187,9 +190,11 @@ namespace UnitySlotTower.Battle
             _stageNumber.SetText("{0}", battle.StageNumber);
             var boss = IsBoss;
             var accent = boss ? StageTrack.DangerColor : StageTrack.CurrentColor;
+            _stageNumber.color = boss ? BossNumber : UiStyle.TextColor;
             _bandFill.color = boss ? BossBandFill : BandFill;
             _bandTop.color = _bandBottom.color = accent;
-            _nodeIcon.sprite = boss ? bossMark : swordMark;
+            foreach (var side in _bandSides) side.color = new Color(accent.r, accent.g, accent.b, boss ? 0.16f : 0.1f);
+            _nodeIcon.sprite = boss ? bossMark : stageMark;
             _nodeIcon.rectTransform.anchorMin = boss ? BossMarkMin : MarkMin;
             _nodeIcon.rectTransform.anchorMax = boss ? BossMarkMax : MarkMax;
             _track.Show(battle, battle.StageNumber - 1, battle.StageNumber, boss);
@@ -374,7 +379,18 @@ namespace UnitySlotTower.Battle
             return fallback;
         }
 
-        // 中央の帯: 印とステージの数字、その下に進み具合の丸（spec 029 FR-003）。
+        // 帯の端の斜めの面（spec 032 FR-004）。lean は面の幅に対する割合。
+        private NeonFrame BandSide(string name, float left, float right, Vector4 lean)
+        {
+            var rect = RouteNodeIcons.CreateRect(name, _band, new Vector2(left, 0.015f), new Vector2(right, 0.985f));
+            var side = rect.gameObject.AddComponent<NeonFrame>();
+            side.raycastTarget = false;
+            side.Shape(UiPanel.Corners.None, lean * rect.rect.width);
+            side.Configure(0f, 0f, Color.clear, 0f, 0f, 0f, 0f);
+            return side;
+        }
+
+        // 中央の帯: 印とステージの数字、その下に進み具合の目盛り（spec 029 FR-003、spec 032 FR-004）。
         private void BuildBand(TMP_FontAsset numberFont)
         {
             var group = (RectTransform)playGroup.transform;
@@ -387,12 +403,13 @@ namespace UnitySlotTower.Battle
             _bandFill = RouteNodeIcons.CreateImage("Fill", _band, Vector2.zero, Vector2.one, BandFill, bandSprite);
             _bandTop = RouteNodeIcons.CreateImage("Line Top", _band, new Vector2(0f, 0.985f), Vector2.one, Color.white, bandSprite);
             _bandBottom = RouteNodeIcons.CreateImage("Line Bottom", _band, Vector2.zero, new Vector2(1f, 0.015f), Color.white, bandSprite);
-            _nodeIcon = RouteNodeIcons.CreateImage("Stage Mark", _band, MarkMin, MarkMax, Color.white, swordMark);
+            _bandSides = new[] { BandSide("Side Left", 0f, 0.216f, new Vector4(0f, 0f, 0.63f, 0f)), BandSide("Side Right", 0.784f, 1f, new Vector4(0.63f, 0f, 0f, 0f)) };
+            _nodeIcon = RouteNodeIcons.CreateImage("Stage Mark", _band, MarkMin, MarkMax, Color.white, stageMark);
             _nodeIcon.preserveAspect = true;
             _stageNumber = Number("Stage Number", _band, numberFont, new Vector2(0.53f, 0.36f), new Vector2(0.76f, 0.96f));
             _stageNumber.enableAutoSizing = false; // 大きさは出すたびに帯の高さから決める
-            _stageNumber.fontStyle = FontStyles.Bold | FontStyles.Italic;
-            var track = RouteNodeIcons.CreateRect("Stage Track", _band, new Vector2(0.24f, 0.1f), new Vector2(0.76f, 0.32f));
+            _stageNumber.fontStyle = FontStyles.Normal; // 字そのものが太い斜体
+            var track = RouteNodeIcons.CreateRect("Stage Track", _band, new Vector2(0.189f, 0.095f), new Vector2(0.811f, 0.265f));
             _track = track.gameObject.AddComponent<StageTrack>();
             _track.Configure(crownMark);
         }
@@ -462,7 +479,8 @@ namespace UnitySlotTower.Battle
             {
                 if (rect.name != iconName || rect.IsChildOf(_boardOverlay)) continue;
                 var parent = rect.parent;
-                if (!rect.gameObject.activeInHierarchy) continue;
+                // お札の絵は HUD では隠してある（spec 032）ので、子で探すときは表示を問わない。
+                if (child == null && !rect.gameObject.activeInHierarchy) continue;
                 if (sibling != null && (parent == null || parent.Find(sibling) == null)) continue;
                 if (child == null || rect.Find(child) != null) return rect;
             }

@@ -23,8 +23,8 @@ namespace UnitySlotTower.Editor.Setup
         private const string NumberFontPath = "Assets/UnitySlotTower/Art/Fonts/NumericOnly SDF.asset";
         private const string UnitsPath = "Assets/UnitySlotTower/Data/Tables/units.csv";
         private const string ArtFolder = "Assets/UnitySlotTower/Art/Ui/Help";
-        private const string BillPath = "Assets/UnitySlotTower/Art/VFX/Coin/Bill.png";
-        private const string CoinPath = "Assets/UnitySlotTower/Art/VFX/Coin/Coin.png";
+        private const string BillPath = GuiKit.HudArt + "/Money.png";
+        private const string CoinPath = "Assets/UnitySlotTower/Art/Icons/Symbols/coin.png";
         private const string HeartPath = "Assets/UnitySlotTower/Art/Icons/Symbols/heart.png";
 
         // 見本の画面の大きさと、見本の 1px の実際の大きさ。
@@ -43,13 +43,13 @@ namespace UnitySlotTower.Editor.Setup
             { "help2_tab_guide", "help2_tab_bet", "help2_tab_symbols", "help2_tab_units", "help2_tab_enemies" };
         internal static readonly string[] EnemyIds = { "melee", "ranged", "air", "heavy", "mid_boss", "final_boss" };
 
-        private static readonly Color ScreenColor = Rgb(7, 13, 20);
-        private static readonly Color RowFill = Rgb(9, 22, 33);
-        private static readonly Color RowLine = Rgb(55, 125, 155);
+        private static readonly Color ScreenColor = Rgb(6, 10, 19);
+        private static readonly Color RowFill = Rgb(10, 18, 32);
+        private static readonly Color RowLine = Rgb(79, 134, 176);
         private static readonly Color BossLine = Rgb(218, 67, 64);
-        private static readonly Color GoldLine = Rgb(206, 165, 49);
-        private static readonly Color ChipFill = Rgb(15, 38, 54);
-        private static readonly Color ChipLine = Rgb(38, 92, 116);
+        private static readonly Color GoldLine = Rgb(255, 201, 74);
+        private static readonly Color ChipFill = Rgb(16, 27, 45);
+        private static readonly Color ChipLine = Rgb(51, 80, 107);
         private static readonly Color Cyan = Rgb(92, 210, 255);
         private static readonly Color Gold = Rgb(255, 201, 53);
         private static readonly Color Red = Rgb(255, 75, 69);
@@ -157,7 +157,8 @@ namespace UnitySlotTower.Editor.Setup
             HelpScreen.StyleFrame(frame, false);
             frame.raycastTarget = true;
             close.targetGraphic = frame;
-            Mark(rect, "Arrow", "Back Arrow", 64f, 48f, 24f);
+            Mark(rect, "Arrow", $"{GuiKit.HudArt}/Right.png", 64f, 48f, 26f);
+            rect.Find("Arrow/Art").localScale = new Vector3(-1f, 1f, 1f);
             TextModeSetup.HelpInsideBottom(rect, "help_close", 50f, SentenceFont);
         }
 
@@ -182,32 +183,53 @@ namespace UnitySlotTower.Editor.Setup
                         question.alignment = TextAlignmentOptions.Center;
                         break;
                     case 1:
-                        Mark(rect, "Icon", "Coins", 80f, 48f, 32f);
+                        // 賭けボタンのランプ3つ。
+                        var lamps = TabIcon(rect, "Icon", 44f, 26f);
+                        for (var k = 0; k < 3; k++) Lamp(Rect("Lamp " + k, lamps, new Vector2(k / 3f + 0.02f, 0f), new Vector2((k + 1) / 3f - 0.02f, 1f)), true);
                         break;
                     case 2:
                         SlotSymbolArt.Create(SlotSymbol.Red7, TabIcon(rect, "Icon", 40f, 34f));
                         break;
                     case 3:
-                        Picture("Sword", TabIcon(rect, "Icon Sword", 28f, 38f, -9f), "Body sword");
-                        Picture("Tank", TabIcon(rect, "Icon Tank", 34f, 26f, 10f, -6f), "Body tank");
+                        Mark(rect, "Icon", $"{GuiKit.HudArt}/Role sword.png", 80f, 48f, 38f);
                         break;
                     default:
-                        Mark(rect, "Icon", "Body foe", 80f, 48f, 38f);
+                        Mark(rect, "Icon", $"{GuiKit.HudArt}/Foe.png", 80f, 48f, 38f);
+                        rect.Find("Icon/Art").GetComponent<Image>().color = Red;
                         break;
                 }
 
                 TextModeSetup.HelpInsideBottom(rect, TabTextIds[i], 50f, SentenceFont);
-                dots.GetArrayElementAtIndex(i).objectReferenceValue = Image("Dot " + i, bar.Rect, bar, 211f + 24f * i, 672f, 10f, 10f, "Dot Round", Dim);
+                dots.GetArrayElementAtIndex(i).objectReferenceValue = PageDot(bar.Place("Dot " + i, 209f + 24f * i, 670f, 15f, 14f));
             }
 
             var previous = MakeButton(bar, "Previous", 12f, 659f, 96f, 36f);
             var next = MakeButton(bar, "Next", 420f, 659f, 96f, 36f);
-            var left = Rect("Arrow", (RectTransform)previous.transform, new Vector2(0.4f, 0.18f), new Vector2(0.6f, 0.82f));
+            var left = Rect("Arrow", (RectTransform)previous.transform, new Vector2(0.38f, 0.18f), new Vector2(0.62f, 0.82f));
             left.localScale = new Vector3(-1f, 1f, 1f);
-            Picture("Art", left, "Chevron");
-            Picture("Art", Rect("Arrow", (RectTransform)next.transform, new Vector2(0.4f, 0.18f), new Vector2(0.6f, 0.82f)), "Chevron");
+            Picture("Art", left, $"{GuiKit.HudArt}/Right.png");
+            Picture("Art", Rect("Arrow", (RectTransform)next.transform, new Vector2(0.38f, 0.18f), new Vector2(0.62f, 0.82f)), $"{GuiKit.HudArt}/Right.png");
             fields.FindProperty("previousButton").objectReferenceValue = previous;
             fields.FindProperty("nextButton").objectReferenceValue = next;
+        }
+
+        // 賭けのランプ（操作部の賭けボタンと同じ斜めの板）。
+        private static void Lamp(RectTransform rect, bool on)
+        {
+            var frame = rect.gameObject.AddComponent<NeonFrame>();
+            frame.color = on ? GuiKit.LampFace : GuiKit.Hex("07111d");
+            frame.raycastTarget = false;
+            frame.Slant(rect.rect.height * 0.12f).Shade(on ? GuiKit.LampShade : Color.white, on ? 0.45f : 0f);
+            frame.Configure(0f, 1.2f * U, on ? GuiKit.Hex("fff3b8") : ChipLine, 0f, 0f, 0f, 0f);
+        }
+
+        private static Graphic PageDot(RectTransform rect)
+        {
+            var frame = rect.gameObject.AddComponent<NeonFrame>();
+            frame.color = Dim;
+            frame.raycastTarget = false;
+            frame.Slant(rect.rect.height * 0.25f).Configure(0f, 0f, Color.clear, 0f, 0f, 0f, 0f);
+            return frame;
         }
 
         private static Button MakeButton(Area area, string name, float x, float y, float w, float h)
@@ -432,7 +454,7 @@ namespace UnitySlotTower.Editor.Setup
             Spin(Stage.Bare(Row(page, "Spin", RowTop + 432f, 143f, "help2_bet_spin", TwoLines, GoldLine)));
         }
 
-        // コインを1枚入れるごとに、有効な段が1つ光る（1枚は中段、2枚は上段も、3枚は下段も: spec 011）。
+        // 賭けのランプが1つ灯るごとに、有効な段が1つ光る（1枚は中段、2枚は上段も、3枚は下段も: spec 011）。
         private static void BetLines(Stage s, int bet)
         {
             const float cw = 76f;
@@ -457,7 +479,7 @@ namespace UnitySlotTower.Editor.Setup
             for (var i = 0; i < 3; i++)
             {
                 var x = 39f + i * 46f;
-                Frame(s.Place("Coin Slot " + i, x, 68f, 36f, 36f), RowFill, Dim, 18f, 2.2f);
+                Lamp(s.Place("Lamp Off " + i, x, 68f, 40f, 50f), false);
                 var r = order[i];
                 var y = RowY(r);
                 var on = i < bet;
@@ -481,8 +503,9 @@ namespace UnitySlotTower.Editor.Setup
                 Glow(line, Gold, 3f, 2.6f);
                 s.Move(line).At(0f, cx, y, 1f, 0f).At(t + 0.06f, cx, y, 1f, 0f).At(t + 0.1f, cx, y, 1.02f).At(t + 0.16f, cx, y).At(0.95f, cx, y)
                     .At(1f, cx, y, 1f, 0f);
-                var coin = s.Move(s.Art("Coin " + i, CoinPath, x, 68f, 44f, 44f));
-                coin.At(0f, x, 92f, 1f, 0f).At(t - 0.05f, x, 92f, 1f, 0f).At(t, x, 80f).At(t + 0.03f, x, 68f, 1.1f).At(t + 0.07f, x, 68f)
+                var lamp = s.Group("Lamp On " + i, x, 68f, 40f, 50f);
+                Lamp(lamp, true);
+                s.Move(lamp).At(0f, x, 68f, 1f, 0f).At(t - 0.01f, x, 68f, 1f, 0f).At(t, x, 68f, 1.15f).At(t + 0.05f, x, 68f)
                     .At(0.95f, x, 68f).At(1f, x, 68f, 1f, 0f);
             }
 
@@ -492,14 +515,14 @@ namespace UnitySlotTower.Editor.Setup
         // レバーを引く → リールが回って止まり、7が3つ揃って光る → 敵全員に当たる。
         private static void Spin(Stage s)
         {
-            s.Art("Lever Foot", "Lever Foot", 38f, 28f, 36f, 16f);
-            var stick = s.Raw(s.Art("Lever Stick", "Lever Stick", 38f, 64f, 11f, 64f));
+            s.Art("Lever Foot", $"{GuiKit.HudArt}/Lever Base.png", 38f, 34f, 64f, 48f);
+            var stick = s.Raw(s.Art("Lever Stick", $"{GuiKit.HudArt}/Lever Stick.png", 38f, 64f, 11f, 64f));
             s.Tall(stick, 0f, 38f, 34f, 98f);
             s.Tall(stick, 0.08f, 38f, 34f, 98f);
             s.Tall(stick, 0.13f, 38f, 34f, 54f);
             s.Tall(stick, 0.2f, 38f, 34f, 54f);
             s.Tall(stick, 0.27f, 38f, 34f, 98f);
-            s.Move(s.Art("Lever Knob", "Lever Knob", 38f, 104f, 38f, 38f)).At(0f, 38f, 104f).At(0.08f, 38f, 104f).At(0.13f, 38f, 58f).At(0.2f, 38f, 58f)
+            s.Move(s.Art("Lever Knob", $"{GuiKit.HudArt}/Lever Knob.png", 38f, 104f, 40f, 40f)).At(0f, 38f, 104f).At(0.08f, 38f, 104f).At(0.13f, 38f, 58f).At(0.2f, 38f, 58f)
                 .At(0.25f, 38f, 107f).At(0.28f, 38f, 104f);
             var pull = s.Move(s.Art("Pull", "Chevron", 76f, 76f, 25f, 28f, Gold));
             pull.Angle(-90f).At(0f, 76f, 88f).At(0.05f, 76f, 82f).At(0.12f, 76f, 60f).At(0.17f, 76f, 56f, 1f, 0f).At(0.94f, 76f, 88f, 1f, 0f).At(1f, 76f, 88f);

@@ -4,6 +4,7 @@ using UnityEngine.Serialization;
 using UnityEngine.UI;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Core.Ui;
+using UnitySlotTower.Ui;
 
 namespace UnitySlotTower.Battle
 {
@@ -52,17 +53,18 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Image speedEffectRing;
         [Tooltip("いまのステージ／全体（3/8、spec 025 FR-003）。null なら出さない。")]
         [SerializeField] private TMP_Text stageText;
-        [Tooltip("置いている味方の数／上限（5/8、spec 025 FR-004）。null なら出さない。")]
-        [SerializeField] private TMP_Text deployText;
-        [Tooltip("配置数が上限に達したときの数字の色。")]
+        [Tooltip("いまのステージまでの目盛り（spec 032 FR-003）。")]
+        [SerializeField] private SegmentBar stageBar;
+        [Tooltip("ライフの目盛り（spec 032 FR-003）。")]
+        [SerializeField] private SegmentBar lifeBar;
+        [Tooltip("置いている味方の数の目盛り（spec 025 FR-004、spec 032 FR-003）。null なら出さない。")]
+        [SerializeField] private SegmentBar deployBar;
+        [Tooltip("配置数が上限に達したときの目盛りの色。")]
         [SerializeField] private Color deployFullColor = new Color(1f, 0.3f, 0.3f);
 
         private Color _pauseNormalColor;
-        private Color _deployNormalColor;
         private int _shownStage = -1;
         private int _shownStageCount = -1;
-        private int _shownDeployed = -1;
-        private int _shownDeployLimit = -1;
         private int _shownLife = -1;
         private int _shownMoney = -1;
         private bool _shownPaused;
@@ -99,8 +101,9 @@ namespace UnitySlotTower.Battle
         /// <summary>ステージの表示（テスト用、spec 025 FR-003）。</summary>
         public TMP_Text StageText => stageText;
 
-        /// <summary>配置数の表示（テスト用、spec 025 FR-004）。</summary>
-        public TMP_Text DeployText => deployText;
+        /// <summary>配置数・ライフの目盛り（テスト用、spec 032 FR-003）。</summary>
+        public SegmentBar DeployBar => deployBar;
+        public SegmentBar LifeBar => lifeBar;
 
         /// <summary>配置数が上限のときの色（テスト用）。</summary>
         public Color DeployFullColor => deployFullColor;
@@ -139,7 +142,6 @@ namespace UnitySlotTower.Battle
         {
             _pauseNormalColor = pauseBackground.color;
             _lifeScale = lifeText.transform.localScale;
-            if (deployText != null) _deployNormalColor = deployText.color;
             var icon = lifeText.transform.parent.Find("Life Icon");
             var graphics = icon != null ? icon.GetComponentsInChildren<Graphic>(true) : System.Array.Empty<Graphic>();
             _lifeGraphics = new Graphic[graphics.Length + 1];
@@ -176,10 +178,12 @@ namespace UnitySlotTower.Battle
             SetNumber(moneyText, Mathf.Max(0, run.Wallet.Coins - MoneyHeldBack), ref _shownMoney, NumericText.YenFormat);
             SetNumber(remainingText, run.RemainingEnemies, ref _shownRemaining);
             SetFraction(stageText, battle.StageNumber, battle.StageCount, ref _shownStage, ref _shownStageCount);
-            if (SetFraction(deployText, run.Summoner.DeployedCount, run.Summoner.DeployLimit, ref _shownDeployed,
-                    ref _shownDeployLimit))
+            if (stageBar != null) stageBar.Show(battle.StageNumber);
+            if (lifeBar != null) lifeBar.Show(run.Field.Life);
+            if (deployBar != null)
             {
-                deployText.color = _shownDeployed >= _shownDeployLimit ? deployFullColor : _deployNormalColor;
+                var deployed = run.Summoner.DeployedCount;
+                deployBar.Show(deployed, deployed >= run.Summoner.DeployLimit ? deployFullColor : (Color?)null);
             }
             SetNumber(speedText, battle.BattleSpeed, ref _shownSpeed, "×{0}");
             var boosts = run.Field.Effects;

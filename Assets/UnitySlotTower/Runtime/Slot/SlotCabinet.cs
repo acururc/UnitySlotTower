@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -11,6 +10,7 @@ using UnitySlotTower.Core.Economy;
 using UnitySlotTower.Core.Simulation;
 using UnitySlotTower.Core.Slot;
 using UnitySlotTower.Flow;
+using UnitySlotTower.Ui;
 
 namespace UnitySlotTower.Slot
 {
@@ -45,11 +45,11 @@ namespace UnitySlotTower.Slot
         [SerializeField] private Graphic coinIcon;
         [Tooltip("旧表示の印。常に非表示。")]
         [SerializeField] private GameObject fixedSpinsIcon;
-        [Tooltip("コインの数。")]
-        [SerializeField] private TMP_Text creditText;
-        [Tooltip("BET ボタンの上のコインの絵（1〜3枚目）。次に賭ける枚数だけ表示する。")]
+        [Tooltip("コインの数（7セグ、spec 032 FR-002）。")]
+        [SerializeField] private SevenSegment credit;
+        [Tooltip("賭けボタンの灯ったランプ（1〜3枚目）。賭ける枚数だけ表示する（spec 032 FR-009）。")]
         [SerializeField] private GameObject[] betCoins = new GameObject[SlotMachine.MaxBet];
-        [Tooltip("BET ボタンの空きの丸の枠（1〜3枚目）。賭けていない場所だけ表示する。")]
+        [Tooltip("賭けボタンの消えたランプ（1〜3枚目）。賭けていない場所だけ表示する。")]
         [SerializeField] private GameObject[] betSlots = new GameObject[SlotMachine.MaxBet];
         [Tooltip("有効ラインの印（上段・中段・下段の順を左右など何組でも）。有効なラインだけ明るくする（spec 011 FR-002）。")]
         [SerializeField] private Graphic[] lineMarks = new Graphic[SlotMachine.RowCount * 2];
@@ -135,7 +135,7 @@ namespace UnitySlotTower.Slot
         /// <summary>今表示しているコインの数。</summary>
         public int ShownCredit => _shownCredit;
 
-        public RectTransform CreditRect => creditText.rectTransform;
+        public RectTransform CreditRect => credit.rectTransform;
 
         /// <summary>true の間はレバーと BET を受け付けない（一時停止・終了後など）。</summary>
         public bool InputLocked { get; set; }
@@ -464,11 +464,11 @@ namespace UnitySlotTower.Slot
 
             var blink = now < _coinBlinkUntil && (int)(now * 10) % 2 == 0;
             coinIcon.enabled = !blink;
-            var credit = Mathf.Max(0, _wallet.Coins - CreditHeldBack);
-            if (credit != _shownCredit)
+            var coins = Mathf.Max(0, _wallet.Coins - CreditHeldBack);
+            if (coins != _shownCredit)
             {
-                _shownCredit = credit;
-                creditText.SetText("{0}", _shownCredit);
+                _shownCredit = coins;
+                credit.Value = coins;
             }
 
             UpdateBetView();

@@ -69,13 +69,13 @@ namespace UnitySlotTower.Flow
         [SerializeField] private Color emptyCellColor = new Color(0.22f, 0.22f, 0.26f);
 
         // 一時停止の板（spec 026 案 C）と同じ水色。
-        private static readonly Color FrameLine = new Color(0.216f, 0.49f, 0.608f);
-        private static readonly Color FrameFill = new Color(0.039f, 0.11f, 0.165f);
-        private static readonly Color SelectedLine = new Color(0.788f, 0.949f, 1f);
-        private static readonly Color SelectedFill = new Color(0.13f, 0.46f, 0.64f);
+        private static readonly Color FrameLine = new Color(0.24f, 0.36f, 0.486f);
+        private static readonly Color FrameFill = new Color(0.051f, 0.086f, 0.149f);
+        private static readonly Color SelectedLine = new Color(0.918f, 0.98f, 1f);
+        private static readonly Color SelectedFill = new Color(0.09f, 0.435f, 0.706f);
         private static readonly Color DotOn = new Color(0.361f, 0.824f, 1f);
         private static readonly Color DotOff = new Color(0.235f, 0.29f, 0.376f);
-        private const float DotOnScale = 1.45f;
+        private const float DotOnScale = 1.2f;
 
         private QuitToTitle _quit;
         private bool ConfirmOpen => _quit != null && _quit.IsConfirmOpen;

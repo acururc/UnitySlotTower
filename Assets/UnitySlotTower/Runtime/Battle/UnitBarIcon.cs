@@ -21,10 +21,18 @@ namespace UnitySlotTower.Battle
         [Tooltip("units.csv の並びで 0 始まり。")]
         [SerializeField] private int slot;
 
-        [SerializeField] private Image body;
+        [Tooltip("札の左の面（役割の色）。暗くすると出せない印になる。")]
+        [SerializeField] private Graphic body;
         [Tooltip("待ち時間の残りの割合だけ下から覆う（Filled・Vertical）。")]
         [SerializeField] private Image cooldownGauge;
-        [SerializeField] private Image selectedFrame;
+        [SerializeField] private Graphic selectedFrame;
+        [Tooltip("札の縁。出せるときだけ光る（spec 032 FR-008）。")]
+        [SerializeField] private NeonFrame cardFrame;
+        [Tooltip("役割の絵。")]
+        [SerializeField] private Graphic roleArt;
+        [Tooltip("あといくらで出せるかの青い棒の溝と中身（中身は右端の anchor を 所持金÷値段 にする）。")]
+        [SerializeField] private GameObject affordTrack;
+        [SerializeField] private RectTransform affordFill;
         [SerializeField] private TMP_Text costText;
         [SerializeField] private TMP_Text blockText;
         [SerializeField] private Graphic stateFrame;
@@ -49,6 +57,9 @@ namespace UnitySlotTower.Battle
         private bool _shownFrameStock;
         private bool _wasRejecting;
         private bool _shownShort;
+        private static readonly Color LitLine = new Color(0.56f, 0.88f, 1f, 1f);
+        private static readonly Color DimLine = new Color(0.227f, 0.29f, 0.384f, 1f);
+        private static readonly Color DimInk = new Color(0.52f, 0.58f, 0.67f, 1f);
         private const float RevealSeconds = 0.2f;
         private float _revealUntil;
         private bool _wasRevealing;
@@ -63,7 +74,7 @@ namespace UnitySlotTower.Battle
         public TMP_Text CostText => costText;
 
         /// <summary>職の絵（説明で写す: T369）。</summary>
-        public Image Body => body;
+        public Graphic Body => body;
 
         /// <summary>待ち時間の残り秒数（切り上げ）の文字。待ち時間がないときは隠す（T355）。</summary>
         public TMP_Text CooldownText => _cooldownText;
@@ -101,7 +112,13 @@ namespace UnitySlotTower.Battle
         }
 
         /// <summary>札の職の絵（T384 の Job Art）。なければ null。</summary>
-        public RectTransform JobArt => body.transform.Find("Job Art") as RectTransform;
+        public RectTransform JobArt => transform.Find("Job Art") as RectTransform;
+
+        /// <summary>青い棒の長さ（所持金÷値段）。足りていて棒を出していないときは 1。</summary>
+        public float AffordRatio => affordTrack != null && affordTrack.activeSelf ? affordFill.anchorMax.x : 1f;
+
+        /// <summary>出せる見た目（縁が光る）か。</summary>
+        public bool IsLit { get; private set; }
 
         /// <summary>units.csv の並びで 0 始まりの位置。</summary>
         public int Slot => slot;
@@ -196,7 +213,14 @@ namespace UnitySlotTower.Battle
             // 待ち時間中でもお金が足りなければ料金を赤くする（待ち時間は状態としてお金より先に決まるため、別に見る）。
             var wallet = battle.Wallet;
             var shortOfMoney = !free && wallet != null && wallet.Coins < unit.Cost;
-            var costColor = state == CardState.Money || (state == CardState.Cooldown && shortOfMoney) ? UiStyle.Danger : free ? UiStyle.Ready : UiStyle.TextColor;
+            // 足りないことは暗さと青い棒で見せ、赤い数字は使わない（spec 032 FR-008）。
+            var costColor = free ? UiStyle.Ready : state == CardState.Placeable ? UiStyle.TextColor : DimInk;
+            if (affordTrack != null)
+            {
+                if (affordTrack.activeSelf != shortOfMoney) affordTrack.SetActive(shortOfMoney);
+                var ratio = shortOfMoney ? Mathf.Clamp01((float)wallet.Coins / unit.Cost) : 1f;
+                if (affordFill.anchorMax.x != ratio) affordFill.anchorMax = new Vector2(ratio, 1f);
+            }
             var shortChanged = shortOfMoney != _shownShort;
             _shownShort = shortOfMoney;
             var hasStock = free;
@@ -210,6 +234,13 @@ namespace UnitySlotTower.Battle
                     if (!hasStock && state == CardState.Cooldown) frameColor.a = 0.6f;
                     stateFrame.color = frameColor;
                 }
+                IsLit = state == CardState.Placeable;
+                if (cardFrame != null)
+                {
+                    var line = hasStock ? UiStyle.Ready : IsLit ? LitLine : DimLine;
+                    cardFrame.Configure(cardFrame.Cut, IsLit ? 4f : 3f, line, IsLit ? 14f : 0f, IsLit ? 0.7f : 0f, 0f, 0f);
+                }
+                if (roleArt != null) roleArt.color = IsLit ? Color.white : DimInk;
                 _shownFrameStock = hasStock;
             }
             // 操作できない状態から戻るときは、カードを少しかけて明るくする（1コマで変わると点滅に見える）。

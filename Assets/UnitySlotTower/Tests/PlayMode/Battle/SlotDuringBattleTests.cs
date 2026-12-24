@@ -201,13 +201,13 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         [Description("AC-107: コインの枚数を表示し、0枚なら回らない")]
         public IEnumerator Credit_Shows_Coins_And_Lever_Stops_At_Zero()
         {
-            var credit = _cabinet.transform.Find("Credit").GetComponent<TMPro.TMP_Text>();
+            var credit = _cabinet.transform.Find("Credit").GetComponent<UnitySlotTower.Ui.SevenSegment>();
             var coinIcon = _cabinet.transform.Find("Coin Icon").GetComponent<UnityEngine.UI.Graphic>();
             var fixedIcon = _cabinet.transform.Find("Fixed Spins Icon").gameObject;
 
             _cabinet.UseWallet(new UnitySlotTower.Core.Economy.CoinWallet(1));
             yield return null;
-            Assert.That((credit.text, coinIcon.enabled, fixedIcon.activeSelf), Is.EqualTo(("1", true, false)));
+            Assert.That((credit.Value, coinIcon.enabled, fixedIcon.activeSelf), Is.EqualTo((1, true, false)));
 
             yield return Tap(Key.Space);
             yield return WaitForReelsToStop();
@@ -217,8 +217,38 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             // 回せなかったときの点滅（1秒）が終わってから見る。
             yield return new WaitForSeconds(1.1f);
-            Assert.That((credit.text, coinIcon.enabled, fixedIcon.activeSelf), Is.EqualTo(("0", true, false)),
+            Assert.That((credit.Value, coinIcon.enabled, fixedIcon.activeSelf), Is.EqualTo((0, true, false)),
                 "点滅が終わってもコインの数が出ない");
+        }
+
+        [UnityTest]
+        [Description("spec 032 AC-002: レバーを叩くとレバーが下がりストップボタンが3つ光り、リールが止まるたびにその1つが消える")]
+        public IEnumerator Control_Deck_Lights_Follow_The_Reels()
+        {
+            var deck = Object.FindAnyObjectByType<SlotControlDeck>();
+            yield return null;
+            Assert.That((deck.IsLit(0), deck.IsLit(1), deck.IsLit(2), deck.LeverPress), Is.EqualTo((false, false, false, 0f)), "回す前から光っている");
+            var wrong = 0;
+            var stopped = 0;
+            _cabinet.ReelStopped += reel =>
+            {
+                stopped++;
+                for (var i = 0; i < 3; i++) wrong += deck.IsLit(i) != i > reel ? 1 : 0;
+            };
+            yield return Tap(Key.Space);
+            Assert.That((_cabinet.IsSpinning, deck.IsLit(0), deck.IsLit(1), deck.IsLit(2)), Is.EqualTo((true, true, true, true)), "回っている間に光らない");
+            var pressed = 0f;
+            var until = Time.realtimeSinceStartup + 0.3f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                pressed = Mathf.Max(pressed, deck.LeverPress);
+                yield return null;
+            }
+
+            Assert.That(pressed, Is.GreaterThan(0.5f), "レバーが下がらない");
+            yield return WaitForReelsToStop();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That((stopped, wrong, deck.LeverPress), Is.EqualTo((3, 0, 0f)), "止まった順に消えない、またはレバーが戻らない");
         }
 
         private IEnumerator WaitForReelsToStop()

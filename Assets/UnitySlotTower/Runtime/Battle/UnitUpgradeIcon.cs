@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnitySlotTower.Core.Battle;
-using UnitySlotTower.Core.Ui;
 
 namespace UnitySlotTower.Battle
 {
@@ -22,7 +21,7 @@ namespace UnitySlotTower.Battle
         [Tooltip("units.csv の並びで 0 始まり。")]
         [SerializeField] private int slot;
 
-        [SerializeField] private Image background;
+        [SerializeField] private Graphic background;
         [SerializeField] private Graphic arrow;
         [Tooltip("矢印の後ろの2つ目の矢印（薄い）。")]
         [SerializeField] private Graphic arrowBack;
@@ -32,7 +31,7 @@ namespace UnitySlotTower.Battle
         [SerializeField] private Graphic maxStar;
         [SerializeField] private TMP_Text costText;
         [Tooltip("強化段階の目盛り（左から段階 1, 2, ...）。")]
-        [SerializeField] private Image[] levelPips;
+        [SerializeField] private Graphic[] levelPips;
 
         [Header("強化できる")]
         [SerializeField] private Color readyFill = new Color(1f, 0.8f, 0.28f);
@@ -89,7 +88,7 @@ namespace UnitySlotTower.Battle
             {
                 _shownCost = cost;
                 costText.gameObject.SetActive(cost > 0);
-                costText.SetText(NumericText.YenFormat, cost);
+                costText.SetText("{0}", cost);
             }
 
             Animate(look == Look.Ready);

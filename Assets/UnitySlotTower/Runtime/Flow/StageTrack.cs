@@ -6,8 +6,8 @@ using UnitySlotTower.Ui;
 namespace UnitySlotTower.Flow
 {
     /// <summary>
-    /// ステージの進み具合を丸の列で示す（spec 029 FR-003・FR-006）。終えたステージは金、いまのステージは水色
-    /// （ボス・負けたステージは赤）、まだのステージは暗い丸。ボスのステージは大きい丸に王冠。
+    /// ステージの進み具合を斜めの目盛りの列で示す（spec 029 FR-003・FR-006、形は spec 032 FR-004）。終えたステージは金、
+    /// いまのステージは水色（ボス・負けたステージは赤）、まだのステージは暗い目盛り。ボスのステージは高い目盛りに王冠。
     /// </summary>
     public sealed class StageTrack : MonoBehaviour
     {
@@ -20,12 +20,14 @@ namespace UnitySlotTower.Flow
 
         [SerializeField] private Sprite crown;
 
-        private const float SmallDot = 0.5f;
-        private const float BossDot = 0.86f;
+        private const float SmallHeight = 0.62f;
+        private const float BossHeight = 0.9f;
+        private const float SegmentWidth = 0.86f;
+        private const float SegmentLean = 0.24f;
+        private static readonly Color ClearedShade = new Color(0.9f, 0.68f, 0.25f, 1f);
 
         private NeonFrame[] _dots = System.Array.Empty<NeonFrame>();
         private Image[] _crowns;
-        private Image[] _links;
 
         public int Count => _dots.Length;
         public int Cleared { get; private set; }
@@ -35,7 +37,7 @@ namespace UnitySlotTower.Flow
 
         public bool IsDanger { get; private set; }
 
-        /// <summary>ステージ number（1〜）の丸の色。</summary>
+        /// <summary>ステージ number（1〜）の目盛りの色。</summary>
         public Color DotColor(int number) => _dots[number - 1].color;
 
         public void Configure(Sprite crownSprite) => crown = crownSprite;
@@ -54,17 +56,15 @@ namespace UnitySlotTower.Flow
                 var number = i + 1;
                 var done = number <= cleared;
                 var now = number == current;
-                var radius = ((RectTransform)_dots[i].transform).rect.width * 0.5f;
                 _dots[i].color = done ? ClearedColor : now ? nowColor : EmptyFill;
                 var line = done ? new Color(1f, 0.93f, 0.62f) : now ? Color.Lerp(nowColor, Color.white, 0.35f) : EmptyLine;
-                _dots[i].Configure(radius, height * 0.045f, line, now ? height * 0.32f : 0f, now ? 0.7f : 0f, 0f, 0f);
-                _dots[i].transform.localScale = Vector3.one * (now ? 1.18f : 1f);
+                _dots[i].Shade(done ? ClearedShade : Color.white, done || now ? 0.35f : 0f);
+                _dots[i].Configure(0f, height * 0.045f, line, now ? height * 0.32f : 0f, now ? 0.7f : 0f, 0f, 0f);
                 if (_crowns[i] != null) _crowns[i].color = done ? DarkMark : now ? Color.white : EmptyLine;
-                if (i > 0) _links[i].color = number <= cleared || (now && cleared >= i) ? ClearedColor : EmptyLine;
             }
         }
 
-        /// <summary>ステージ number の丸を弾ませる（1つずつ灯すとき）。</summary>
+        /// <summary>ステージ number の目盛りを弾ませる（1つずつ灯すとき）。</summary>
         public void Pop(int number)
         {
             var dot = _dots[number - 1].gameObject;
@@ -82,28 +82,19 @@ namespace UnitySlotTower.Flow
             var height = root.rect.height;
             _dots = new NeonFrame[count];
             _crowns = new Image[count];
-            _links = new Image[count];
-            var positions = new float[count];
-            for (var i = 0; i < count; i++) positions[i] = count > 1 ? i / (count - 1f) : 0.5f;
-
-            // 線を先に作り、丸の後ろに置く。
-            for (var i = 1; i < count; i++)
-            {
-                _links[i] = RouteNodeIcons.CreateImage($"Link {i}", root, new Vector2(positions[i - 1], 0.5f), new Vector2(positions[i], 0.5f), EmptyLine, null);
-                _links[i].rectTransform.sizeDelta = new Vector2(0f, height * 0.05f);
-            }
-
+            var width = root.rect.width / count;
             for (var i = 0; i < count; i++)
             {
                 var boss = battle.IsBossStage(i + 1);
-                var size = height * (boss ? BossDot : SmallDot);
-                var at = new Vector2(positions[i], 0.5f);
+                var tall = height * (boss ? BossHeight : SmallHeight);
+                var at = new Vector2((i + 0.5f) / count, 0.5f);
                 var rect = RouteNodeIcons.CreateRect($"Stage {i + 1}", root, at, at);
-                rect.sizeDelta = new Vector2(size, size);
+                rect.sizeDelta = new Vector2(width * SegmentWidth + tall * SegmentLean, tall);
                 _dots[i] = rect.gameObject.AddComponent<NeonFrame>();
                 _dots[i].raycastTarget = false;
+                _dots[i].Slant(tall * SegmentLean);
                 if (!boss || crown == null) continue;
-                _crowns[i] = RouteNodeIcons.CreateImage("Crown", rect, new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.8f), Color.white, crown);
+                _crowns[i] = RouteNodeIcons.CreateImage("Crown", rect, new Vector2(0f, 0.17f), new Vector2(1f, 0.83f), Color.white, crown);
                 _crowns[i].preserveAspect = true;
             }
         }

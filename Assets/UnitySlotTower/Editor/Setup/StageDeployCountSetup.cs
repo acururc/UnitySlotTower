@@ -8,20 +8,19 @@ using UnitySlotTower.Battle;
 namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
-    /// spec 025 FR-003・FR-004: 上端の帯に「旗 + ステージ 3/8」、所持金のつまみの右に「味方の円 + 配置数 5/8」を作り、
+    /// spec 025 FR-003・FR-004: 上端の帯に「旗 + ステージ 3/8」を作り、
     /// OperationBarStatus につないで保存する。spec 021 の配置（Battle HUD Layout）の後に実行する。何度実行しても作り直す。
+    /// 配置数と新しい見た目は GuiBattleSetup（spec 032）が作るので、これを実行したらそちらも実行する。
     /// </summary>
     internal static class StageDeployCountSetup
     {
         private const string StagePlateName = "Stage Plate";
-        private const string DeployPlateName = "Deploy Plate";
 
         [MenuItem("Tools/UnitySlotTower/Setup/Stage And Deploy Count (spec 025)")]
         private static void Build()
         {
             var status = Object.FindAnyObjectByType<OperationBarStatus>(FindObjectsInactive.Include);
-            var tab = GameObject.Find(BattleHudLayoutSetup.DrawerName)?.transform.Find("Tab") as RectTransform;
-            if (status == null || tab == null)
+            if (status == null)
             {
                 Debug.LogError("[SlotTower Setup] Game シーンを開き、Battle HUD Layout (spec 021) の後に実行する。");
                 return;
@@ -44,28 +43,7 @@ namespace UnitySlotTower.Editor.Setup
             triangle.raycastTarget = false;
             var stageText = CopyNumber("Stage", stagePlate.rectTransform, remaining, new Vector2(0.38f, 0f), Vector2.one, "1/8");
 
-            // 所持金のつまみの右に、つまみと同じ地の小さな札（つまみの子なので引き出しと一緒に動く）。
-            Remove(tab, DeployPlateName);
-            var tabImage = tab.GetComponent<Image>();
-            var deployPlate = CreateImage(DeployPlateName, tab, new Vector2(1.04f, 0f), new Vector2(1.5f, 1f),
-                tabImage != null ? tabImage.color : new Color(0.1f, 0.11f, 0.14f, 0.96f), null);
-            var tabOutline = tab.GetComponent<Outline>();
-            if (tabOutline != null)
-            {
-                var outline = deployPlate.gameObject.AddComponent<Outline>();
-                outline.effectColor = tabOutline.effectColor;
-                outline.effectDistance = tabOutline.effectDistance;
-            }
-
-            var knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            var ally = CreateImage("Ally Icon", deployPlate.rectTransform, new Vector2(0.06f, 0.2f), new Vector2(0.32f, 0.8f),
-                Color.white, knob);
-            ally.preserveAspect = true;
-            var moneyText = (TMP_Text)serialized.FindProperty("moneyText").objectReferenceValue;
-            var deployText = CopyNumber("Deployed", deployPlate.rectTransform, moneyText, new Vector2(0.34f, 0f), Vector2.one, "0/8");
-
             serialized.FindProperty("stageText").objectReferenceValue = stageText;
-            serialized.FindProperty("deployText").objectReferenceValue = deployText;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(status.gameObject.scene);

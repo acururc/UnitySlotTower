@@ -107,6 +107,10 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             yield return null;
             Assert.That((result.IsOpen, result.IsClear, battle.IsInputBlocked, cabinet.InputLocked),
                 Is.EqualTo((true, false, true, true)), "ゲームオーバーのリザルトが開かない／到達ステージが違う／操作を止めない");
+            // spec 032 AC-005: 所持金、コインの順に数え上げる。ボタンは待たずに押せる。
+            Assert.That((result.IsPresenting, result.StageRetryButton.interactable), Is.EqualTo((true, true)), "数え上げの間にボタンを押せない");
+            var counted = Time.realtimeSinceStartup + 5f;
+            while (result.IsPresenting && Time.realtimeSinceStartup < counted) yield return null;
             Assert.That((Text(result, "moneyText"), Text(result, "slotCoinsText")),
                 Is.EqualTo(("¥" + oldState.Money.Coins, oldState.Coins.Coins.ToString())), "所持金・コインの表示が違う");
             var track = result.Track;
