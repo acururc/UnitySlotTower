@@ -12,6 +12,7 @@ using UnityEngine.UI;
 using UnitySlotTower.Battle;
 using UnitySlotTower.Core.Simulation;
 using UnitySlotTower.Core.Slot;
+using UnitySlotTower.Flow;
 using UnitySlotTower.Slot;
 
 namespace UnitySlotTower.Tests.PlayMode.Battle
@@ -213,6 +214,19 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             var topCorners = new Vector3[4];
             top.GetWorldCorners(topCorners);
             Assert.That(topCorners[0].y, Is.EqualTo(cabinetCorners[1].y).Within(1f), "上の暗幕の下端が筐体の上端に合わない");
+
+            // 一時停止とヘルプの間は、暗幕と矢印が上に重ならない。再開すると戻る。
+            var help = Object.FindAnyObjectByType<HelpScreen>();
+            _battle.SetPaused(true);
+            help.Open();
+            yield return null;
+            yield return null;
+            Assert.That((help.IsOpen, guide.IsShown, top.gameObject.activeInHierarchy), Is.EqualTo((true, false, false)),
+                "ヘルプの上に案内の暗幕と矢印が重なる");
+            _battle.SetPaused(false);
+            yield return null;
+            yield return null;
+            Assert.That((help.IsOpen, guide.IsShown), Is.EqualTo((false, true)), "再開しても案内が戻らない");
 
             var tick = _battle.Field.Tick;
             yield return new WaitForSeconds(0.5f);

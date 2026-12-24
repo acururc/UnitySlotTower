@@ -74,6 +74,8 @@ namespace UnitySlotTower.Editor.Setup
 
             var serialized = new SerializedObject(guide);
             serialized.FindProperty("cabinet").objectReferenceValue = cabinet;
+            // 一時停止・ヘルプの間は案内を隠す。
+            serialized.FindProperty("battle").objectReferenceValue = Object.FindAnyObjectByType<BattleController>(FindObjectsInactive.Include);
             var shadeArray = serialized.FindProperty("shades");
             shadeArray.arraySize = shades.Length;
             for (var i = 0; i < shades.Length; i++)
