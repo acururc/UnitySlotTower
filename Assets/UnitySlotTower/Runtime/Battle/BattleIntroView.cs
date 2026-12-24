@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,18 +10,15 @@ using UnitySlotTower.Ui;
 namespace UnitySlotTower.Battle
 {
     /// <summary>
-    /// 戦闘マスの開始の演出（FR-019、plan 17.2、T361）。演出のあいだ、敵の出口から各経路を光の粒が走り、
-    /// 暗い背景から盤面を見せた後、中央のマスの種類の絵が消える。進み具合は <see cref="BattleNodeRun.IntroProgress"/>（戦闘の時計）に合わせるので、
+    /// 戦闘マスの開始の演出（FR-019、plan 17.2、T361）。前半は暗い盤面の中央に帯を出し、帯が閉じてから、
+    /// 床の矢印が敵の出口から本拠地へ順に灯って進路を見せる（2026-12-24。帯と重ねない）。進み具合は <see cref="BattleNodeRun.IntroProgress"/>（戦闘の時計）に合わせるので、
     /// 一時停止中は止まる。操作は受け付けない（拒否は <see cref="BattleController.IsInputBlocked"/>）。
     /// </summary>
     public sealed class BattleIntroView : MonoBehaviour
     {
-        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-
         [SerializeField] private BattleController battle;
         [SerializeField] private BattleFieldView fieldView;
         [SerializeField] private Camera battleCamera;
-        [SerializeField] private Material primitiveMaterial;
         [Tooltip("中央の帯の入れ物（透明度で出し入れする）。実行時に盤面の中央へ置き直す。")]
         [SerializeField] private CanvasGroup playGroup;
         [Tooltip("旧表示の印。常に非表示。")]
@@ -40,21 +36,14 @@ namespace UnitySlotTower.Battle
         [Tooltip("盤面を覆う暗さ（帯が出ている間）。")]
         [SerializeField, Range(0f, 1f)] private float boardShade = 0.55f;
 
-        [Tooltip("経路の線（黄・水色）に紛れないよう白に近い色。")]
-        [SerializeField] private Color groundLightColor = new Color(1f, 1f, 0.85f);
-        [SerializeField] private Color airLightColor = new Color(0.85f, 1f, 1f);
-        [Tooltip("1経路あたりの光の粒の数（先頭が一番大きい）。")]
-        [SerializeField, Min(1)] private int lightsPerPath = 5;
-        [Tooltip("粒の間隔（経路の長さに対する割合）。")]
-        [SerializeField, Range(0f, 0.2f)] private float lightSpacing = 0.05f;
-        [SerializeField] private float lightSize = 0.7f;
-        [Tooltip("光が経路の端まで走り切るのは演出のこの割合の時点。")]
-        [SerializeField, Range(0.1f, 1f)] private float runPortion = 0.85f;
-        [Tooltip("暗い背景が消え始めるのは演出のこの割合の時点。")]
+        [Tooltip("帯を見せるのは演出のこの割合まで。残りで進路を見せる。")]
+        [SerializeField, Range(0.1f, 1f)] private float bandPortion = 0.55f;
+        [Tooltip("進路の光が出口から本拠地まで走り切るのは演出のこの割合の時点（帯が閉じたときに走り始める）。")]
+        [SerializeField, Range(0.1f, 1f)] private float routePortion = 0.96f;
+        [Tooltip("暗い背景が消え始めるのは帯の時間のこの割合の時点。")]
         [SerializeField, Range(0.05f, 1f)] private float openPortion = 0.3f;
-        [Tooltip("盤面の暗さは、演出のこの割合の少し前（-0.1）までになくす。")]
+        [Tooltip("盤面の暗さは、帯の時間のこの割合の少し前（-0.1）までになくす。")]
         [SerializeField, Range(0f, 1f)] private float fadeFrom = 0.75f;
-        [SerializeField] private float groundLightHeight = 0.25f;
 
         private static readonly Color BandFill = new Color(0.012f, 0.05f, 0.085f, 0.985f);
         private static readonly Color BossBandFill = new Color(0.1f, 0.008f, 0.014f, 0.985f);
@@ -62,7 +51,7 @@ namespace UnitySlotTower.Battle
         private const float BandOpenPortion = 0.1f;
         private const float SlidePortion = 0.2f;
         private const float ClosePortion = 0.1f;
-        // ボスの印は大きい所から叩きつけ、着いたら帯を揺らす（演出の割合）。
+        // ボスの印は大きい所から叩きつけ、着いたら帯を揺らす（帯の時間の割合）。
         private const float SlamFrom = 0.06f;
         private const float SlamTo = 0.13f;
         private const float ShakePortion = 0.12f;
@@ -71,10 +60,6 @@ namespace UnitySlotTower.Battle
         private static readonly Vector2 BossMarkMin = new Vector2(0.17f, 0.35f);
         private static readonly Vector2 BossMarkMax = new Vector2(0.53f, 0.98f);
 
-        private readonly List<Transform> _lights = new List<Transform>();
-        private readonly List<Renderer> _renderers = new List<Renderer>();
-        private MaterialPropertyBlock _block;
-        private Transform _root;
         private BattleNodeRun _shownRun;
         private bool _shown;
         private RectTransform _boardOverlay;
@@ -128,9 +113,6 @@ namespace UnitySlotTower.Battle
 
         private void Awake()
         {
-            _block = new MaterialPropertyBlock();
-            _root = new GameObject("Intro Lights").transform;
-            _root.SetParent(fieldView.transform, false);
             BuildPresentation();
             SetPlayVisible(false);
         }
@@ -165,8 +147,8 @@ namespace UnitySlotTower.Battle
             }
 
             var progress = (float)run.IntroProgress;
-            UpdateLights(run.Map, progress);
-            UpdatePlay(progress);
+            fieldView.SweepPaths(Mathf.InverseLerp(bandPortion, routePortion, progress));
+            UpdatePlay(Mathf.Clamp01(progress / bandPortion));
         }
 
         private void Begin(BattleNodeRun run)
@@ -174,7 +156,6 @@ namespace UnitySlotTower.Battle
             fieldView.ShowAllPaths();
             _shownRun = run;
             _shown = true;
-            EnsureLights(run.Map.Paths.Count * lightsPerPath);
             FitOverlay();
             _dark.gameObject.SetActive(true);
             _nodeName.GetComponent<TextModeLabel>().SetIds(battle.NodeKind switch
@@ -210,57 +191,12 @@ namespace UnitySlotTower.Battle
             if (fieldView.ShowingAllPaths) fieldView.EndAllPaths();
             _shown = false;
             _shownRun = null;
-            for (var i = 0; i < _lights.Count; i++)
-            {
-                _lights[i].gameObject.SetActive(false);
-            }
-
             SetPlayVisible(false);
             _dark.gameObject.SetActive(false);
             if (lights != null) lights.ClearMood();
         }
 
-        private void UpdateLights(BattleMap map, float progress)
-        {
-            var run = progress / runPortion;
-            var index = 0;
-            for (var p = 0; p < map.Paths.Count; p++)
-            {
-                var path = map.Paths[p];
-                var color = path.IsAir ? airLightColor : groundLightColor;
-                for (var k = 0; k < lightsPerPath; k++, index++)
-                {
-                    var light = _lights[index];
-                    var along = run - k * lightSpacing;
-                    if (along < 0f || along > 1f)
-                    {
-                        light.gameObject.SetActive(false);
-                        continue;
-                    }
-
-                    light.gameObject.SetActive(true);
-                    light.position = Along(path, along);
-                    light.localScale = Vector3.one * (lightSize * (1f - k / (float)(lightsPerPath + 1)));
-                    _block.SetColor(BaseColor, color);
-                    _renderers[index].SetPropertyBlock(_block);
-                }
-            }
-        }
-
-        // 経路の先頭（出現口）を 0、最後（ゴール）を 1 とした位置のワールド座標。
-        private Vector3 Along(MapPath path, float t)
-        {
-            var cells = path.Cells;
-            var position = t * (cells.Count - 1);
-            var a = Mathf.Clamp(Mathf.FloorToInt(position), 0, cells.Count - 1);
-            var b = Mathf.Min(a + 1, cells.Count - 1);
-            var f = position - a;
-            var x = Mathf.Lerp(cells[a].X, cells[b].X, f);
-            var y = Mathf.Lerp(cells[a].Y, cells[b].Y, f);
-            var world = fieldView.PositionToWorld(x, y, path.IsAir);
-            return path.IsAir ? world : world + fieldView.transform.up * groundLightHeight;
-        }
-
+        // progress は帯の時間の中の割合。1 で帯は閉じ切っている。
         private void UpdatePlay(float progress)
         {
             // 盤面は初めから暗く透けて見える。明るくなり切ってから帯を消す。全体の時計は intro_seconds のまま。
@@ -289,7 +225,7 @@ namespace UnitySlotTower.Battle
 
             _stageNumber.rectTransform.anchoredPosition = new Vector2(slide, 0f);
             _dark.color = color;
-            playGroup.alpha = 1f;
+            playGroup.alpha = progress < 1f ? 1f : 0f;
         }
 
         private static float EaseOut(float t)
@@ -545,28 +481,6 @@ namespace UnitySlotTower.Battle
             if (playGroup.gameObject.activeSelf != visible)
             {
                 playGroup.gameObject.SetActive(visible);
-            }
-        }
-
-        private void EnsureLights(int count)
-        {
-            while (_lights.Count < count)
-            {
-                var light = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                light.name = "Intro Light";
-                // 配置の当たり判定（マスの選択）を邪魔しない。
-                Destroy(light.GetComponent<Collider>());
-                light.transform.SetParent(_root, false);
-                var lightRenderer = light.GetComponent<Renderer>();
-                if (primitiveMaterial != null)
-                {
-                    lightRenderer.sharedMaterial = primitiveMaterial;
-                }
-
-                lightRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                light.SetActive(false);
-                _lights.Add(light.transform);
-                _renderers.Add(lightRenderer);
             }
         }
     }

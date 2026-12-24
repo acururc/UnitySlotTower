@@ -63,14 +63,14 @@ namespace UnitySlotTower.Tests.EditMode.Data
         }
 
         [Test]
-        [Description("FR-019, plan 17.2: 開始の演出の秒数を読む（プロジェクトの表は仮 2 秒）")]
+        [Description("FR-019, plan 17.2: 開始の演出の秒数を読む（プロジェクトの表は 3.2 秒、spec 029 FR-003）")]
         public void Intro_Seconds_Are_Read()
         {
             var text = File.ReadAllText(Path.Combine(TablePaths.Root, "game_config.csv"));
 
             Assert.That((GameConfig.Load(CsvParser.Parse("game_config.csv", ValidConfig.Replace("intro_seconds,2", "intro_seconds,1.5"))).IntroSeconds,
                     GameConfig.Load(CsvParser.Parse("game_config.csv", text)).IntroSeconds),
-                Is.EqualTo((1.5, 2.0)));
+                Is.EqualTo((1.5, 3.2)));
         }
 
         [Test]

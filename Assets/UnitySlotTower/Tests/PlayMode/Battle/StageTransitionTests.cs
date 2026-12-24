@@ -141,10 +141,14 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That(_fieldView.IsExitFlashing(exit), Is.False);
 
             var limit = Time.realtimeSinceStartup + 10f;
-            while (_battle.Run.IntroProgress < 0.65 && Time.realtimeSinceStartup < limit) yield return null;
+            while (_battle.Run.IntroProgress < 0.4 && Time.realtimeSinceStartup < limit) yield return null;
             yield return null;
-            Assert.That((intro.BackgroundAlpha, intro.IconAlpha), Is.EqualTo((0f, 1f)),
-                "絵を残して盤面を先に見せない");
+            Assert.That((intro.BackgroundAlpha, intro.IconAlpha, _fieldView.PathSweep), Is.EqualTo((0f, 1f, 0f)),
+                "絵を残して盤面を先に見せない、または帯の下で進路の光が走る");
+            while (_battle.Run.IntroProgress < 0.7 && Time.realtimeSinceStartup < limit) yield return null;
+            yield return null;
+            Assert.That(intro.IconAlpha, Is.EqualTo(0f), "帯が閉じる前に進路の光が走る");
+            Assert.That(_fieldView.PathSweep, Is.InRange(0.1f, 0.95f), "帯が閉じた後に進路の光が走らない");
             yield return StageTestUtil.WaitForIntro(_battle);
             yield return null;
             Assert.That((intro.IsShowing, intro.BackgroundAlpha, intro.IconAlpha), Is.EqualTo((false, 0f, 0f)));

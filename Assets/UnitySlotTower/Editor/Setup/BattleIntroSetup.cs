@@ -90,8 +90,6 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("battle").objectReferenceValue = battle;
             serialized.FindProperty("fieldView").objectReferenceValue = field;
             serialized.FindProperty("battleCamera").objectReferenceValue = camera;
-            serialized.FindProperty("primitiveMaterial").objectReferenceValue =
-                new SerializedObject(field).FindProperty("primitiveMaterial").objectReferenceValue;
             serialized.FindProperty("playGroup").objectReferenceValue = group;
             serialized.FindProperty("playMark").objectReferenceValue = mark;
             serialized.ApplyModifiedPropertiesWithoutUndo();

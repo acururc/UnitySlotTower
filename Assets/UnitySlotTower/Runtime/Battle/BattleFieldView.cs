@@ -78,6 +78,9 @@ namespace UnitySlotTower.Battle
             public Vector3[] Points;
             public Quaternion[] Headings;
             public Transform[] Arrows;
+            // 矢印1つにつき腕2本。
+            public Renderer[] Arms;
+            public Color Color;
             public Transform[] Shadows;
             public float Offset;
             public float Remaining;
@@ -817,6 +820,8 @@ namespace UnitySlotTower.Battle
                 _lines.Add(path.Id, line);
                 // Preserve the serialized brightness of the ground cue while drawing it in white.
                 var color = path.IsAir ? airPathColor : Color.white * groundPathColor.maxColorComponent;
+                line.Arms = new Renderer[line.Arrows.Length * 2];
+                line.Color = color;
                 for (var i = 0; i < path.Cells.Count; i++)
                     line.Points[i] = CellToLocal(path.Cells[i]) + Vector3.up * (path.IsAir ? airPathHeight : 0.03f);
                 for (var i = 0; i < segments; i++)
@@ -832,6 +837,7 @@ namespace UnitySlotTower.Battle
                         arm.localPosition = new Vector3(side * 0.065f, 0f, 0f);
                         arm.localRotation = Quaternion.Euler(0f, -side * 45f, 0f);
                         arm.localScale = new Vector3(0.045f, 0.015f, 0.2f);
+                        line.Arms[i * 2 + (side + 1) / 2] = arm.GetComponent<Renderer>();
                     }
                     if (path.IsAir)
                     {
@@ -860,10 +866,12 @@ namespace UnitySlotTower.Battle
             }
         }
 
+        private static readonly Vector3 ShadowSize = new Vector3(0.065f, 0.012f, 0.22f);
+
         private static void ScaleLine(PathLine line, float scale)
         {
             foreach (var arrow in line.Arrows) arrow.localScale = Vector3.one * scale;
-            foreach (var dash in line.Shadows) dash.localScale = new Vector3(0.065f, 0.012f, 0.22f) * scale;
+            foreach (var dash in line.Shadows) dash.localScale = ShadowSize * scale;
         }
 
         public bool IsPathVisible(string id) => _lines.TryGetValue(id, out var line) && line.Root.gameObject.activeSelf && !line.Ending;
@@ -877,6 +885,46 @@ namespace UnitySlotTower.Battle
             PositionArrows(line);
             ScaleLine(line, 1f);
             line.Root.gameObject.SetActive(true);
+        }
+
+        // 進路を見せる光の尾の長さ（マス）と、先頭の矢印の大きさ。
+        private const float SweepTail = 2.5f;
+        private const float SweepGrow = 0.25f;
+        private const float SweepScale = 1.1f;
+        private static readonly Color SweepColor = new Color(1f, 0.16f, 0.1f);
+
+        /// <summary>開始の演出の進路の光が、出口（0）から本拠地（1）までのどこにいるか。</summary>
+        public float PathSweep { get; private set; }
+
+        /// <summary>
+        /// 開始の演出: 矢印を出口から順に出す。先頭は大きく赤く、通り過ぎると元の大きさと色に戻る。
+        /// どの道も同じ時間で本拠地に着く。全部の進路を出している間（<see cref="ShowAllPaths"/>）だけ効く。
+        /// </summary>
+        public void SweepPaths(float progress)
+        {
+            if (!ShowingAllPaths) return;
+            PathSweep = progress;
+            foreach (var line in _lines.Values)
+            {
+                var length = line.Headings.Length;
+                var head = progress * (length + SweepTail);
+                for (var i = 0; i < line.Arrows.Length; i++)
+                {
+                    var behind = head - Mathf.Repeat(i * 0.5f + line.Offset, length);
+                    var glow = behind < 0f ? 0f : 1f - Mathf.Clamp01(behind / SweepTail);
+                    line.Arrows[i].localScale = Vector3.one * (Mathf.Clamp01(behind / SweepGrow) * (1f + SweepScale * glow));
+                    PaintArrow(line, i, Color.Lerp(line.Color, SweepColor, glow));
+                    if (i < line.Shadows.Length)
+                        line.Shadows[i].localScale = ShadowSize * Mathf.Clamp01((head - i * 0.5f - 0.25f) / SweepGrow);
+                }
+            }
+        }
+
+        private void PaintArrow(PathLine line, int arrow, Color color)
+        {
+            _block.SetColor(BaseColor, color);
+            line.Arms[arrow * 2].SetPropertyBlock(_block);
+            line.Arms[arrow * 2 + 1].SetPropertyBlock(_block);
         }
 
         public void ShowAllPaths()
@@ -893,6 +941,7 @@ namespace UnitySlotTower.Battle
             {
                 line.Ending = true;
                 line.Remaining = 0f;
+                for (var i = 0; i < line.Arrows.Length; i++) PaintArrow(line, i, line.Color);
             }
         }
 
