@@ -422,6 +422,45 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
+        [Description("spec 037 FR-006: 強化の面に乗せると次の段で伸びるものだけを「いま→次」で出し、買うとその場で次の中身に替わる。離すか最大で消える")]
+        public IEnumerator Hovering_The_Upgrade_Shows_What_The_Next_Level_Raises()
+        {
+            yield return OpenCards();
+            var preview = Object.FindAnyObjectByType<UnitUpgradePreview>();
+            var content = preview.transform.Find("Content");
+            Assert.That(content.gameObject.activeSelf, Is.False, "乗せる前から出ている");
+
+            var sword = GameObject.Find("Upgrade Icon 1").transform;
+            _battle.Wallet.Add(10000);
+            yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, sword.position), false);
+            Assert.That((preview.Shown, PreviewRow(content, "Attack"), PreviewRow(content, "Speed"), PreviewRow(content, "Hp"), PreviewRow(content, "Block")),
+                Is.EqualTo((UpgradeGains.Attack | UpgradeGains.Speed | UpgradeGains.Hp, "1>2", "2>2.5", "20>28", "")));
+
+            yield return Click(sword);
+            Assert.That((_battle.Upgrades.Level("sword"), preview.Shown, PreviewRow(content, "Block"), PreviewRow(content, "Speed")),
+                Is.EqualTo((2, UpgradeGains.Attack | UpgradeGains.Block | UpgradeGains.Hp, "2>3", "")), "買ったあとに次の段の中身へ替わらない");
+
+            yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, GameObject.Find("Upgrade Icon 4").transform.position), false);
+            Assert.That((preview.Shown, PreviewRow(content, "Buff")), Is.EqualTo((UpgradeGains.Buff | UpgradeGains.Hp, "×2>×2.5")), "隣の札へ移ったとき");
+
+            while (_battle.Upgrades.NextCost("buffer").HasValue) _battle.Upgrades.GrantLevel("buffer");
+            yield return null;
+            Assert.That(content.gameObject.activeSelf, Is.False, "最大の段で出ている");
+
+            yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, sword.position), false);
+            Assert.That(content.gameObject.activeSelf, Is.True);
+            yield return MouseAt(RectTransformUtility.WorldToScreenPoint(null, GameObject.Find("Unit Icon 1").transform.position), false);
+            Assert.That((content.gameObject.activeSelf, preview.Shown), Is.EqualTo((false, UpgradeGains.None)), "離しても残っている");
+        }
+
+        // 板の1行を「いま>次」で読む。出ていなければ空。
+        private static string PreviewRow(Transform content, string name)
+        {
+            var row = content.Find(name);
+            return row.gameObject.activeInHierarchy ? Text(row, "Now") + ">" + Text(row, "Next") : "";
+        }
+
+        [UnityTest]
         public IEnumerator Bar_Shows_Cost_Life_Coins_And_Upgrade_Cost_As_Numbers()
         {
             yield return null;

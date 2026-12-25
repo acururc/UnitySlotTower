@@ -49,6 +49,7 @@ namespace UnitySlotTower.Editor.Setup
             var bar = drawer.CardsRect;
             if (bar.TryGetComponent<Image>(out var back)) back.color = Color.clear;
             for (var i = 0; i < 4; i++) BuildCard(root, bar, i);
+            BuildPreview(root, bar);
             BuildDetail();
             BuildDeck(root, cabinet);
             Assign(Object.FindAnyObjectByType<SlotShowcaseGuide>(FindObjectsInactive.Include), ("battle", Object.FindAnyObjectByType<BattleController>()));
@@ -319,6 +320,98 @@ namespace UnitySlotTower.Editor.Setup
             fields.FindProperty("maxFill").colorValue = Hex("33270a");
             fields.FindProperty("gold").colorValue = Hex("ffd34d");
             fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 強化を買う前の板（spec 037 FR-006、見本 B）。札の枠は RectMask2D の中なので、板はその外（操作部の手前）に置く。
+        private static void BuildPreview(RectTransform root, RectTransform bar)
+        {
+            const string hostName = "Upgrade Preview";
+            Remove(root, hostName);
+            var host = Child(root, hostName);
+            host.SetSiblingIndex(root.Find("Slot Area").GetSiblingIndex());
+
+            var spots = new Object[4];
+            var hovers = new Object[4];
+            for (var i = 0; i < 4; i++)
+            {
+                var x = 86f + i * 288f;
+                // 真ん中の2枚は、買うかどうかを決める所持金に重ならないよう、つまみの上に出す。
+                spots[i] = Point(root, Child(host, $"Spot {i + 1}"), x + 138f, i is 1 or 2 ? 852f : 930f, 0f, 0f, 0f);
+                var name = $"Upgrade Hover {i + 1}";
+                Remove(bar, name);
+                var hover = Lean(At(root, Child(bar, name), x + 166f, 950f, 110f, 172f), Color.clear, Color.white, 5f, Vector4.zero);
+                hover.Shape(UiPanel.Corners.BottomRight, new Vector4(30f, 0f, 0f, 0f) * U).Configure(20f * U, 5f * U, Color.white, 0f, 0f, 0f, 0f);
+                hover.enabled = false;
+                hovers[i] = hover;
+            }
+
+            var content = Point(root, Child(host, "Content"), 224f, 930f, 276f, 200f, 0f);
+            Frame(content, Alpha(Hex("07101c"), NeonFrame.DarkAlpha(0.95f)), Hex("8fe0ff"), 4f, 0f, 12f);
+            var tip = Child(content, "Tip");
+            tip.anchorMin = tip.anchorMax = new Vector2(0.8f, 0f);
+            tip.pivot = new Vector2(0.5f, 1f);
+            tip.sizeDelta = new Vector2(30f, 16f) * U;
+            tip.anchoredPosition = Vector2.zero;
+            var tipMark = Swap<TriangleGraphic>(tip.gameObject);
+            tipMark.Pointing = TriangleGraphic.Direction.Down;
+            tipMark.color = Hex("8fe0ff");
+            tipMark.raycastTarget = false;
+
+            const float rowHeight = 56f;
+            const string speedArt = "Assets/UnitySlotTower/Art/Icons/Kenney/fastForward.png";
+            ImportSprite(speedArt);
+            var icons = new[]
+            {
+                ("Attack", "Assets/UnitySlotTower/Art/Icons/Symbols/fist.png"), ("Speed", speedArt),
+                ("Block", "Assets/UnitySlotTower/Art/Ui/Help/Wall.png"), ("Buff", $"{HudArt}/Role buffer.png"), ("Hp", $"{HudArt}/Life.png"),
+            };
+            var preview = host.gameObject.AddComponent<UnitUpgradePreview>();
+            var fields = new SerializedObject(preview);
+            var rows = fields.FindProperty("rows");
+            rows.arraySize = icons.Length;
+            for (var i = 0; i < icons.Length; i++)
+            {
+                var row = Child(content, icons[i].Item1);
+                row.anchorMin = new Vector2(0f, 1f);
+                row.anchorMax = Vector2.one;
+                row.pivot = new Vector2(0.5f, 1f);
+                row.sizeDelta = new Vector2(-8f * U, rowHeight * U);
+                row.anchoredPosition = Vector2.zero;
+                var highlight = Lean(Child(row, "Highlight"), Alpha(Gold, NeonFrame.LightAlpha(0.16f)), Color.clear, 0f, Vector4.zero);
+                Picture(Part(row, "Icon", 14f, 46f, 46f), icons[i].Item2, Color.white);
+                var now = Number(Part(row, "Now", 66f, 80f, rowHeight).gameObject.AddComponent<TextMeshProUGUI>(), 44f, Hex("aab7c9"), TextAlignmentOptions.MidlineRight);
+                var arrow = Swap<TriangleGraphic>(Part(row, "Arrow", 157f, 16f, 20f).gameObject);
+                arrow.color = Hex("6f86a3");
+                arrow.raycastTarget = false;
+                var next = Number(Part(row, "Next", 184f, 80f, rowHeight).gameObject.AddComponent<TextMeshProUGUI>(), 44f, Hex("5dff8a"), TextAlignmentOptions.MidlineLeft);
+                now.text = next.text = "0";
+                var element = rows.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("root").objectReferenceValue = row;
+                element.FindPropertyRelative("now").objectReferenceValue = now;
+                element.FindPropertyRelative("next").objectReferenceValue = next;
+                element.FindPropertyRelative("highlight").objectReferenceValue = highlight;
+            }
+
+            fields.FindProperty("battle").objectReferenceValue = Object.FindAnyObjectByType<BattleController>();
+            fields.FindProperty("content").objectReferenceValue = content;
+            Array(fields.FindProperty("spots"), spots);
+            Array(fields.FindProperty("hoverFrames"), hovers);
+            fields.FindProperty("rowHeight").floatValue = rowHeight * U;
+            fields.FindProperty("padding").floatValue = 10f * U;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            content.gameObject.SetActive(false);
+            for (var i = 0; i < 4; i++) Assign(bar.Find($"Upgrade Icon {i + 1}").GetComponent<UnitUpgradeIcon>(), ("preview", preview));
+        }
+
+        // 板の行の部品: 左からの px と大きさ、高さは行の中央。
+        private static RectTransform Part(RectTransform row, string name, float x, float w, float h)
+        {
+            var part = Child(row, name);
+            part.anchorMin = part.anchorMax = new Vector2(0f, 0.5f);
+            part.pivot = new Vector2(0f, 0.5f);
+            part.sizeDelta = new Vector2(w, h) * U;
+            part.anchoredPosition = new Vector2(x * U, 0f);
+            return part;
         }
 
         // ---------------- 操作部 ----------------

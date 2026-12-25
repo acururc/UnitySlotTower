@@ -10,8 +10,9 @@ namespace UnitySlotTower.Battle
     /// 札の右の列の強化ボタン（T308、2026-12-03 見本 `Artifacts/design/card-upgrade.html` の案 A）。クリックで1段階強化する。
     /// 強化できるときは金色で矢印が上下に揺れ、光が時々横切る。お金が足りないときは灰色で値段が赤い。
     /// 最大段階では星を出して値段を消す。強化段階は下の目盛り（左から段階 1, 2, ...）。
+    /// カーソルを乗せている間は、次の段で伸びるものの板（<see cref="UnitUpgradePreview"/>）を出す（spec 037 FR-006）。
     /// </summary>
-    public sealed class UnitUpgradeIcon : MonoBehaviour, IPointerClickHandler
+    public sealed class UnitUpgradeIcon : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
     {
         /// <summary>ボタンの見た目の状態。</summary>
         public enum Look { Unknown, Ready, Short, Max }
@@ -20,6 +21,7 @@ namespace UnitySlotTower.Battle
         [SerializeField] private BattleController battle;
         [Tooltip("units.csv の並びで 0 始まり。")]
         [SerializeField] private int slot;
+        [SerializeField] private UnitUpgradePreview preview;
 
         [SerializeField] private Graphic background;
         [SerializeField] private Graphic arrow;
@@ -63,6 +65,21 @@ namespace UnitySlotTower.Battle
             {
                 placementInput.UpgradeSlot(slot);
             }
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (preview != null) preview.Show(slot);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (preview != null) preview.Hide(slot);
+        }
+
+        private void OnDisable()
+        {
+            if (preview != null) preview.Hide(slot);
         }
 
         private void LateUpdate()

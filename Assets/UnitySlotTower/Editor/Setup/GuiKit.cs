@@ -256,18 +256,21 @@ namespace UnitySlotTower.Editor.Setup
 
         internal static void ImportArt()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { HudArt }))
-            {
-                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
-                if (importer.textureType == TextureImporterType.Sprite && importer.textureCompression == TextureImporterCompression.Uncompressed) continue;
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.alphaIsTransparency = true;
-                importer.mipmapEnabled = true; // 縮めて出すときのぎざぎざを防ぐ
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
-            }
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { HudArt })) ImportSprite(AssetDatabase.GUIDToAssetPath(guid));
+        }
+
+        /// <summary>絵を UI のスプライトとして取り込む（済んでいれば何もしない）。</summary>
+        internal static void ImportSprite(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.textureType == TextureImporterType.Sprite && importer.textureCompression == TextureImporterCompression.Uncompressed) return;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = true; // 縮めて出すときのぎざぎざを防ぐ
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
         }
     }
 }

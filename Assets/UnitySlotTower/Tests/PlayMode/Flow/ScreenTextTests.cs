@@ -104,7 +104,8 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             var onTitle = SceneManager.GetActiveScene().name == GameSession.TitleScene;
             foreach (var text in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (onTitle && text.name == "Logo")
+                // クレジット画面は作者名を文字で出す（spec 036）。
+                if (onTitle && (text.name == "Logo" || PathOf(text.transform).Contains("/Credits Panel/")))
                 {
                     continue;
                 }
