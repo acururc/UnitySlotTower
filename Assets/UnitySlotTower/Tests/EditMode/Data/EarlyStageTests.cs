@@ -79,6 +79,18 @@ namespace UnitySlotTower.Tests.EditMode.Data
             Assert.That(Schedule(3, pattern, map).Spawns.All(s => s.Enemy.IsAir), Is.True);
         }
 
+        [TestCase("sword", 2, false)]
+        [TestCase("sword", 3, true)]
+        [TestCase("tank", 1, true)]
+        [Description("spec 037 AC-002: 最終ボスを止められるのはタンクと、強化3段目からの剣士")]
+        public void Final_Boss_Is_Held_Only_By_Enough_Block(string unitId, int level, bool held)
+        {
+            var units = UnitTable.Load(Table(UnitTable.FileName));
+            var upgrades = UnitUpgradeTable.Load(Table(UnitUpgradeTable.FileName), units);
+            var boss = EnemyTable.Load(Table(EnemyTable.FileName)).Get("final_boss");
+            Assert.That(upgrades.Get(unitId, level).BlockOf(units.Get(unitId)) >= boss.BlockCost, Is.EqualTo(held));
+        }
+
         [TestCase(0, 300)]
         [TestCase(299, 300)]
         [TestCase(300, 300)]

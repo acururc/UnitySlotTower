@@ -35,12 +35,14 @@ namespace UnitySlotTower.Core.Battle
         public bool IsAlive => Hp > 0;
 
         /// <summary>ブロック数。</summary>
-        public int Block => Definition.Block;
+        public int Block { get; private set; }
+
+        internal double AttackSpeedMult { get; private set; } = 1;
 
         /// <summary>バッファーとしての倍率（強化後）。</summary>
         internal double BuffRate { get; private set; }
 
-        /// <summary>ブロック中の敵のブロック消費の合計。<see cref="UnitDefinition.Block"/> を超えない。</summary>
+        /// <summary>ブロック中の敵のブロック消費の合計。<see cref="UnitDefinition.Block"/> を超えない（強化で増えた分を含む <see cref="Block"/> が上限）。</summary>
         public int BlockUsed { get; internal set; }
 
         /// <summary>次に攻撃（回復）できるまでの残りステップ数。</summary>
@@ -78,6 +80,8 @@ namespace UnitySlotTower.Core.Battle
             Atk = upgrade.AtkOf(Definition);
             Def = upgrade.DefOf(Definition);
             BuffRate = upgrade.BuffRateOf(Definition);
+            Block = upgrade.BlockOf(Definition);
+            AttackSpeedMult = upgrade.AttackSpeedMult;
         }
     }
 }

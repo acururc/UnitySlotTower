@@ -876,7 +876,8 @@ namespace UnitySlotTower.Core.Battle
                     unit.Definition.Role, target.Definition.RangedDamageRate));
 
                 unit.AttackCooldownSteps = (int)Math.Round(
-                    unit.Definition.AttackInterval * SimulationClock.StepsPerSecond / (Effects?.SpeedRate ?? 1));
+                    unit.Definition.AttackInterval * SimulationClock.StepsPerSecond /
+                    ((Effects?.SpeedRate ?? 1) * unit.AttackSpeedMult));
                 UnitAttacked?.Invoke(unit, target);
             }
         }

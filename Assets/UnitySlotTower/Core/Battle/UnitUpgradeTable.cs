@@ -3,13 +3,26 @@ using UnitySlotTower.Core.Data;
 
 namespace UnitySlotTower.Core.Battle
 {
+    /// <summary>強化で伸びるもの（spec 037 FR-006）。</summary>
+    [System.Flags]
+    public enum UpgradeGains
+    {
+        None = 0,
+        Attack = 1,
+        Speed = 2,
+        Block = 4,
+        Hp = 8,
+        Buff = 16,
+    }
+
     /// <summary>強化の1段階（plan 5章）。倍率は基本ステータスにかける。</summary>
     public sealed class UnitUpgradeLevel
     {
         /// <summary>表に行がない種類の段階1（倍率1）。</summary>
         public static readonly UnitUpgradeLevel Base = new UnitUpgradeLevel(1, 1, 1, 1, 1, 0);
 
-        internal UnitUpgradeLevel(int level, double hpMult, double atkMult, double defMult, double buffMult, int cost)
+        internal UnitUpgradeLevel(int level, double hpMult, double atkMult, double defMult, double buffMult, int cost,
+            double attackSpeedMult = 1, int blockAdd = 0)
         {
             Level = level;
             HpMult = hpMult;
@@ -17,6 +30,8 @@ namespace UnitySlotTower.Core.Battle
             DefMult = defMult;
             BuffMult = buffMult;
             Cost = cost;
+            AttackSpeedMult = attackSpeedMult;
+            BlockAdd = blockAdd;
         }
 
         public int Level { get; }
@@ -29,6 +44,26 @@ namespace UnitySlotTower.Core.Battle
 
         /// <summary>1つ前の段階からこの段階へ上げる費用（コイン）。段階1では使わない。</summary>
         public int Cost { get; }
+
+        /// <summary>攻撃の速さの倍率（spec 037）。青7の効果とは掛け合わさる。</summary>
+        public double AttackSpeedMult { get; }
+
+        /// <summary>止められる数に足す分（spec 037）。</summary>
+        public int BlockAdd { get; }
+
+        public int BlockOf(UnitDefinition unit) => unit.Block + BlockAdd;
+
+        /// <summary>前の段からこの段へ上げると実際に伸びるもの（攻撃しない職の攻撃などは入らない）。</summary>
+        public UpgradeGains GainsOver(UnitUpgradeLevel previous, UnitDefinition unit)
+        {
+            var gains = UpgradeGains.None;
+            if (AtkOf(unit) > previous.AtkOf(unit)) gains |= UpgradeGains.Attack;
+            if (unit.Atk > 0 && AttackSpeedMult > previous.AttackSpeedMult) gains |= UpgradeGains.Speed;
+            if (BlockOf(unit) > previous.BlockOf(unit)) gains |= UpgradeGains.Block;
+            if (MaxHpOf(unit) > previous.MaxHpOf(unit)) gains |= UpgradeGains.Hp;
+            if (unit.Role == UnitRole.Buff && BuffRateOf(unit) > previous.BuffRateOf(unit)) gains |= UpgradeGains.Buff;
+            return gains;
+        }
 
         /// <summary>この段階の最大 HP（基本値に倍率をかけて四捨五入）。攻撃・防御も同じ。</summary>
         public int MaxHpOf(UnitDefinition unit) => Scale(unit.MaxHp, HpMult);
@@ -110,7 +145,9 @@ namespace UnitySlotTower.Core.Battle
 
                     var row = entry.Value;
                     levels.Add(new UnitUpgradeLevel(entry.Key, row.GetDouble("hp_mult"), row.GetDouble("atk_mult"),
-                        row.GetDouble("def_mult"), row.GetDouble("buff_mult"), row.GetInt("cost")));
+                        row.GetDouble("def_mult"), row.GetDouble("buff_mult"), row.GetInt("cost"),
+                        row.Table.HasColumn("attack_speed_mult") ? row.GetDouble("attack_speed_mult") : 1,
+                        row.Table.HasColumn("block_add") ? row.GetInt("block_add") : 0));
                 }
 
                 upgrades._levels.Add(pair.Key, levels);

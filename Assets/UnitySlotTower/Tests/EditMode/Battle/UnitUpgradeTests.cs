@@ -131,13 +131,40 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             var archer = units.Get("archer");
             var tank = units.Get("tank");
             var buffer = units.Get("buffer");
-            Assert.That(Each(l => l.AtkOf(sword), "sword"), Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
+            Assert.That(Each(l => l.AtkOf(sword), "sword"), Is.EqualTo(new[] { 1, 2, 3, 4, 6 }));
             Assert.That(Each(l => l.AtkOf(archer), "archer"), Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
-            Assert.That(Each(l => l.MaxHpOf(sword), "sword"), Is.EqualTo(new[] { 20, 24, 30, 36, 44 }));
-            Assert.That(Each(l => l.MaxHpOf(tank), "tank"), Is.EqualTo(new[] { 30, 42, 54, 69, 90 }));
+            Assert.That(Each(l => l.MaxHpOf(sword), "sword"), Is.EqualTo(new[] { 20, 28, 38, 50, 64 }));
+            Assert.That(Each(l => l.MaxHpOf(tank), "tank"), Is.EqualTo(new[] { 30, 48, 69, 96, 135 }));
             Assert.That(Each(l => l.AtkOf(tank), "tank"), Is.EqualTo(new[] { 0, 0, 0, 0, 0 }));
             Assert.That(Each(l => (int)System.Math.Round(l.BuffRateOf(buffer) * 10), "buffer"),
                 Is.EqualTo(new[] { 20, 25, 30, 35, 40 }));
+            // spec 037 AC-001: 剣士は速さと止める数、タンクは止める数、弓は HP の伸びが小さい。
+            Assert.That(Each(l => l.MaxHpOf(archer), "archer"), Is.EqualTo(new[] { 8, 9, 10, 10, 12 }));
+            Assert.That(Each(l => (int)System.Math.Round(l.AttackSpeedMult * 100), "sword"), Is.EqualTo(new[] { 100, 125, 125, 160, 200 }));
+            Assert.That(Each(l => (int)System.Math.Round(l.AttackSpeedMult * 100), "archer"), Is.EqualTo(new[] { 100, 100, 100, 100, 100 }));
+            Assert.That(Each(l => l.BlockOf(sword), "sword"), Is.EqualTo(new[] { 2, 2, 3, 3, 4 }));
+            Assert.That(Each(l => l.BlockOf(tank), "tank"), Is.EqualTo(new[] { 3, 3, 3, 5, 6 }));
+            Assert.That(Each(l => l.BlockOf(archer), "archer"), Is.EqualTo(new[] { 0, 0, 0, 0, 0 }));
+        }
+
+        [Test]
+        [Description("spec 037 FR-006: 次の段で実際に伸びるものだけを返す（攻撃しないタンクに攻撃は出ない）")]
+        public void Project_Next_Level_Gains_Match_The_Table()
+        {
+            var units = UnitTable.Load(CsvParser.Parse(UnitTable.FileName,
+                File.ReadAllText(Path.Combine(TablePaths.Root, UnitTable.FileName))));
+            var table = UnitUpgradeTable.Load(CsvParser.Parse(UnitUpgradeTable.FileName,
+                File.ReadAllText(Path.Combine(TablePaths.Root, UnitUpgradeTable.FileName))), units);
+            UpgradeGains Next(string id, int level) => table.Get(id, level + 1).GainsOver(table.Get(id, level), units.Get(id));
+
+            const UpgradeGains strike = UpgradeGains.Attack | UpgradeGains.Hp;
+            Assert.That(new[] { Next("sword", 1), Next("sword", 2), Next("sword", 3), Next("sword", 4) }, Is.EqualTo(new[]
+            {
+                strike | UpgradeGains.Speed, strike | UpgradeGains.Block, strike | UpgradeGains.Speed,
+                strike | UpgradeGains.Speed | UpgradeGains.Block,
+            }));
+            Assert.That(new[] { Next("tank", 1), Next("tank", 3) }, Is.EqualTo(new[] { UpgradeGains.Hp, UpgradeGains.Hp | UpgradeGains.Block }));
+            Assert.That(Next("buffer", 1), Is.EqualTo(UpgradeGains.Hp | UpgradeGains.Buff));
         }
     }
 
@@ -224,6 +251,54 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             deployment.Upgrade("sword");
 
             Assert.That(sword.Hp, Is.EqualTo(1050 + 600));
+        }
+
+        // spec 037 用: 剣士の段階2で速さ2倍・止める数 +1。
+        private static UnitUpgradeTable RoleTable() => BattleFixtures.LoadUpgrades(
+            "unit_id,level,hp_mult,atk_mult,def_mult,buff_mult,cost,attack_speed_mult,block_add\nsword,1,1,1,1,1,0,1,0\nsword,2,1,1,1,1,20,2,1\n");
+
+        [Test]
+        [Description("spec 037 AC-001: 攻撃の速さの倍率だけ、同じ時間に当てる回数が増える")]
+        public void Upgraded_Attack_Speed_Shortens_The_Interval()
+        {
+            int Hits(int level)
+            {
+                var units = BattleFixtures.LoadUnits();
+                var field = BattleFixtures.CreateField("0,melee,S1,g,0\n");
+                var hits = 0;
+                field.UnitAttacked += (u, e) => hits++;
+                field.AddUnit(units.Get("sword"), new GridPoint(1, 0), Facing.Right, RoleTable().Get("sword", level));
+                field.Advance(40);
+                var first = hits;
+                field.Advance((int)System.Math.Round(units.Get("sword").AttackInterval * 60) - 1);
+                return hits - first;
+            }
+
+            Assert.That(Hits(2), Is.GreaterThan(Hits(1)));
+        }
+
+        [Test]
+        [Description("spec 037 AC-002: 敵を止めている最中に強化すると止める数だけ増え、止めた敵は外れない。やり直しで段を戻せば止める数も戻る")]
+        public void Upgraded_Block_Grows_Without_Releasing_The_Blocked_Enemy()
+        {
+            var units = BattleFixtures.LoadUnits();
+            var field = BattleFixtures.CreateField("0,melee,S1,g,0\n");
+            var wallet = new CoinWallet(100);
+            var upgrades = new UnitUpgrades(RoleTable(), wallet);
+            var snapshot = upgrades.Snapshot();
+            var sword = field.AddUnit(units.Get("sword"), new GridPoint(1, 0), Facing.Right, upgrades.Current("sword"));
+            field.Advance(40);
+            Assert.That(field.Enemies[0].BlockedBy, Is.SameAs(sword), "前提: 敵を止めている");
+            var used = sword.BlockUsed;
+
+            upgrades.TryUpgrade("sword");
+            field.ApplyUpgrade("sword", upgrades.Current("sword"));
+            field.Advance(1);
+
+            Assert.That((sword.Block, sword.BlockUsed), Is.EqualTo((units.Get("sword").Block + 1, used)));
+            Assert.That(field.Enemies[0].BlockedBy, Is.SameAs(sword));
+            upgrades.Restore(snapshot);
+            Assert.That(upgrades.Current("sword").BlockOf(units.Get("sword")), Is.EqualTo(units.Get("sword").Block));
         }
 
         [Test]
