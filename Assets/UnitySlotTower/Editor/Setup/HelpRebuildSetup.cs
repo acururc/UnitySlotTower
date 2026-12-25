@@ -1019,35 +1019,87 @@ namespace UnitySlotTower.Editor.Setup
             s.Finish(3.4f);
         }
 
-        // 周りの味方をまとめて攻撃する。
+        // 止めるのに枠を3つ使う。前半はタンク、後半は3段まで強化した剣士（spec 037 FR-002）が止める。どちらも周りの味方ごと攻撃される。
         private static void FinalBossDemo(Stage s)
         {
-            float[] hits = { 0.42f, 0.78f };
-            string[] allies = { "sword", "tank" };
-            for (var i = 0; i < 2; i++)
+            const float front = 148f;
+            const float behind = 56f;
+            const float stop = 202f;
+            const float markY = 49f;
+            float[] starts = { 0f, 0.5f };
+            string[] blockers = { "tank", "sword" };
+
+            for (var i = 0; i < 3; i++)
             {
-                var x = 96f + i * 52f;
-                var ally = s.Body("Ally " + i, allies[i], 1f, out var gauge);
-                ally.At(0f, x, 0f);
-                foreach (var t in hits) ally.At(t, x, 0f).At(t + 0.03f, x - 7f, 0f).At(t + 0.1f, x, 0f);
-                gauge.Bar(0f, 1f).Bar(0.42f, 1f).Bar(0.45f, 0.6f).Bar(0.78f, 0.6f).Bar(0.81f, 0.2f).Bar(0.97f, 0.2f).Bar(1f, 1f);
+                Frame(s.Place("Block " + i, front + (i - 1) * 17f, markY, 14f, 12f), Rgb(223, 230, 240), Rgb(127, 138, 156), 2f, 1.2f);
             }
+
+            for (var p = 0; p < 2; p++)
+            {
+                FinalBossAlly(s, blockers[p] + " Front", blockers[p], front, starts[p]);
+                FinalBossAlly(s, blockers[1 - p] + " Behind", blockers[1 - p], behind, starts[p]);
+            }
+
+            for (var i = 0; i < 3; i++)
+            {
+                var x = front + (i - 1) * 17f;
+                var used = s.Move(s.Box("Used " + i, x, markY, 14f, 12f, Red));
+                foreach (var t in starts)
+                {
+                    var on = t + 0.2f + i * 0.02f;
+                    used.At(t, x, markY, 1f, 0f).At(on, x, markY, 1f, 0f).At(on + 0.015f, x, markY, 1.25f).At(on + 0.045f, x, markY)
+                        .At(t + 0.46f, x, markY).At(t + 0.485f, x, markY, 1f, 0f);
+                }
+            }
+
+            // 後半の剣士の強化の段（5段のうち3段）。札の強化の面と同じ印。
+            var level = s.Group("Level", 95f, markY, 52f, 14f);
+            var marks = new Area(level, 52f, 14f);
+            Image("Arrow", level, marks, 0f, 0f, 14f, 14f, GuiKit.HudArt + "/Upgrade.png", Gold);
+            for (var i = 0; i < 5; i++)
+            {
+                var pip = marks.Place("Pip " + i, 17f + i * 7f, 2.5f, 5f, 9f).gameObject.AddComponent<Image>();
+                pip.color = i < 3 ? Gold : Dim;
+                pip.raycastTarget = false;
+            }
+
+            s.Move(level).At(0f, 95f, markY, 1f, 0f).At(0.5f, 95f, markY, 1f, 0f).At(0.525f, 95f, markY, 1.2f).At(0.56f, 95f, markY)
+                .At(0.96f, 95f, markY).At(0.985f, 95f, markY, 1f, 0f);
 
             var boss = s.Body("Boss", "boss", 0.64f, out _);
-            boss.At(0f, 230f, 0f);
-            foreach (var t in hits) boss.At(t - 0.1f, 230f, 0f).At(t - 0.04f, 240f, 0f).At(t, 216f, 0f).At(t + 0.12f, 230f, 0f);
-            var sweep = s.Move(s.Art("Sweep", "Sweep", 140f, 24f, 130f, 62f));
-            sweep.At(0f, 156f, 24f, 0.8f, 0f);
-            foreach (var t in hits) sweep.At(t - 0.03f, 160f, 24f, 0.8f, 0f).At(t, 146f, 24f).At(t + 0.05f, 134f, 24f).At(t + 0.12f, 128f, 24f, 1f, 0f);
-            for (var i = 0; i < 2; i++)
+            var sweep = s.Move(s.Art("Sweep", "Sweep", 124f, 24f, 165f, 62f));
+            foreach (var t in starts)
             {
-                var x = 96f + i * 52f;
-                var burst = s.Move(s.Art("Burst " + i, "Burst", x, 20f, 46f, 46f));
-                burst.At(0f, x, 20f, 0.3f, 0f);
-                foreach (var t in hits) burst.At(t, x, 20f, 0.3f, 0f).At(t + 0.03f, x, 20f).At(t + 0.13f, x, 20f, 1.05f, 0f);
+                var hit = t + 0.35f;
+                boss.At(t, 345f, 0f, 1f, 0f).At(t + 0.025f, 332f, 0f).At(t + 0.2f, stop, 0f).At(hit - 0.05f, stop, 0f).At(hit - 0.02f, stop + 10f, 0f)
+                    .At(hit, stop - 10f, 0f).At(hit + 0.06f, stop, 0f).At(t + 0.46f, stop, 0f).At(t + 0.485f, stop, 0f, 1f, 0f);
+                sweep.At(t, 132f, 24f, 0.8f, 0f).At(hit - 0.015f, 132f, 24f, 0.8f, 0f).At(hit, 124f, 24f).At(hit + 0.025f, 114f, 24f)
+                    .At(hit + 0.06f, 110f, 24f, 1f, 0f);
             }
 
-            s.Finish(3.4f);
+            for (var i = 0; i < 2; i++)
+            {
+                var x = i == 0 ? behind : front;
+                var burst = s.Move(s.Art("Burst " + i, "Burst", x, 20f, 46f, 46f));
+                foreach (var t in starts)
+                {
+                    var hit = t + 0.35f;
+                    burst.At(t, x, 20f, 0.3f, 0f).At(hit, x, 20f, 0.3f, 0f).At(hit + 0.015f, x, 20f).At(hit + 0.065f, x, 20f, 1.05f, 0f);
+                }
+            }
+
+            s.Finish(7f);
+        }
+
+        // 1周の半分（start から 0.5）だけ出て、ボスの攻撃を1回受ける味方。
+        private static void FinalBossAlly(Stage s, string name, string kind, float x, float start)
+        {
+            var hit = start + 0.35f;
+            var ally = s.Body(name, kind, 0.78f, out var gauge);
+            if (start > 0f) ally.At(0f, x, 0f, 1f, 0f);
+            ally.At(start, x, 0f, 1f, 0f).At(start + 0.025f, x, 0f).At(hit, x, 0f).At(hit + 0.015f, x - 7f, 0f).At(hit + 0.05f, x, 0f)
+                .At(start + 0.46f, x, 0f).At(start + 0.485f, x, 0f, 1f, 0f);
+            gauge.Bar(0f, 1f).Bar(hit, 1f).Bar(hit + 0.015f, 0.6f);
         }
 
         // ---------------- 動きの部品 ----------------
