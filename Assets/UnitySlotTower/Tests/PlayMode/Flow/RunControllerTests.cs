@@ -126,7 +126,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
                     next.Phase),
                 Is.EqualTo((2, 2, 2, "battle_a", true, WavePhase.Intro)));
             Assert.That((state.Life, state.Money.Coins, state.Coins.Coins, _battle.Field.Units.Count),
-                Is.EqualTo((lifeAtEnd, moneyAtEnd, coinsAtEnd, 0)),
+                Is.EqualTo((lifeAtEnd, Mathf.Max(moneyAtEnd, _battle.MinMoney(2)), coinsAtEnd, 0)),
                 "ステージをまたいでライフ・所持金・コインが引き継がれない、または味方が残った");
             Assert.That(next.Summoner.FreeSummons, Is.Zero, "ステージ2で無料の1体が残った");
             Assert.That(CornersVisible(_fieldView.Map), Is.True, $"{_fieldView.Map.Id} の四隅がカメラに収まらない");

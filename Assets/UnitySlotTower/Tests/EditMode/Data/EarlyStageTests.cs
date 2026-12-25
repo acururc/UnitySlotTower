@@ -79,6 +79,21 @@ namespace UnitySlotTower.Tests.EditMode.Data
             Assert.That(Schedule(3, pattern, map).Spawns.All(s => s.Enemy.IsAir), Is.True);
         }
 
+        [TestCase(0, 300)]
+        [TestCase(299, 300)]
+        [TestCase(300, 300)]
+        [TestCase(450, 450)]
+        [Description("spec 031 FR-016: ステージ2の開始時、所持金が ¥300 未満なら ¥300 まで補い、それ以上なら変えない")]
+        public void Stage_2_Starts_With_At_Least_300(int carried, int expected)
+        {
+            var units = UnitTable.Load(Table(UnitTable.FileName));
+            var state = new RunState(GameConfig.Load(Table(GameConfig.FileName)),
+                UnitUpgradeTable.Load(Table(UnitUpgradeTable.FileName), units), SlotRules.Load(Table(SlotRules.FileName)));
+            state.Money.Reset(carried);
+            state.EnsureMoney(Stage(2).MinMoney);
+            Assert.That(state.Money.Coins, Is.EqualTo(expected));
+        }
+
         [TestCase(1)]
         [TestCase(2)]
         [TestCase(3)]

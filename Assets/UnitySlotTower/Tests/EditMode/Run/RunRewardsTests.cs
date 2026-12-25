@@ -205,13 +205,13 @@ namespace UnitySlotTower.Tests.EditMode.Run
         }
 
         [Test]
-        [Description("spec 028 AC-001: 実データは shift の雛形1つ（±1）。抽選表は7図柄すべて 3（合計 21）")]
+        [Description("spec 028 AC-001: 実データは shift の雛形1つ（±2、2026-12-25 に ±1 から変更）。抽選表は7図柄すべて 3（合計 21）")]
         public void Project_Rewards_Are_One_Shift_Template_And_Weights_Are_Equal()
         {
             var run = CreateWithProjectRewards();
 
             Assert.That(run.RewardTable.All.Select(r => (r.Kind, r.Amount, r.Max)),
-                Is.EqualTo(new[] { (RunRewardKind.Shift, 1d, 0) }));
+                Is.EqualTo(new[] { (RunRewardKind.Shift, 2d, 0) }));
             foreach (var symbol in AllSymbols)
             {
                 Assert.That(run.SymbolWeight(symbol), Is.EqualTo(3), symbol.ToString());
@@ -246,11 +246,27 @@ namespace UnitySlotTower.Tests.EditMode.Run
         }
 
         [Test]
+        [Description("spec 028 D7: 幅が ±2 でも、1つの図柄を上げ続けて7回選ぶ間、毎回3枚そろい、重みは1より下がらない")]
+        public void Project_Always_Offers_Three_Cards_Through_A_Run()
+        {
+            for (ulong seed = 1; seed <= 300; seed++)
+            {
+                var run = CreateWithProjectRewards(seed);
+                for (var stage = 1; stage <= 7; stage++)
+                {
+                    var cards = run.DrawRewards(3);
+                    Assert.That(cards.Count, Is.EqualTo(3), $"乱数 {seed}、{stage}回目");
+                    run.ApplyReward(cards.OrderByDescending(c => run.SymbolWeight(c.Symbol)).First());
+                    Assert.That(AllSymbols.Min(s => run.SymbolWeight(s)), Is.GreaterThanOrEqualTo(1));
+                }
+            }
+        }
+
+        [Test]
         [Description("spec 028 FR-002・D4: 重み 1 の図柄は下げに出ず、その札は取れない。上げには出る")]
         public void Symbols_At_Weight_One_Are_Never_Lowered()
         {
             var run = CreateWithProjectRewards();
-            run.ApplyReward(Shift(run, SlotSymbol.Red7, SlotSymbol.Blue7));
             run.ApplyReward(Shift(run, SlotSymbol.Red7, SlotSymbol.Blue7));
             Assert.That(run.SymbolWeight(SlotSymbol.Blue7), Is.EqualTo(1));
 
@@ -270,7 +286,7 @@ namespace UnitySlotTower.Tests.EditMode.Run
         }
 
         [Test]
-        [Description("spec 028 FR-003・AC-001: 札を取ると上げ +1・下げ -1 で合計 21 のまま、効果の強さは変わらない。上限はない。やり直しで戻る")]
+        [Description("spec 028 FR-003・AC-001: 札を取ると上げ +2・下げ -2 で合計 21 のまま、効果の強さは変わらない。上限はない。やり直しで戻る")]
         public void Project_Shift_Moves_One_Weight_And_Restores()
         {
             var run = CreateWithProjectRewards();
@@ -279,7 +295,6 @@ namespace UnitySlotTower.Tests.EditMode.Run
             var downs = new[] { SlotSymbol.Blue7, SlotSymbol.Green7, SlotSymbol.Yellow7, SlotSymbol.Bar, SlotSymbol.Coin, SlotSymbol.White7 };
             foreach (var down in downs)
             {
-                run.ApplyReward(Shift(run, SlotSymbol.Red7, down));
                 run.ApplyReward(Shift(run, SlotSymbol.Red7, down));
             }
 
