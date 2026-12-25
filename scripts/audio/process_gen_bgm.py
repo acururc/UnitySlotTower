@@ -165,7 +165,7 @@ def check():
     files = sorted(glob.glob(os.path.join(LOOPS, "*.ogg")))
     with open(os.path.join(ROOT, "scripts", "audio", "gen_bgm.json"), encoding="utf-8") as f:
         bpm = {t["name"]: t["bpm"] for t in json.load(f)["tracks"]}
-    with concurrent.futures.ProcessPoolExecutor(5) as pool:
+    with concurrent.futures.ProcessPoolExecutor(10) as pool:
         rows = list(pool.map(measure, files, [bpm[re.sub(r"_[a-z]$", "", os.path.basename(p)[:-4])] for p in files]))
     if not rows:
         print("no loops")
@@ -201,7 +201,7 @@ def main():
                     jobs.append((name, found[0], track["seconds"], track["bpm"], os.path.join(temp, name + ".wav")))
                 else:
                     print(f"{name}: not generated")
-        with concurrent.futures.ProcessPoolExecutor(5) as pool:
+        with concurrent.futures.ProcessPoolExecutor(10) as pool:
             rows = list(pool.map(prepare, jobs))
         good = [r for r in rows if r[6] is None]
         # One target for the whole set: lower everything when a peak would not fit.

@@ -2,7 +2,27 @@
  "common": "Instrumental video game background music that loops: steady energy from the first bar to the last, strictly constant tempo, no intro, no build-up from silence, no ending, no final hit, no fade out, no vocals, no speech, no crowd noise, no casino sound effects. Same small-to-big swing band family across a five-track set: upright walking bass, piano, jazz drum kit, brass section. Leave room for sound effects: no piercing high lead.",
  "takes": {
   "a": "Arrangement focus: piano and rhythm section carry the theme.",
-  "b": "Arrangement focus: brass and saxophone carry the theme."
+  "b": "Arrangement focus: brass and saxophone carry the theme.",
+  "c": {
+   "common": "Instrumental video game background music that loops: steady energy from the first bar to the last, strictly constant tempo in 4/4 with a clearly audible beat, no intro, no build-up from silence, no breakdown, no quiet section, no stop or pause at any point, the full band plays all the way through, no ending, no final hit, no fade out, no vocals, no speech, no crowd noise. Leave room for sound effects: no piercing high lead, no loud isolated noises. World: a ruined, abandoned casino in a dusty post-apocalyptic wasteland. Same band across a five-track set: detuned worn-out saloon piano, dry upright bass, gritty baritone and slide guitar, dusty loose drum kit with scrap-metal percussion, distant worn trumpet. Bleak and weathered, yet with a trace of old casino jazz and blues.",
+   "prompts": {
+    "title": "lonely dark desert blues for a title screen, a dead casino at dusk with sand blowing through it, slow swaying groove, desolate but inviting, around 110 BPM",
+    "battle_early": "dusty wasteland blues-jazz battle music, scavengers defending the ruins, stomping groove, gritty guitar riff, walking bass, wary tension, around 140 BPM",
+    "battle_late": "faster driving wasteland battle music, galloping scrap percussion, distorted baritone guitar riffs, urgent bass, harsher and more desperate, around 160 BPM",
+    "mid_boss": "menacing wasteland boss battle music, heavy low guitar riff, pounding junkyard drums, ominous low piano, a hulking beast out of the ruins, minor key, around 150 BPM",
+    "final_boss": "full-power post-apocalyptic final boss battle music, fastest and thickest track of the set, roaring distorted guitars, relentless drums, furious broken-saloon piano, tragic minor-key brass, last stand at the end of the world, around 180 BPM"
+   }
+  },
+  "d": {
+   "common": "Instrumental video game background music that loops: steady energy from the first bar to the last, strictly constant tempo in 4/4 with a clearly audible beat, no intro, no build-up from silence, no breakdown, no quiet section, no stop or pause at any point, the full band plays all the way through, no ending, no final hit, no fade out, no vocals, no speech, no crowd noise. Leave room for sound effects: no piercing high lead, no loud isolated noises. World: a giant living machine, a casino run by gears, pistons and old automatons. Same band across a five-track set: rhythmic clockwork ticks, gear and piston percussion locked to the beat, pulsing analog synth bass, tight electronic drums, cold metallic mallets, short mechanical brass stabs. Industrial and precise, with a trace of electro-swing casino jazz.",
+   "prompts": {
+    "title": "cool mechanical electro-swing for a title screen, a huge slot machine idling at night, soft clockwork groove, warm synth bass, mysterious metallic mallet melody, around 110 BPM",
+    "battle_early": "clockwork industrial battle music, assembly-line groove, bouncing synth bass, piston snare, playful but cold mechanical tension, around 140 BPM",
+    "battle_late": "faster industrial electronic battle music, machinery running at overload, driving sequenced bass, hammering metal percussion, sharp brass stabs, rising danger, around 160 BPM",
+    "mid_boss": "menacing industrial boss battle music, a colossal war machine approaching, heavy grinding synth bass riff, massive piston hits on the beat, alarm-like low brass, minor key, around 150 BPM",
+    "final_boss": "full-power industrial final boss battle music, fastest and thickest track of the set, the core of the machine going berserk, relentless mechanical drums, furious arpeggiated synths, distorted bass, dark minor-key brass, around 180 BPM"
+   }
+  }
  },
  "tracks": [
   {
