@@ -329,7 +329,7 @@ namespace UnitySlotTower.Battle
             }
 
             // キーボードで動かしたカーソル・向きを、止まっているマウスが上書きしないよう、動いたときだけ追う。
-            if (pointerMoved && deployment.Phase == DeployPhase.ChoosingCell && TryGetCell(pointer, out var hovered))
+            if (pointerMoved && deployment.Phase == DeployPhase.ChoosingCell && IsFieldPress(pointer) && TryGetCell(pointer, out var hovered))
             {
                 deployment.SetCursor(hovered);
             }
@@ -367,7 +367,8 @@ namespace UnitySlotTower.Battle
             {
                 _ignoreRelease = false;
             }
-            else if (deployment.Phase == DeployPhase.ChoosingCell && TryGetCell(pointer, out var dropped))
+            // つまみや札の上で離したときは、裏のマスを選ばない（札を選んだまま閉じられる。2026-12-25）。
+            else if (deployment.Phase == DeployPhase.ChoosingCell && IsFieldPress(pointer) && TryGetCell(pointer, out var dropped))
             {
                 deployment.SetCursor(dropped);
                 if (!deployment.ChooseCell()) GameAudio.Play(SoundId.Reject);
@@ -389,7 +390,7 @@ namespace UnitySlotTower.Battle
         }
 
         /// <summary>
-        /// 戦闘フィールドの上のクリックか。いちばん上の UI の当たりがボタンならボタンの操作として扱う
+        /// 戦闘フィールドの上のクリックか。いちばん上の UI の当たりがボタンか札の列ならその操作として扱う
         /// （文字あり版では状態の帯のボタンが戦闘フィールドに重なる、plan 16.13）。押した瞬間と、向き選びでポインターが動いたときだけ呼ぶ。
         /// </summary>
         private bool IsFieldPress(Vector2 pointer)
@@ -409,7 +410,13 @@ namespace UnitySlotTower.Battle
             _uiPointer.position = pointer;
             _uiHits.Clear();
             events.RaycastAll(_uiPointer, _uiHits);
-            return _uiHits.Count == 0 || _uiHits[0].gameObject.GetComponentInParent<UnityEngine.UI.Selectable>() == null;
+            if (_uiHits.Count == 0)
+            {
+                return true;
+            }
+
+            var top = _uiHits[0].gameObject;
+            return top.GetComponentInParent<UnityEngine.UI.Selectable>() == null && top.GetComponentInParent<CardDrawer>() == null;
         }
 
         private bool TryGetCell(Vector2 screen, out GridPoint cell)

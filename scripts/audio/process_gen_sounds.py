@@ -114,13 +114,13 @@ def limit(x, rate, gain, loop):
     return out
 
 
-def level(x, rate, loop):
-    """Bring the loudest 50 ms to LEVEL, with at most 9 dB of peak limiting (16 dB for the ticking loop)."""
+def level(x, rate, loop, most):
+    """Bring the loudest 50 ms to LEVEL, with at most `most` dB of peak limiting."""
     base = PEAK / peak(x)
     wanted = LEVEL / loudest(x, rate)
     if wanted <= base:
         return [v * wanted for v in x]
-    for step in range(0, 17 if loop else 10):
+    for step in range(0, most + 1):
         out = limit(x, rate, base * 10 ** (step / 20), loop)
         if loudest(out, rate) >= LEVEL:
             break
@@ -132,20 +132,20 @@ def items():
     with open(os.path.join(ROOT, "scripts", "audio", "gen_sounds.json"), encoding="utf-8") as f:
         table = json.load(f)
     for s in table["chosen"]:
-        yield s["name"], s["seconds"], os.path.join(ROOT, s["raw"])
+        yield s["name"], s["seconds"], os.path.join(ROOT, s["raw"]), 9
     for s in table["sounds"]:
         found = glob.glob(os.path.join(RAW, "*", s["name"] + ".wav"))
-        yield s["name"], s["seconds"], max(found, key=os.path.getmtime) if found else None
+        yield s["name"], s["seconds"], max(found, key=os.path.getmtime) if found else None, s.get("limit_db", 9)
 
 
-def build(name, seconds, raw):
+def build(name, seconds, raw, most):
     if raw is None:
         return "no raw file"
     x, rate = read(raw)
     if peak(x) < 0.02:
         return f"raw is almost silent (peak {peak(x):.4f})"
     x = make_loop(x, rate, seconds) if name == LOOP else shape(x, rate, seconds)
-    write(os.path.join(OUT, f"gen_{name}.wav"), level(x, rate, name == LOOP), rate)
+    write(os.path.join(OUT, f"gen_{name}.wav"), level(x, rate, name == LOOP, most), rate)
     return None
 
 
@@ -178,10 +178,10 @@ def main():
     only_check = "--check" in args
     names = [a for a in args if a != "--check"]
     failed = 0
-    for name, seconds, raw in items():
+    for name, seconds, raw, most in items():
         if names and name not in names:
             continue
-        error = None if only_check else build(name, seconds, raw)
+        error = None if only_check else build(name, seconds, raw, most)
         bad, info = check(name, seconds) if error is None else ([error], "")
         failed += bool(bad)
         print(f"{'NG' if bad else 'ok'} {name}: {info} {'; '.join(bad)}")

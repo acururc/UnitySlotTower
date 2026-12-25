@@ -34,7 +34,8 @@
    "style": "B",
    "gen_seconds": 3,
    "seconds": 1.0,
-   "prompt": "slot reels spinning continuously, fast soft electronic ticking whirr, perfectly steady level and pitch from start to end, not shrill, no start or stop sound"
+   "prompt": "slot reels spinning continuously, fast soft electronic ticking whirr, perfectly steady level and pitch from start to end, not shrill, no start or stop sound",
+   "limit_db": 16
   },
   {
    "name": "reel_stop",
@@ -234,7 +235,7 @@
    "style": "A",
    "gen_seconds": 0.7,
    "seconds": 0.35,
-   "prompt": "small monster popping and vanishing in a puff"
+   "prompt": "small enemy defeated, dry snappy electronic pop then quick light sparkle vanish, clean, not wet, no squelch, no splat, no gore"
   },
   {
    "name": "enemy_defeat_2",
@@ -242,7 +243,7 @@
    "style": "A",
    "gen_seconds": 0.7,
    "seconds": 0.35,
-   "prompt": "small monster bursting and dissolving, slightly lower variation"
+   "prompt": "small enemy defeated, dry punchy arcade knockout pop with a short falling digital zip, slightly lower, clean, not wet, no squelch, no splat, no gore"
   },
   {
    "name": "enemy_defeat_3",
@@ -250,7 +251,8 @@
    "style": "A",
    "gen_seconds": 0.7,
    "seconds": 0.35,
-   "prompt": "small monster popping with a crunchy burst, variation"
+   "prompt": "small enemy defeated, dry crisp burst like a small block shattering into light particles, clean, not wet, no squelch, no splat, no gore",
+   "limit_db": 16
   },
   {
    "name": "boss_defeat",

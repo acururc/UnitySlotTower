@@ -155,6 +155,39 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((unit.Definition.Id, unit.Cell, unit.Facing), Is.EqualTo(("sword", target, Facing.Left)));
         }
 
+        [UnityTest, Description("2026-12-25: 札を選んだままつまみを押すと、札だけが閉じ、裏のマスには何もしない")]
+        public IEnumerator Closing_The_Cards_While_Choosing_A_Cell_Keeps_The_Selection()
+        {
+            var drawer = Object.FindAnyObjectByType<CardDrawer>();
+            var icon = System.Array.Find(Object.FindObjectsByType<UnitBarIcon>(FindObjectsSortMode.None), i => i.name == "Unit Icon 1");
+            yield return Click(icon.transform);
+            var target = FirstPlaceableCell();
+            yield return MouseAt(CellScreen(target), false);
+            var deployment = _battle.Deployment;
+            Assert.That((deployment.Phase, deployment.Cursor), Is.EqualTo((DeployPhase.ChoosingCell, target)));
+
+            var rejects = 0;
+            void Count(UnitySlotTower.Core.Audio.SoundId id) { if (id == UnitySlotTower.Core.Audio.SoundId.Reject) rejects++; }
+            GameAudio.Requested += Count;
+            try
+            {
+                yield return Click(drawer.TabButton.transform);
+            }
+            finally
+            {
+                GameAudio.Requested -= Count;
+            }
+
+            Assert.That(drawer.IsOpening, Is.False, "札が閉じない");
+            Assert.That((deployment.Phase, deployment.Selected?.Id, deployment.Cursor, rejects),
+                Is.EqualTo((DeployPhase.ChoosingCell, "sword", target, 0)), "つまみの裏のマスに触れた");
+
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return MouseAt(CellScreen(target), true);
+            yield return MouseAt(CellScreen(target), false);
+            Assert.That((deployment.Phase, deployment.Cursor), Is.EqualTo((DeployPhase.ChoosingFacing, target)), "閉じたあとに置けない");
+        }
+
         [UnityTest]
         public IEnumerator Clicking_Near_The_Cell_While_Choosing_The_Facing_Returns_To_Choosing_A_Cell()
         {
