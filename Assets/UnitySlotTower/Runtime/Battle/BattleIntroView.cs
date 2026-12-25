@@ -115,6 +115,7 @@ namespace UnitySlotTower.Battle
         {
             BuildPresentation();
             SetPlayVisible(false);
+            gameObject.AddComponent<BossEntranceView>().Build(battle, fieldView, battleCamera, lights, _boardOverlay, FitOverlay, bossMark, bandSprite);
         }
 
         private void LateUpdate()

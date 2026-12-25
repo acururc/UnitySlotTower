@@ -12,5 +12,9 @@ namespace UnitySlotTower.Battle
         public const float EdgeFlash = 0.45f;
         public const float VictoryBand = 1.2f;
         public const float HitFlash = 0.12f;
+        /// <summary>ボスの登場（spec 034、実時間）: 警告 → 帯と進路 → ボスが現れる。それぞれの終わりの時刻。</summary>
+        public const float BossWarning = 0.5f;
+        public const float BossNotice = 1.3f;
+        public const float BossEntrance = 1.8f;
     }
 }

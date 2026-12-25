@@ -84,6 +84,8 @@ namespace UnitySlotTower.Battle
             public float Offset;
             public float Remaining;
             public double LastSpawn = double.NegativeInfinity;
+            // ボスの登場で赤く塗ったまま（spec 034）。
+            public bool Red;
         }
 
         private readonly Dictionary<string, PathLine> _lines = new Dictionary<string, PathLine>();
@@ -880,6 +882,11 @@ namespace UnitySlotTower.Battle
         {
             if (!_lines.TryGetValue(id, out var line)) return;
             line.Remaining = ShowingAllPaths ? float.PositiveInfinity : Mathf.Max(0f, seconds);
+            if (line.Red)
+            {
+                line.Red = false;
+                for (var i = 0; i < line.Arrows.Length; i++) PaintArrow(line, i, line.Color);
+            }
             PositionArrows(line);
             ScaleLine(line, 1f);
             line.Root.gameObject.SetActive(true);
@@ -919,6 +926,41 @@ namespace UnitySlotTower.Battle
                 }
             }
         }
+
+        // ボスの道の矢印の大きさ（灯り切ったあと）。先頭はこれより大きい。
+        private const float BossArrowScale = 1.5f;
+
+        /// <summary>
+        /// ボスの登場（spec 034 FR-003）: ボスが通る道だけ、矢印を出口（0）から本拠地（1）まで順に赤く灯して残す。
+        /// 終わったら <see cref="EndBossPath"/>。
+        /// </summary>
+        public void LightBossPath(string id, float progress)
+        {
+            if (!_lines.TryGetValue(id, out var line)) return;
+            line.Remaining = float.PositiveInfinity;
+            line.Root.gameObject.SetActive(true);
+            PositionArrows(line);
+            var length = line.Headings.Length;
+            var head = progress * (length + 1f);
+            for (var i = 0; i < line.Arrows.Length; i++)
+            {
+                var behind = head - Mathf.Repeat(i * 0.5f + line.Offset, length);
+                var front = 1f - Mathf.Clamp01(behind / SweepTail);
+                line.Arrows[i].localScale = Vector3.one * (Mathf.Clamp01(behind / SweepGrow) * (BossArrowScale + 0.6f * front));
+                PaintArrow(line, i, SweepColor);
+            }
+        }
+
+        /// <summary>ボスの道の光を小さくして消す。矢印の色は次に出すとき（<see cref="ShowPath"/>）に戻す。</summary>
+        public void EndBossPath(string id)
+        {
+            if (!_lines.TryGetValue(id, out var line)) return;
+            line.Remaining = 0f;
+            line.Red = true;
+        }
+
+        /// <summary>矢印・枠と同じ、色を <c>_BaseColor</c> で変える材質。</summary>
+        internal Material PrimitiveMaterial => primitiveMaterial;
 
         // 先頭からの距離（マス）で、列の中だけ見せる。
         private static float SweepShow(float behind) =>

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnitySlotTower.Core.Battle;
@@ -115,37 +114,29 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             Assert.That(ProjectEnemies().Get("final_boss").LifeDamage, Is.GreaterThanOrEqualTo(life));
         }
 
-        [Test]
-        [Description("FR-104: ボスはステージの最後のウェーブの最後に1体だけ。ステージ8は最終ボスで終わり、最終ボスはステージ8にだけ出る")]
-        public void Project_Bosses_Appear_Only_At_The_End_Of_The_Stage()
+        [TestCase(4, "mid_boss", 7)]
+        [TestCase(8, "final_boss", 10)]
+        [Description("FR-104・spec 034 FR-008: ボスは最後のウェーブに1体だけで、どの出現パターンでも護衛が一緒に来る（最後に1体だけ残らない）。最初の護衛は1秒以内、最後の護衛はボスが本拠地に着く前に追いつく")]
+        public void Project_Bosses_Come_With_Escorts(int stageNumber, string bossId, int escorts)
         {
             var tables = TablePaths.ReadAll();
             var paths = CsvParser.Parse(BattleMap.PathsFileName, tables[BattleMap.PathsFileName]);
             var waves = CsvParser.Parse(WaveSchedule.FileName, tables[WaveSchedule.FileName]);
-            var stages = StageTable.Load(CsvParser.Parse(StageTable.FileName, tables[StageTable.FileName]));
-            var enemies = ProjectEnemies();
-            var problems = new List<string>();
-            foreach (var stage in stages.Stages)
+            var stage = StageTable.Load(CsvParser.Parse(StageTable.FileName, tables[StageTable.FileName])).Get(stageNumber);
+            var map = BattleMap.Load(stage.MapId, tables[BattleMap.MapFileName(stage.MapId)], paths);
+            var patterns = WaveSchedule.PatternCount(waves, stageNumber);
+            Assert.That(patterns, Is.GreaterThan(1));
+            for (var pattern = 1; pattern <= patterns; pattern++)
             {
-                var map = BattleMap.Load(stage.MapId, tables[BattleMap.MapFileName(stage.MapId)], paths);
-                var spawns = WaveSchedule.Load(waves, stage.Number, map, enemies).Spawns;
-                for (var i = 0; i < spawns.Count; i++)
-                {
-                    var isLast = i == spawns.Count - 1;
-                    if (spawns[i].IsBoss && !isLast)
-                    {
-                        problems.Add($"ステージ {stage.Number} の {i + 1} 体目がボス");
-                    }
+                var spawns = WaveSchedule.Load(waves, stageNumber, map, ProjectEnemies(), null, pattern).Spawns;
+                var boss = spawns.Single(s => s.IsBoss);
+                var after = spawns.Where(s => !s.IsBoss && s.Wave == boss.Wave && s.Time >= boss.Time).ToArray();
+                var travel = (boss.Path.Cells.Count - 1) / boss.Enemy.MoveSpeed;
 
-                    var isFinal = spawns[i].Enemy.Id == "final_boss";
-                    if (isFinal != (isLast && stage.Number == stages.Count))
-                    {
-                        problems.Add($"ステージ {stage.Number} の {i + 1} 体目: 最終ボスの位置が違う");
-                    }
-                }
+                Assert.That((boss.Enemy.Id, after.Length), Is.EqualTo((bossId, escorts)), $"パターン {pattern}");
+                Assert.That(after.Min(s => s.Time) - boss.Time, Is.LessThanOrEqualTo(1), $"パターン {pattern}");
+                Assert.That(after.Max(s => s.Time) - boss.Time, Is.LessThan(travel), $"パターン {pattern}");
             }
-
-            Assert.That(problems, Is.Empty);
         }
     }
 }

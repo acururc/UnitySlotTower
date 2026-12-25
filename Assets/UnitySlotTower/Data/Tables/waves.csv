@@ -44,6 +44,8 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 4,5,0,ranged,S2,elite_a_g2,0,3,1.5,1
 4,5,4,air,S1,elite_a_a1,0,3,2.5,1
 4,5,16,mid_boss,S1,elite_a_g1,1,1,0,1
+4,5,16.5,melee,S2,elite_a_g2,0,4,1.5,1
+4,5,23,ranged,S1,elite_a_g1,0,3,2,1
 5,1,0,melee,S1,battle_c_g1,0,3,1.5,1
 5,1,8,air,S2,battle_c_a1,0,3,2,1
 5,2,0,air,S2,battle_c_a1,0,3,1,1
@@ -129,6 +131,9 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 8,5,8,air,S1,boss_a_a1,0,3,2,1
 8,5,16,melee,S2,boss_a_g2,0,4,1.2,1
 8,5,28,final_boss,S2,boss_a_g2,1,1,0,1
+8,5,28.5,melee,S1,boss_a_g1,0,4,1.2,1
+8,5,35,ranged,S3,boss_a_g3,0,3,1.5,1
+8,5,42,air,S1,boss_a_a1,0,3,2,1
 2,1,0,melee,S1,battle_a_g1,0,3,1.5,2
 2,1,12,melee,S1,battle_a_g1,0,3,1.5,2
 2,2,0,melee,S1,battle_a_g1,0,3,1.5,2
@@ -166,6 +171,8 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 4,5,0,air,S1,elite_a_a1,0,3,1.5,2
 4,5,4,air,S1,elite_a_a1,0,3,2.5,2
 4,5,16,mid_boss,S2,elite_a_g2,1,1,0,2
+4,5,16.5,melee,S1,elite_a_g1,0,4,1.5,2
+4,5,23,air,S1,elite_a_a1,0,3,2,2
 6,1,0,melee,S2,battle_d_g2,0,3,1.5,2
 6,1,12,melee,S1,battle_d_g1,0,3,1.5,2
 6,1,20,air,S1,battle_d_a1,0,3,2,2
@@ -208,6 +215,9 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 8,5,8,air,S1,boss_a_a1,0,3,2,2
 8,5,16,melee,S2,boss_a_g2,0,4,1.2,2
 8,5,28,final_boss,S2,boss_a_g2,1,1,0,2
+8,5,28.5,melee,S3,boss_a_g3,0,4,1.2,2
+8,5,35,air,S1,boss_a_a1,0,3,1.5,2
+8,5,42,air,S1,boss_a_a1,0,3,2,2
 2,1,0,melee,S1,battle_a_g1,0,3,1.5,3
 2,1,12,ranged,S1,battle_a_g1,0,3,2,3
 2,2,0,ranged,S1,battle_a_g1,0,3,2.5,3
@@ -245,6 +255,8 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 4,5,0,ranged,S2,elite_a_g2,0,3,1.5,3
 4,5,4,ranged,S1,elite_a_g1,0,3,2.5,3
 4,5,16,mid_boss,S1,elite_a_g1,1,1,0,3
+4,5,16.5,melee,S2,elite_a_g2,0,4,1.5,3
+4,5,23,ranged,S1,elite_a_g1,0,3,2,3
 6,1,0,melee,S1,battle_d_g1,0,3,1.5,3
 6,1,12,melee,S2,battle_d_g2,0,3,1.5,3
 6,1,20,ranged,S1,battle_d_g1,0,3,2,3
@@ -313,6 +325,9 @@ stage,wave,time,enemy_id,spawn,path_id,is_boss,count,interval,pattern
 8,5,8,ranged,S2,boss_a_g2,0,3,2,3
 8,5,16,melee,S2,boss_a_g2,0,4,1.2,3
 8,5,28,final_boss,S2,boss_a_g2,1,1,0,3
+8,5,28.5,melee,S1,boss_a_g1,0,4,1.2,3
+8,5,35,ranged,S3,boss_a_g3,0,3,1.5,3
+8,5,42,ranged,S2,boss_a_g2,0,3,2,3
 5,1,0,ranged,S1,battle_c_g1,0,3,1.5,3
 5,1,8,air,S2,battle_c_a1,0,3,2,3
 5,2,0,air,S2,battle_c_a1,0,3,1,3

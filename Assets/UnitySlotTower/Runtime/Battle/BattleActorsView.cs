@@ -499,6 +499,7 @@ namespace UnitySlotTower.Battle
 
                 actor.Seen = frame;
                 actor.Root.position = fieldView.PositionToWorld(enemy.X, enemy.Y, enemy.Definition.IsAir);
+                ShowEntrance(actor, enemy);
                 UpdateGauge(actor, enemy.Hp, enemy.MaxHp);
             }
 
@@ -517,6 +518,20 @@ namespace UnitySlotTower.Battle
                 _enemies.Remove(enemy);
             }
         }
+
+        // ボスの登場（spec 034 FR-004）: 予告の間は隠し、大きく現れて元の大きさに落ち着く。
+        private void ShowEntrance(Actor actor, BattleEnemy enemy)
+        {
+            if (!enemy.IsBoss) return;
+            var entering = battle.EnteringBoss == enemy;
+            var since = battle.BossEntranceTime - BattlePresentationTiming.BossNotice;
+            var visible = !entering || since >= 0f;
+            if (actor.Root.gameObject.activeSelf != visible) actor.Root.gameObject.SetActive(visible);
+            var left = entering ? 1f - Mathf.Clamp01(since / (BattlePresentationTiming.BossEntrance - BattlePresentationTiming.BossNotice)) : 0f;
+            actor.Root.localScale = Vector3.one * (1f + BossEntranceScale * left * left);
+        }
+
+        private const float BossEntranceScale = 1.4f;
 
         private Actor CreateUnit(BattleUnit unit)
         {
@@ -725,7 +740,7 @@ namespace UnitySlotTower.Battle
             for (var i = 0; i < actor.Parts.Length; i++)
             {
                 actor.Parts[i].SetPositionAndRotation(
-                    root.position + tilt * (rotation * actor.PartOffsets[i]),
+                    root.position + tilt * (rotation * actor.PartOffsets[i]) * root.localScale.x,
                     tilt * rotation * actor.PartRotations[i]);
             }
         }

@@ -19,6 +19,7 @@ namespace UnitySlotTower.Battle
         private Texture2D _texture;
         private Sprite _sprite;
         private float _left;
+        private float _warning;
 
         public bool IsFlashing => _left > 0f;
         public float Alpha => _image != null ? _image.color.a : 0f;
@@ -46,6 +47,13 @@ namespace UnitySlotTower.Battle
         public void Hide()
         {
             _left = 0f;
+            Apply();
+        }
+
+        /// <summary>ボスの警告の強さ（0〜1、spec 034 FR-002）。呼ぶ側が毎フレーム決め、終わりに 0 へ戻す。</summary>
+        public void SetWarning(float level)
+        {
+            _warning = level;
             Apply();
         }
 
@@ -97,9 +105,9 @@ namespace UnitySlotTower.Battle
         {
             if (_image == null) return;
             var color = UnitySlotTower.Ui.UiStyle.Danger;
-            color.a = StartAlpha * (_left / BattlePresentationTiming.EdgeFlash);
+            color.a = Mathf.Max(StartAlpha * (_left / BattlePresentationTiming.EdgeFlash), _warning);
             _image.color = color;
-            _image.enabled = _left > 0f;
+            _image.enabled = color.a > 0f;
         }
 
         private void OnDestroy()

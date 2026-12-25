@@ -222,6 +222,14 @@ namespace UnitySlotTower.Battle
         public bool IsPaused { get; private set; }
 
 
+        /// <summary>登場の演出中のボス（spec 034 FR-001）。演出中でなければ null。戦闘は止まるが、スロットと配置は動く。</summary>
+        public BattleEnemy EnteringBoss { get; private set; }
+
+        /// <summary>ボスの登場の演出が始まってからの実時間（一時停止中は進まない）。</summary>
+        public float BossEntranceTime { get; private set; }
+
+        private bool _bossEntered;
+
         /// <summary>クリア（ボスマスを終えた）かゲームオーバーで、ゲームが終わったか（リザルトを出す: T402）。</summary>
         public bool IsFinished => Run != null && !IsShowingVictory &&
             (Run.Phase == WavePhase.GameOver || (Run.IsRunCleared && _completionReported));
@@ -390,6 +398,8 @@ namespace UnitySlotTower.Battle
             }
 
             _hitStopLeft = 0f;
+            EnteringBoss = null;
+            _bossEntered = false;
             IsAlignTurn = false;
             NodeKind = IntroKind(stage, isFinal);
             StageNumber = stage.Number;
@@ -581,6 +591,7 @@ namespace UnitySlotTower.Battle
             }
 
             ResetBetAfterShowcase();
+            StepBossEntrance();
             if (IsShowingVictory)
             {
                 _victoryElapsed += Time.unscaledDeltaTime;
@@ -598,9 +609,10 @@ namespace UnitySlotTower.Battle
                 // 実時間で減らすが、一時停止中（timeScale 0）は減らさない。
                 if (Time.timeScale > 0f) _hitStopLeft -= Time.unscaledDeltaTime;
             }
-            else
+            else if (EnteringBoss == null)
             {
                 Run.Advance(_clock.Advance(Time.deltaTime));
+                FindEnteringBoss();
                 if (Run.Phase == WavePhase.Completed && !_completionReported)
                     ShowVictory();
             }
@@ -614,6 +626,36 @@ namespace UnitySlotTower.Battle
             }
 
             ApplyTimeScale();
+        }
+
+        // ボスが出たら、ステージに1回だけ登場の演出を始める（spec 034 FR-007）。
+        // 出現は戦闘を進めたときにだけ起きるので、揃いのターンの途中では始まらない（FR-006）。
+        private void FindEnteringBoss()
+        {
+            if (_bossEntered || Run.Phase != WavePhase.Fighting) return;
+            var enemies = Field.Enemies;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                if (!enemies[i].IsBoss) continue;
+                _bossEntered = true;
+                EnteringBoss = enemies[i];
+                BossEntranceTime = 0f;
+                return;
+            }
+        }
+
+        // 倍速・配置中のスローに関係なく同じ長さで見せる。演出中に揃ったら揃いの効果は並んで進み、戦闘は両方が終わってから動く。
+        private void StepBossEntrance()
+        {
+            if (EnteringBoss == null) return;
+            if (Run.Phase != WavePhase.Fighting)
+            {
+                EnteringBoss = null;
+                return;
+            }
+
+            if (Time.timeScale > 0f) BossEntranceTime += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            if (BossEntranceTime >= BattlePresentationTiming.BossEntrance) EnteringBoss = null;
         }
 
         // 赤7の息吹が爆発した（spec 003 FR-002）: 戦闘を一瞬止め、表示へ知らせる。
