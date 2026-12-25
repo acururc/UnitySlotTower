@@ -117,6 +117,63 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             yield return WaitForStageOne();
         }
 
+        [UnityTest]
+        [Description("spec 036 AC-003: キーボードだけで開いて閉じられ、閉じると「i」に戻る")]
+        public IEnumerator Credits_Open_And_Close_With_The_Keyboard()
+        {
+            var credits = Object.FindAnyObjectByType<CreditsScreen>();
+            Assert.That((IsSelected("Start Button"), credits.IsOpen), Is.EqualTo((true, false)), "最初の選択が ▶ ではない／最初から開いている");
+            yield return Press(Key.DownArrow, () => IsSelected("Credits Button"));
+            yield return Press(Key.Enter, () => credits.IsOpen);
+            Assert.That((credits.IsOpen, IsSelected("Close Button")), Is.EqualTo((true, true)), "Enter で開かない／× が選ばれない");
+
+            // 開いている間は、矢印でも後ろのボタンへ移れない。
+            yield return Press(Key.UpArrow, () => !IsSelected("Close Button"));
+            Assert.That(IsSelected("Close Button"), Is.True, "後ろのボタンへ移った");
+
+            yield return Press(Key.Escape, () => !credits.IsOpen);
+            Assert.That((credits.IsOpen, IsSelected("Credits Button")), Is.EqualTo((false, true)), "Esc で閉じない／「i」に戻らない");
+
+            yield return Press(Key.Enter, () => credits.IsOpen);
+            yield return Press(Key.Enter, () => !credits.IsOpen);
+            Assert.That((credits.IsOpen, IsSelected("Credits Button")), Is.EqualTo((false, true)), "× の Enter で閉じない");
+        }
+
+        [UnityTest]
+        [Description("spec 036 AC-003: マウスで開閉でき、開いている間は後ろの ▶ と隠しボタンが反応しない")]
+        public IEnumerator Credits_Block_The_Title_Behind_Them()
+        {
+            var credits = Object.FindAnyObjectByType<CreditsScreen>();
+            var textMode = GameSession.TextMode;
+            yield return Click("Credits Button");
+            Assert.That(credits.IsOpen, Is.True, "クリックで開かない");
+
+            yield return Click("Start Button");
+            yield return Click(_title.TextModeButton.name);
+            yield return new WaitForSecondsRealtime(0.3f);
+            var changed = GameSession.TextMode != textMode;
+            GameSession.SetTextMode(textMode);
+            Assert.That((SceneManager.GetActiveScene().name, changed, credits.IsOpen, IsSelected("Close Button")),
+                Is.EqualTo((GameSession.TitleScene, false, true, true)), "後ろのボタンが反応した／選択が × から外れた");
+
+            yield return Click("Close Button");
+            Assert.That((credits.IsOpen, IsSelected("Credits Button")), Is.EqualTo((false, true)), "× で閉じない／「i」に戻らない");
+        }
+
+        [UnityTest]
+        [Description("spec 036 AC-002: CC BY 3.0 の表示に必要な作者・サイト・ライセンス・変更の記載があり、枠からはみ出さない")]
+        public IEnumerator Credits_Name_Every_Icon_Author_And_The_License()
+        {
+            var credits = Object.FindAnyObjectByType<CreditsScreen>();
+            yield return Click("Credits Button");
+            var labels = credits.Panel.GetComponentsInChildren<TMPro.TMP_Text>();
+            var all = string.Join("\n", System.Linq.Enumerable.Select(labels, l => l.text));
+            foreach (var needed in new[] { "Lorc", "Delapouite", "Skoll", "Sbed", "Guard13007", "game-icons.net", "CC BY 3.0", "creativecommons.org/licenses/by/3.0", "Modified" })
+                Assert.That(all, Does.Contain(needed));
+            foreach (var label in labels)
+                Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width), $"'{label.text}' が枠からはみ出す");
+        }
+
         // Game シーンに移り、ステージ1が始まる（難易度の選択を通らない: spec 002 FR-101）。
         private static IEnumerator WaitForStageOne()
         {

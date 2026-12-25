@@ -14,6 +14,9 @@ namespace UnitySlotTower.Flow
         [Tooltip("ロゴ右下の透明なボタン。押すと文字あり／なしを切り替える（FR-006）。")]
         [SerializeField] private Button textModeButton;
 
+        [Tooltip("クレジット画面（spec 036）。開いている間は ▶ ではなく × を選び直す。")]
+        [SerializeField] private CreditsScreen credits;
+
         /// <summary>▶（押すと Game が始まる）。</summary>
         public Button StartButton => startButton;
 
@@ -34,7 +37,7 @@ namespace UnitySlotTower.Flow
         // タイトルの BGM（spec 014 FR-004）。出るたびに曲のセットを選び直す（spec 035 FR-008）。GameAudio の Awake の後に呼ぶため Start で。
         private void Start() => GameAudio.PlayTitleBgm();
 
-        // 背景をクリックすると選択が外れてキーボードで操作できなくなるので、▶ を選び直す。
+        // 背景をクリックすると選択が外れてキーボードで操作できなくなるので、▶（クレジットが開いていれば ×）を選び直す。
         private void Update()
         {
             var eventSystem = EventSystem.current;
@@ -46,7 +49,8 @@ namespace UnitySlotTower.Flow
             var selected = eventSystem.currentSelectedGameObject;
             if (selected == null || !selected.activeInHierarchy)
             {
-                eventSystem.SetSelectedGameObject(startButton.gameObject);
+                var button = credits != null && credits.IsOpen ? credits.CloseButton : startButton;
+                eventSystem.SetSelectedGameObject(button.gameObject);
             }
         }
 

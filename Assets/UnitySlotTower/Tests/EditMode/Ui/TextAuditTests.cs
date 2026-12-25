@@ -83,6 +83,19 @@ namespace UnitySlotTower.Tests.EditMode.Ui
         }
 
         [Test]
+        [Description("spec 036 AC-004: 例外はクレジットの板の下だけ")]
+        public void Only_Text_Under_The_Credits_Panel_Is_Exempt()
+        {
+            var root = CreateText("Lorc");
+            var outside = TextAudit.FindViolations(root, "test", null, null, TextAudit.CreditsPanelName).Count;
+            root.name = TextAudit.CreditsPanelName;
+            var inside = TextAudit.FindViolations(root, "test", null, null, TextAudit.CreditsPanelName).Count;
+            var notTitle = TextAudit.FindViolations(root, "test").Count;
+
+            Assert.That((outside, inside, notTitle), Is.EqualTo((1, 0, 1)));
+        }
+
+        [Test]
         public void Text_Mode_Labels_Are_Not_Audited()
         {
             // 文字あり版のラベル（TextModeLabel の子）は文字なし版では描かれないので対象外（T352、plan 16.9）。

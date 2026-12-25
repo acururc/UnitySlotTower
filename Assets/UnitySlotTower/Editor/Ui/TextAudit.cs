@@ -24,17 +24,20 @@ namespace UnitySlotTower.Editor.Ui
         /// <summary>タイトル画面のロゴ（文字を使ってよい唯一の部品、plan 4章）。Title シーンの難易度選択などは走査する。</summary>
         public const string TitleLogoName = "Logo";
 
+        /// <summary>クレジットの板（spec 036 D-01）。Title シーンでだけ、この下の文字も使ってよい。</summary>
+        public const string CreditsPanelName = "Credits Panel";
+
         /// <summary>
         /// root 以下の文字部品を走査する。requiredFont を渡すと、TextMeshPro がそのフォント以外を使っていても違反にする
-        /// （数字専用フォントなら文字は描けない、plan 8章）。exemptName と同じ名前の部品と、文字あり版のラベルは飛ばす。
+        /// （数字専用フォントなら文字は描けない、plan 8章）。exemptName と同じ名前の部品、exemptPanel という名前の板の下、文字あり版のラベルは飛ばす。
         /// </summary>
         public static List<string> FindViolations(GameObject root, string context, TMP_FontAsset requiredFont = null,
-            string exemptName = null)
+            string exemptName = null, string exemptPanel = null)
         {
             var violations = new List<string>();
             foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
             {
-                if ((exemptName != null && text.name == exemptName) || IsTextModeLabel(text.transform))
+                if ((exemptName != null && text.name == exemptName) || IsUnder(text.transform, exemptPanel) || IsTextModeLabel(text.transform))
                 {
                     continue;
                 }
@@ -48,7 +51,7 @@ namespace UnitySlotTower.Editor.Ui
 
             foreach (var text in root.GetComponentsInChildren<Text>(true))
             {
-                if ((exemptName != null && text.name == exemptName) || IsTextModeLabel(text.transform))
+                if ((exemptName != null && text.name == exemptName) || IsUnder(text.transform, exemptPanel) || IsTextModeLabel(text.transform))
                 {
                     continue;
                 }
@@ -60,7 +63,7 @@ namespace UnitySlotTower.Editor.Ui
         }
 
         /// <summary>
-        /// プロジェクト全体（Title シーンはロゴ以外）を走査し、文字とフォントを確かめる。開いていなかったシーンは閉じ、
+        /// プロジェクト全体（Title シーンはロゴとクレジットの板以外）を走査し、文字とフォントを確かめる。開いていなかったシーンは閉じ、
         /// 開いていたシーンはそのまま残す。
         /// </summary>
         public static List<string> AuditProject()
@@ -77,6 +80,7 @@ namespace UnitySlotTower.Editor.Ui
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var exempt = path == TitleScene ? TitleLogoName : null;
+                var exemptPanel = path == TitleScene ? CreditsPanelName : null;
 
                 var scene = SceneManager.GetSceneByPath(path);
                 var wasLoaded = scene.isLoaded;
@@ -89,7 +93,7 @@ namespace UnitySlotTower.Editor.Ui
                 {
                     foreach (var root in scene.GetRootGameObjects())
                     {
-                        violations.AddRange(FindViolations(root, path, font, exempt));
+                        violations.AddRange(FindViolations(root, path, font, exempt, exemptPanel));
                     }
                 }
                 finally
@@ -116,6 +120,17 @@ namespace UnitySlotTower.Editor.Ui
 
         /// <summary>文字あり版のラベル（<see cref="TextModeLabel"/> とその子）か。文字なし版では描かれないので走査しない（plan 16.9）。</summary>
         public static bool IsTextModeLabel(Transform transform) => transform.GetComponentInParent<TextModeLabel>(true) != null;
+
+        private static bool IsUnder(Transform transform, string panel)
+        {
+            if (panel == null) return false;
+            for (var parent = transform.parent; parent != null; parent = parent.parent)
+            {
+                if (parent.name == panel) return true;
+            }
+
+            return false;
+        }
 
         private static void Check(string text, Transform transform, string context, List<string> violations)
         {
