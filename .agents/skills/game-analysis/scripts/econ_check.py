@@ -8,7 +8,7 @@
   4. 配置し直しの費用（配置はステージをまたがない E-16）を含めた使い道と、全部買える時期
   5. コインの入りと回せる回数（賭け枚数ごと）、回せる間隔の目安
   6. ステージごとの敵の総HP（stages.csv の HP 倍率込み）と、ステージの長さあたりの圧
-仮定: 敵はすべて倒す。見せ場の群れ（落とさない）は waves.csv に無いので数えない。
+仮定: 敵はすべて倒す。見せ場の群れ（stage_waves.csv の slot_showcase=1）はお金もコインも落とさないので数えない。
 出現のパターン（spec 019）が複数あるステージは、1回に出るのは1つなのでパターンの平均で数える。
 """
 import csv
@@ -50,7 +50,10 @@ def main():
     for w in waves:
         patterns[int(w["stage"])].add(w.get("pattern") or "1")
     hp_rate = {int(r["stage"]): float(r["enemy_hp_rate"]) for r in rows(folder, "stages.csv")}
+    showcase = {(r["stage"], r["wave"]) for r in rows(folder, "stage_waves.csv") if r.get("slot_showcase") == "1"}
     for w in waves:
+        if (w["stage"], w["wave"]) in showcase:
+            continue
         e = enemies[w["enemy_id"]]
         s = int(w["stage"])
         n = int(w["count"]) / len(patterns[s])
