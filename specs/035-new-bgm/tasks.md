@@ -6,4 +6,4 @@
 - [x] T003 (FR-005・AC-003) 試聴ページ → `Artifacts/audio/035-new-bgm/index.html`（git 管理外）。ユーザーは選ばず全セットを使うと決めた（D-04）
 - [x] T007 (D-05) セット E（チップチューン）の戦闘・ボス4曲 — 検証: `--check` → 計24曲が合格。作り直しなし
 - [x] T004 (FR-004・FR-006・FR-008) 5セット×5曲の抽選と組み込み — 検証: AC-001 → EditMode 36/36、PlayMode `SoundEventTests` 4/4（2026-12-25）。ゲーム内での聞こえ方はユーザー未確認
-- [ ] T005 (FR-007) OK のあとで `junkala_stage_1`・`junkala_boss_fight` を消し、ライセンス表を直す（`junkala_stage_select` と `Junkala-INFO.txt` は残す）
+- [x] T005 (FR-007) `junkala_stage_1`・`junkala_boss_fight` を削除し、ライセンス表を直した（2026-12-25 ユーザーの OK。GUID の参照なし）。`junkala_stage_select` と `Junkala-INFO.txt` はセット E で使うので残す
