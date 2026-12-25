@@ -113,8 +113,8 @@ namespace UnitySlotTower.Editor.Setup
                 var bgm = path.StartsWith(BgmFolder + "/");
                 var settings = importer.defaultSampleSettings;
                 settings.loadType = bgm ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
-                // 合成音（spec 015）とリール回転（spec 033）は、ループの継ぎ目を崩さないよう PCM のまま。
-                settings.compressionFormat = path.Contains("/synth_") || path.EndsWith("/gen_reel_spin.wav") ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis;
+                // リール回転（spec 033）は、ループの継ぎ目を崩さないよう PCM のまま。
+                settings.compressionFormat = path.EndsWith("/gen_reel_spin.wav") ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis;
                 settings.quality = bgm ? 0.6f : 0.8f;
                 settings.preloadAudioData = !bgm;
                 importer.defaultSampleSettings = settings;
