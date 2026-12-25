@@ -168,11 +168,102 @@ MonoBehaviour:
     maxVoices: 2
   bgms:
   - track: 1
-    clip: {fileID: 8300000, guid: b7a266e0acfffa24184f42411010106a, type: 3}
-    volume: 0.5
+    set: 0
+    clip: {fileID: 8300000, guid: 4c6082f853150fa4eaf4174df1fab1c5, type: 3}
+    volume: 1
   - track: 2
-    clip: {fileID: 8300000, guid: f85ee5c70bd82214fb764e12aed78ac8, type: 3}
-    volume: 0.5
+    set: 0
+    clip: {fileID: 8300000, guid: 2f12db19d979d1a4caf6ae88efdb2d44, type: 3}
+    volume: 1
+  - track: 4
+    set: 0
+    clip: {fileID: 8300000, guid: 20b4c4d1a5f03c14eb5a5e4efc9fade0, type: 3}
+    volume: 1
   - track: 3
-    clip: {fileID: 8300000, guid: d530b3e883b1031439fdf596a48fb660, type: 3}
-    volume: 0.5
+    set: 0
+    clip: {fileID: 8300000, guid: 6b7b021887acfc44d986150aefb4c28b, type: 3}
+    volume: 1
+  - track: 5
+    set: 0
+    clip: {fileID: 8300000, guid: 04d92dffeb3278d408b81b261193d72c, type: 3}
+    volume: 1
+  - track: 1
+    set: 1
+    clip: {fileID: 8300000, guid: e038f042e25351f40b5afca26610999f, type: 3}
+    volume: 1
+  - track: 2
+    set: 1
+    clip: {fileID: 8300000, guid: 611c2d8b36886364c92fb6760ecc47a4, type: 3}
+    volume: 1
+  - track: 4
+    set: 1
+    clip: {fileID: 8300000, guid: d13c70c50b4fe48478d1b0fa81b6ad70, type: 3}
+    volume: 1
+  - track: 3
+    set: 1
+    clip: {fileID: 8300000, guid: e984af28fd6e7604199c07d16120a7e8, type: 3}
+    volume: 1
+  - track: 5
+    set: 1
+    clip: {fileID: 8300000, guid: 7cda949774a375440b1764d542982dd9, type: 3}
+    volume: 1
+  - track: 1
+    set: 2
+    clip: {fileID: 8300000, guid: 83d046f6b3e29924fb6e7be30dfb31f8, type: 3}
+    volume: 1
+  - track: 2
+    set: 2
+    clip: {fileID: 8300000, guid: ced45366c3c0eb240bd6eef5c65525e6, type: 3}
+    volume: 1
+  - track: 4
+    set: 2
+    clip: {fileID: 8300000, guid: 548a8ab2e7a14bd47a9444cba0cf721b, type: 3}
+    volume: 1
+  - track: 3
+    set: 2
+    clip: {fileID: 8300000, guid: 566192729e2875240aad8a72810627bd, type: 3}
+    volume: 1
+  - track: 5
+    set: 2
+    clip: {fileID: 8300000, guid: 38139a2d9547de44f946bf4e6f4f5f06, type: 3}
+    volume: 1
+  - track: 1
+    set: 3
+    clip: {fileID: 8300000, guid: 9b4240dfbcc34f1468055305f23e84d4, type: 3}
+    volume: 1
+  - track: 2
+    set: 3
+    clip: {fileID: 8300000, guid: 10a3661f11e3b4241b08559fba2a5e41, type: 3}
+    volume: 1
+  - track: 4
+    set: 3
+    clip: {fileID: 8300000, guid: 826b1eff394ebe445ba9a6e86ce3b777, type: 3}
+    volume: 1
+  - track: 3
+    set: 3
+    clip: {fileID: 8300000, guid: 7bcdd5491f33ebf45b1c5681ff15a196, type: 3}
+    volume: 1
+  - track: 5
+    set: 3
+    clip: {fileID: 8300000, guid: 99b8a5081073cf74aa79cafbba1c6cab, type: 3}
+    volume: 1
+  - track: 1
+    set: 4
+    clip: {fileID: 8300000, guid: b7a266e0acfffa24184f42411010106a, type: 3}
+    volume: 0.47
+  - track: 2
+    set: 4
+    clip: {fileID: 8300000, guid: 69504291ea43fdf4488ea0f862ab758f, type: 3}
+    volume: 1
+  - track: 4
+    set: 4
+    clip: {fileID: 8300000, guid: f7ef623d0a6ae7a4da547dc91316265f, type: 3}
+    volume: 1
+  - track: 3
+    set: 4
+    clip: {fileID: 8300000, guid: 96882a38a11b9a842b337002f35cedf5, type: 3}
+    volume: 1
+  - track: 5
+    set: 4
+    clip: {fileID: 8300000, guid: 98b26f6f872663e45975b8482e590791, type: 3}
+    volume: 1

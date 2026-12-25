@@ -18,6 +18,9 @@ namespace UnitySlotTower
         [SerializeField] private SlotCabinet slotCabinet;
         [SerializeField] private BattleActorsView actorsView;
 
+        // 戦闘・後半の曲になるステージ（中ボスの次、spec 035 FR-001）。
+        private const int FirstLateStage = 5;
+
         private Battlefield _field;
         private int _startedWaves;
         private bool _bossSeen;
@@ -114,8 +117,12 @@ namespace UnitySlotTower
             _bossSeen = false;
             _wasVictory = false;
             _wasGameOver = false;
-            var boss = battle.NodeKind == RouteNodeKinds.Elite || battle.NodeKind == RouteNodeKinds.Boss;
-            GameAudio.PlayBgm(boss ? BgmTrack.Boss : BgmTrack.Battle);
+            GameAudio.PlayBgm(battle.NodeKind switch
+            {
+                RouteNodeKinds.Boss => BgmTrack.FinalBoss,
+                RouteNodeKinds.Elite => BgmTrack.Boss,
+                _ => battle.StageNumber >= FirstLateStage ? BgmTrack.BattleLate : BgmTrack.Battle,
+            });
         }
 
         private void ObserveField(Battlefield field)

@@ -31,8 +31,8 @@ namespace UnitySlotTower.Flow
             SelectStart();
         }
 
-        // タイトルの BGM（spec 014 FR-004）。GameAudio の Awake の後に呼ぶため Start で。
-        private void Start() => GameAudio.PlayBgm(Core.Audio.BgmTrack.Title);
+        // タイトルの BGM（spec 014 FR-004）。出るたびに曲のセットを選び直す（spec 035 FR-008）。GameAudio の Awake の後に呼ぶため Start で。
+        private void Start() => GameAudio.PlayTitleBgm();
 
         // 背景をクリックすると選択が外れてキーボードで操作できなくなるので、▶ を選び直す。
         private void Update()

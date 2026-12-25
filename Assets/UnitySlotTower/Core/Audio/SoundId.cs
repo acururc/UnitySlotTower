@@ -52,5 +52,9 @@ namespace UnitySlotTower.Core.Audio
         Title,
         Battle,
         Boss,
+
+        // spec 035: 戦闘・後半と最終ボス（既存の番号を変えないよう末尾に足す）。Battle は前半、Boss は中ボス。
+        BattleLate,
+        FinalBoss,
     }
 }

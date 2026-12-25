@@ -53,6 +53,10 @@ namespace UnitySlotTower
         public sealed class BgmEntry
         {
             public BgmTrack track;
+
+            [Tooltip("曲のセット（0 から、spec 035 FR-008）。タイトルのたびに1つ選ぶ")]
+            public int set;
+
             public AudioClip clip;
             [Range(0f, 1f)] public float volume = 1f;
         }
@@ -62,6 +66,17 @@ namespace UnitySlotTower
 
         public IReadOnlyList<SoundEntry> Sounds => sounds;
         public IReadOnlyList<BgmEntry> Bgms => bgms;
+
+        /// <summary>BGM のセットの数（spec 035 FR-008）。</summary>
+        public int BgmSetCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var e in bgms) count = Math.Max(count, e.set + 1);
+                return count;
+            }
+        }
 
         /// <summary>Editor ツールとテスト用。</summary>
         public void SetEntries(IEnumerable<SoundEntry> newSounds, IEnumerable<BgmEntry> newBgms)
@@ -85,11 +100,11 @@ namespace UnitySlotTower
             return false;
         }
 
-        public bool TryGet(BgmTrack track, out BgmEntry entry)
+        public bool TryGet(BgmTrack track, int set, out BgmEntry entry)
         {
             foreach (var e in bgms)
             {
-                if (e != null && e.track == track && e.clip != null)
+                if (e != null && e.track == track && e.set == set && e.clip != null)
                 {
                     entry = e;
                     return true;

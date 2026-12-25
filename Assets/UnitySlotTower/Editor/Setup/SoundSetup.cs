@@ -62,12 +62,23 @@ namespace UnitySlotTower.Editor.Setup
             (SoundId.Upgrade, new[] { "gen_upgrade" }, 0.6f, 2),
         };
 
-        private static readonly (BgmTrack track, string file, float volume)[] Bgms =
+        // spec 035: 曲 → ファイル（gen_<名前>_<セット>.ogg、scripts/audio/gen_bgm.json）。大きさはファイルの側でそろえてある。
+        private static readonly (BgmTrack track, string file)[] Bgms =
         {
-            (BgmTrack.Title, "junkala_stage_select", 0.5f),
-            (BgmTrack.Battle, "junkala_stage_1", 0.5f),
-            (BgmTrack.Boss, "junkala_boss_fight", 0.5f),
+            (BgmTrack.Title, "gen_title"),
+            (BgmTrack.Battle, "gen_battle_early"),
+            (BgmTrack.BattleLate, "gen_battle_late"),
+            (BgmTrack.Boss, "gen_mid_boss"),
+            (BgmTrack.FinalBoss, "gen_final_boss"),
         };
+
+        // a: カジノ（ピアノ）、b: カジノ（ブラス）、c: 荒廃、d: 機械、e: チップチューン。
+        private static readonly string[] BgmSets = { "a", "b", "c", "d", "e" };
+        private const float BgmVolume = 1f;
+
+        // e のタイトルは前からの曲（spec 035 D-05）。元の音が大きいので、ほかの曲と同じ大きさになるよう下げる。
+        private const string ChiptuneTitle = "junkala_stage_select";
+        private const float ChiptuneTitleVolume = 0.47f;
 
         [MenuItem("Tools/UnitySlotTower/Setup/Sound (spec 014)")]
         private static void Build()
@@ -143,11 +154,16 @@ namespace UnitySlotTower.Editor.Setup
             }
 
             var bgms = new List<SoundCatalog.BgmEntry>();
-            foreach (var (track, file, volume) in Bgms)
+            for (var set = 0; set < BgmSets.Length; set++)
             {
-                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BgmFolder}/{file}.ogg");
-                if (clip == null) missing.Add(file);
-                bgms.Add(new SoundCatalog.BgmEntry { track = track, clip = clip, volume = volume });
+                foreach (var (track, file) in Bgms)
+                {
+                    var kept = track == BgmTrack.Title && BgmSets[set] == "e";
+                    var name = kept ? ChiptuneTitle : $"{file}_{BgmSets[set]}";
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BgmFolder}/{name}.ogg");
+                    if (clip == null) missing.Add(name);
+                    bgms.Add(new SoundCatalog.BgmEntry { track = track, set = set, clip = clip, volume = kept ? ChiptuneTitleVolume : BgmVolume });
+                }
             }
 
             if (missing.Count > 0)

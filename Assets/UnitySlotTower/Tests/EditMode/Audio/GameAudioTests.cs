@@ -59,7 +59,7 @@ namespace UnitySlotTower.Tests.EditMode.Audio
 
             Assert.That(audio.PlaySe(SoundId.Hit), Is.False);
             Assert.That(audio.PlaySe(SoundId.Lever), Is.False);
-            Assert.That(_catalog.TryGet(BgmTrack.Title, out _), Is.False);
+            Assert.That(_catalog.TryGet(BgmTrack.Title, 0, out _), Is.False);
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -90,6 +90,26 @@ namespace UnitySlotTower.Tests.EditMode.Audio
             Assert.That(audio.PlaySe(SoundId.Hit), Is.False);
             audio.SetSePaused(false);
             Assert.That(audio.PlaySe(SoundId.Hit), Is.True);
+        }
+
+        [Test]
+        [Description("spec 035 FR-008: どのセットも選ばれ、範囲の外は出ない")]
+        public void Shuffle_Picks_Every_Bgm_Set_And_Nothing_Else()
+        {
+            var bgms = new List<SoundCatalog.BgmEntry>();
+            for (var set = 0; set < 4; set++) bgms.Add(new SoundCatalog.BgmEntry { track = BgmTrack.Title, set = set, clip = _clip });
+            _catalog.SetEntries(new SoundCatalog.SoundEntry[0], bgms);
+            var audio = _go.AddComponent<GameAudio>();
+            audio.SetCatalog(_catalog);
+
+            var seen = new HashSet<int>();
+            for (var i = 0; i < 400; i++)
+            {
+                audio.ShuffleBgmSet();
+                seen.Add(audio.BgmSet);
+            }
+
+            Assert.That(seen, Is.EquivalentTo(new[] { 0, 1, 2, 3 }));
         }
 
         [Test]

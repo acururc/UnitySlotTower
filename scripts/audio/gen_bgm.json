@@ -22,6 +22,15 @@
     "mid_boss": "menacing industrial boss battle music, a colossal war machine approaching, heavy grinding synth bass riff, massive piston hits on the beat, alarm-like low brass, minor key, around 150 BPM",
     "final_boss": "full-power industrial final boss battle music, fastest and thickest track of the set, the core of the machine going berserk, relentless mechanical drums, furious arpeggiated synths, distorted bass, dark minor-key brass, around 180 BPM"
    }
+  },
+  "e": {
+   "common": "Instrumental video game background music that loops: steady energy from the first bar to the last, strictly constant tempo in 4/4 with a clearly audible beat, no intro, no build-up from silence, no breakdown, no quiet section, no stop or pause at any point, all parts play all the way through, no ending, no final hit, no fade out, no vocals, no speech. Leave room for sound effects: no piercing high lead. Style: pure retro 8-bit chiptune adventure game music, the companion pieces to a catchy, groovy stage-select tune in F minor: square and pulse wave melodies with quick arpeggiated chords, bouncy triangle wave bass, crisp noise-channel drums, strong memorable melody. Only classic game console sound chip voices, no acoustic instruments, no orchestra, no modern synth pads. All pieces share the key of F minor and the same sound chip voices.",
+   "prompts": {
+    "battle_early": "catchy adventurous 8-bit battle theme, bouncy and confident, heroic hummable melody, light tension, around 140 BPM",
+    "battle_late": "faster and more urgent 8-bit battle theme, driving bass, busier arpeggios and drums, rising stakes, around 160 BPM",
+    "mid_boss": "menacing 8-bit boss theme, heavy low pulse riff, chromatic tension, pounding noise drums, dangerous opponent, around 150 BPM",
+    "final_boss": "full-power 8-bit final boss theme, fastest and densest of the set, blazing arpeggios, relentless drums, dramatic heroic minor melody, all-or-nothing showdown, around 180 BPM"
+   }
   }
  },
  "tracks": [

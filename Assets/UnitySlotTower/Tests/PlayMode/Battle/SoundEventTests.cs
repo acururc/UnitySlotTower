@@ -58,11 +58,40 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             yield return LoadGame(b => battle = b);
             Assert.That(GameAudio.Instance.CurrentBgm, Is.EqualTo(BgmTrack.Battle), "ステージ1で戦闘の BGM にならない");
 
-            // ステージ4（中ボス）を始めるとボスの BGM。
+            // spec 035: 1〜3 は前半、4 は中ボス、5〜7 は後半、8 は最終ボス。セットは途中で変わらない。
+            var set = GameAudio.Instance.BgmSet;
             var state = Object.FindAnyObjectByType<RunController>().State;
-            while (state.StageIndex < 4) state.AdvanceStage();
-            battle.BeginStage(state);
-            Assert.That(GameAudio.Instance.CurrentBgm, Is.EqualTo(BgmTrack.Boss), "中ボスのステージでボスの BGM にならない");
+            var expected = new[]
+            {
+                BgmTrack.Battle, BgmTrack.Battle, BgmTrack.Battle, BgmTrack.Boss,
+                BgmTrack.BattleLate, BgmTrack.BattleLate, BgmTrack.BattleLate, BgmTrack.FinalBoss,
+            };
+            for (var stage = 2; stage <= expected.Length; stage++)
+            {
+                while (state.StageIndex < stage) state.AdvanceStage();
+                battle.BeginStage(state);
+                Assert.That(GameAudio.Instance.CurrentBgm, Is.EqualTo(expected[stage - 1]), $"ステージ{stage}の BGM");
+                Assert.That(GameAudio.Instance.BgmSet, Is.EqualTo(set), $"ステージ{stage}で曲のセットが変わった");
+            }
+        }
+
+        [UnityTest]
+        [Description("spec 035 FR-008: タイトルが出るたびにセットを選び、そのセットの曲が実際に流れる")]
+        public IEnumerator Title_Picks_A_Bgm_Set_Each_Time_And_Plays_From_It()
+        {
+            var seen = new HashSet<int>();
+            for (var i = 0; i < 40 && seen.Count < 2; i++)
+            {
+                yield return SceneManager.LoadSceneAsync(GameSession.TitleScene);
+                yield return null;
+                var audio = GameAudio.Instance;
+                seen.Add(audio.BgmSet);
+                Assert.That(audio.Catalog.TryGet(BgmTrack.Title, audio.BgmSet, out var entry), Is.True);
+                Assert.That(audio.GetComponents<AudioSource>().Any(s => s.isPlaying && s.clip == entry.clip), Is.True,
+                    $"セット {audio.BgmSet} のタイトル曲が流れない");
+            }
+
+            Assert.That(seen.Count, Is.GreaterThan(1), "タイトルを出し直してもセットが変わらない");
         }
 
         [UnityTest]

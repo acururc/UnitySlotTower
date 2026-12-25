@@ -23,6 +23,9 @@ namespace UnitySlotTower
         private float _bgmTarget;
         private bool _bgmFadingIn;
         private int _nextSe;
+        private int _playingSet;
+        // ゲームの抽選（スロット・出現）の乱数とは別にする。
+        private readonly System.Random _bgmRandom = new System.Random();
         private readonly VoiceLimiter _limiter = new VoiceLimiter();
 
         public static GameAudio Instance { get; private set; }
@@ -36,6 +39,9 @@ namespace UnitySlotTower
         public SoundSettings Settings { get; private set; }
         public SoundCatalog Catalog => catalog;
         public BgmTrack CurrentBgm { get; private set; }
+
+        /// <summary>いま使う BGM のセット（0 から）。次にタイトルが出るまで変わらない（spec 035 FR-008）。</summary>
+        public int BgmSet { get; private set; }
         public bool IsSePaused { get; private set; }
         public bool IsLooping => _loop != null && _loopEntry != null;
 
@@ -49,6 +55,13 @@ namespace UnitySlotTower
         {
             if (Instance != null) Instance.ChangeBgm(track);
             else BgmRequested?.Invoke(track);
+        }
+
+        /// <summary>タイトルが出た: BGM のセットを選び直して、タイトルの曲を流す（spec 035 FR-008）。</summary>
+        public static void PlayTitleBgm()
+        {
+            if (Instance != null) Instance.ShuffleBgmSet();
+            PlayBgm(BgmTrack.Title);
         }
 
         private static bool NotifyOnly(SoundId id)
@@ -76,6 +89,8 @@ namespace UnitySlotTower
             }
 
             EnsureInitialized();
+            // Game から直接始めたとき（Editor）もセットを選んでおく。
+            ShuffleBgmSet();
         }
 
         private void OnDestroy()
@@ -215,20 +230,27 @@ namespace UnitySlotTower
             }
         }
 
+        /// <summary>BGM のセットをどれも同じ確率で選ぶ。流れている曲は次の切り替えまで変わらない。</summary>
+        public void ShuffleBgmSet() => SetBgmSet(catalog != null ? _bgmRandom.Next(Math.Max(1, catalog.BgmSetCount)) : 0);
+
+        /// <summary>テスト用にも使う。</summary>
+        public void SetBgmSet(int set) => BgmSet = set;
+
         /// <summary>BGM を切り替える。同じ曲なら流し続ける。None か割り当てなしなら消す（FR-004）。</summary>
         public void ChangeBgm(BgmTrack track)
         {
             BgmRequested?.Invoke(track);
             EnsureInitialized();
             var current = _bgm[_bgmActive];
-            if (track == CurrentBgm && (track == BgmTrack.None || current.isPlaying))
+            if (track == CurrentBgm && (track == BgmTrack.None || (BgmSet == _playingSet && current.isPlaying)))
             {
                 return;
             }
 
             CurrentBgm = track;
+            _playingSet = BgmSet;
             _bgmActive = 1 - _bgmActive;
-            if (catalog == null || !catalog.TryGet(track, out var entry))
+            if (catalog == null || !catalog.TryGet(track, BgmSet, out var entry))
             {
                 // 今の曲はフェードアウトだけ（Update で前の曲として 0 へ）。
                 _bgmTarget = 0f;

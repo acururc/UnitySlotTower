@@ -49,5 +49,29 @@ namespace UnitySlotTower.Tests.EditMode.Audio
             Assert.That(entry.maxVoices, Is.EqualTo(MaxVoices[id]));
             Assert.That(entry.volume, Is.GreaterThan(0f).And.LessThanOrEqualTo(1f));
         }
+
+        [Test]
+        [Description("spec 035 AC-001: 5セットとも5曲そろい、曲とセットに合うファイルが入っている")]
+        public void Every_Bgm_Set_Has_Its_Own_Five_Tracks()
+        {
+            var files = new Dictionary<BgmTrack, string>
+            {
+                [BgmTrack.Title] = "gen_title", [BgmTrack.Battle] = "gen_battle_early", [BgmTrack.BattleLate] = "gen_battle_late",
+                [BgmTrack.Boss] = "gen_mid_boss", [BgmTrack.FinalBoss] = "gen_final_boss",
+            };
+            var catalog = AssetDatabase.LoadAssetAtPath<SoundCatalog>(CatalogPath);
+            Assert.That(catalog.BgmSetCount, Is.EqualTo(5));
+            Assert.That(catalog.Bgms.Count, Is.EqualTo(25));
+            for (var set = 0; set < 5; set++)
+            {
+                foreach (var pair in files)
+                {
+                    Assert.That(catalog.TryGet(pair.Key, set, out var entry), Is.True, $"{pair.Key} {set}");
+                    Assert.That(entry.clip.name, Is.EqualTo(
+                        set == 4 && pair.Key == BgmTrack.Title ? "junkala_stage_select" : $"{pair.Value}_{"abcde"[set]}"));
+                    Assert.That(entry.volume, Is.GreaterThan(0f).And.LessThanOrEqualTo(1f));
+                }
+            }
+        }
     }
 }
