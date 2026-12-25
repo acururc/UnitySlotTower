@@ -1,0 +1,44 @@
+{
+ "common": "Instrumental video game background music that loops: steady energy from the first bar to the last, strictly constant tempo, no intro, no build-up from silence, no ending, no final hit, no fade out, no vocals, no speech, no crowd noise, no casino sound effects. Same small-to-big swing band family across a five-track set: upright walking bass, piano, jazz drum kit, brass section. Leave room for sound effects: no piercing high lead.",
+ "takes": {
+  "a": "Arrangement focus: piano and rhythm section carry the theme.",
+  "b": "Arrangement focus: brass and saxophone carry the theme."
+ },
+ "tracks": [
+  {
+   "name": "title",
+   "bpm": 110,
+   "seconds": 60,
+   "gen_seconds": 70,
+   "prompt": "relaxed swinging casino jazz for a title screen, the entrance of a glamorous casino at night, brushed drums, warm piano, soft muted trumpet, inviting and stylish, around 110 BPM"
+  },
+  {
+   "name": "battle_early",
+   "bpm": 140,
+   "seconds": 90,
+   "gen_seconds": 102,
+   "prompt": "swinging big-band casino jazz battle music, walking bass, brass stabs, brushed then driving drums, playful tension, around 140 BPM"
+  },
+  {
+   "name": "battle_late",
+   "bpm": 160,
+   "seconds": 90,
+   "gen_seconds": 102,
+   "prompt": "faster hard-swinging big-band casino jazz battle music, forward brass riffs, driving ride cymbal and snare, busy walking bass, rising stakes and tension, around 160 BPM"
+  },
+  {
+   "name": "mid_boss",
+   "bpm": 150,
+   "seconds": 75,
+   "gen_seconds": 86,
+   "prompt": "menacing big-band jazz boss battle music, low growling trombones and baritone sax riff, pounding tom-toms, prowling bass, cornered by a dangerous opponent, minor key, around 150 BPM"
+  },
+  {
+   "name": "final_boss",
+   "bpm": 180,
+   "seconds": 90,
+   "gen_seconds": 102,
+   "prompt": "full-power big-band jazz final boss battle music, fastest and thickest track of the set, blazing minor-key brass, relentless swing drums, furious walking bass and piano, all-or-nothing showdown, around 180 BPM"
+  }
+ ]
+}
