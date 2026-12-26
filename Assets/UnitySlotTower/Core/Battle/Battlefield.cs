@@ -57,6 +57,9 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>出現する敵の HP の倍率（T617、stages.csv の enemy_hp_rate）。</summary>
         public double EnemyHpRate { get; set; } = 1;
 
+        /// <summary>空中の敵の HP にさらに掛ける倍率（spec 039 FR-007、stages.csv の air_hp_rate）。</summary>
+        public double AirHpRate { get; set; } = 1;
+
         /// <summary>このステージのウェーブの進行（FR-102）。</summary>
         public WaveProgress Waves { get; }
 
@@ -652,7 +655,7 @@ namespace UnitySlotTower.Core.Battle
             foreach (var spawn in _due)
             {
                 var showcase = Waves.Schedule.FindWave(spawn.Wave)?.SlotShowcase == true;
-                _enemies.Add(new BattleEnemy(spawn.Enemy, spawn.Path, EnemyHpRate)
+                _enemies.Add(new BattleEnemy(spawn.Enemy, spawn.Path, spawn.Enemy.IsAir ? EnemyHpRate * AirHpRate : EnemyHpRate)
                 {
                     AreaCooldownSteps = StepsOf(spawn.Enemy.AreaInterval),
                     IsBoss = spawn.IsBoss,

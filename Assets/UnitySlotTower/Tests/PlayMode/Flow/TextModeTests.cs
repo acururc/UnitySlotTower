@@ -17,6 +17,7 @@ using UnitySlotTower.Ui;
 namespace UnitySlotTower.Tests.PlayMode.Flow
 {
     [Description("AC-005 / FR-006 (T352): 起動時は文字なし。タイトルの隠しボタンで文字ありになり主な画面にラベルが出る。戻すと消え、配置は変わらない")]
+    [Ignore("文字あり版は開発を止めているので流さない（2026-12-26 ユーザー）")]
     public sealed class TextModeTests
     {
         // どの戦闘マスも各ウェーブ近接の敵1体だけ（最初の戦闘を早く終える）。

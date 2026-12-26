@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnitySlotTower.Battle;
+using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Core.Run;
 using UnitySlotTower.Core.Simulation;
 using UnitySlotTower.Slot;
@@ -123,6 +124,21 @@ namespace UnitySlotTower.Flow
             State.RestoreStageStart();
             _retrying = true;
             BeginStage();
+        }
+
+        /// <summary>
+        /// 一時停止中に、いまのステージを始めからやり直す（2026-12-26 ユーザー）。回っているスロットはやめる。戻すものは <see cref="RetryStage"/> と同じ。
+        /// </summary>
+        public void RestartFromPause()
+        {
+            if (State == null || !battle.IsPaused || (battle.Run.Phase != WavePhase.Intro && battle.Run.Phase != WavePhase.Fighting))
+            {
+                return;
+            }
+
+            slotCabinet.CancelSpin();
+            battle.SetPaused(false);
+            RetryStage();
         }
 
         private void BeginStage()

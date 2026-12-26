@@ -9,7 +9,7 @@ namespace UnitySlotTower.Flow
     /// <summary>
     /// 一時停止中の画面（spec 026）。暗幕と板を、一時停止中でヘルプも「タイトルへ」の確認も開いていないときだけ出す。
     /// 板には再開ボタンと、子として移したヘルプ・ホームのボタンと音量がある（それぞれの出し分けは元のスクリプト）。
-    /// キーボードは上下左右で選び Enter で押す（再開 → 下の段にヘルプ・ホーム）。音量はマウスだけ。
+    /// キーボードは上下左右で選び Enter で押す（再開 → 下の段にヘルプ・やり直し・ホーム）。音量はマウスだけ。
     /// </summary>
     public sealed class PauseScreen : MonoBehaviour
     {
@@ -19,10 +19,13 @@ namespace UnitySlotTower.Flow
         [SerializeField] private BattleController battle;
         [SerializeField] private HelpScreen help;
         [SerializeField] private QuitToTitle quit;
+        [SerializeField] private RunController run;
         [SerializeField] private GameObject panel;
         [SerializeField] private Button resumeButton;
-        [Tooltip("キーボードで選んでいるボタンの明るく光る枠（再開・ヘルプ・ホームの順）。")]
-        [SerializeField] private GameObject[] frames = new GameObject[3];
+        [Tooltip("いまのステージを始めからやり直す。")]
+        [SerializeField] private Button retryButton;
+        [Tooltip("キーボードで選んでいるボタンの明るく光る枠（再開・ヘルプ・やり直し・ホームの順）。")]
+        [SerializeField] private GameObject[] frames = new GameObject[4];
 
         private InputAction _cursor;
         private InputAction _confirm;
@@ -34,7 +37,9 @@ namespace UnitySlotTower.Flow
 
         public Button ResumeButton => resumeButton;
 
-        /// <summary>キーボードで選んでいるボタン（0 再開・1 ヘルプ・2 ホーム）。</summary>
+        public Button RetryButton => retryButton;
+
+        /// <summary>キーボードで選んでいるボタン（0 再開・1 ヘルプ・2 やり直し・3 ホーム）。</summary>
         public int Selected { get; private set; }
 
         private void Awake()
@@ -48,6 +53,7 @@ namespace UnitySlotTower.Flow
         private void OnEnable()
         {
             resumeButton.onClick.AddListener(Resume);
+            retryButton.onClick.AddListener(Retry);
             _cursor.performed += OnCursorAction;
             _cursor.canceled += OnCursorAction;
             _confirm.performed += OnConfirmAction;
@@ -57,6 +63,7 @@ namespace UnitySlotTower.Flow
         private void OnDisable()
         {
             resumeButton.onClick.RemoveListener(Resume);
+            retryButton.onClick.RemoveListener(Retry);
             _cursor.performed -= OnCursorAction;
             _cursor.canceled -= OnCursorAction;
             _confirm.performed -= OnConfirmAction;
@@ -81,9 +88,15 @@ namespace UnitySlotTower.Flow
             battle.SetPaused(false);
         }
 
+        private void Retry()
+        {
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+            run.RestartFromPause();
+        }
+
         private void Select(int index)
         {
-            Selected = Mathf.Clamp(index, 0, 2);
+            Selected = Mathf.Clamp(index, 0, 3);
             for (var i = 0; i < frames.Length; i++)
             {
                 if (frames[i] != null) frames[i].SetActive(i == Selected);
@@ -94,6 +107,7 @@ namespace UnitySlotTower.Flow
         {
             0 => resumeButton,
             1 => help != null ? help.OpenButton : null,
+            2 => retryButton,
             _ => quit != null ? quit.HomeButton : null,
         };
 
@@ -108,7 +122,7 @@ namespace UnitySlotTower.Flow
 
             if (dy < 0 && Selected == 0) Select(1);
             else if (dy > 0 && Selected != 0) Select(0);
-            else if (dx != 0 && Selected != 0) Select(dx > 0 ? 2 : 1);
+            else if (dx != 0 && Selected != 0) Select(Mathf.Clamp(Selected + dx, 1, 3));
         }
 
         // 板が出たフレームの Enter では押さない。

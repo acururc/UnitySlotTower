@@ -127,7 +127,8 @@ namespace UnitySlotTower.Core.Data
                 ColumnRule.Float(StageTable.EnemyHpRateColumn, 0.1, 100),
                 ColumnRule.Enum(StageTable.ThemeColumn, StageTable.ThemeIds),
                 ColumnRule.Id(StageTable.CollapseMapColumn),
-                ColumnRule.Int(StageTable.MinMoneyColumn, 0, 100000)),
+                ColumnRule.Int(StageTable.MinMoneyColumn, 0, 100000),
+                ColumnRule.Float(StageTable.AirHpRateColumn, 0.1, 100)),
             new TableSchema(WaveSchedule.StageWavesFileName, new[] { "stage", WaveSchedule.WaveColumn },
                 ColumnRule.Int("stage", 1, 99),
                 ColumnRule.Int(WaveSchedule.WaveColumn, 1, 99),
@@ -537,7 +538,7 @@ namespace UnitySlotTower.Core.Data
                 double hp = 0, life = 0;
                 foreach (var spawn in schedule.Spawns)
                 {
-                    hp += spawn.Enemy.MaxHp;
+                    hp += spawn.Enemy.MaxHp * stage.HpRateOf(spawn.Enemy);
                     life += spawn.Enemy.LifeDamage;
                 }
 

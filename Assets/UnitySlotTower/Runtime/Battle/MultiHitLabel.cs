@@ -93,6 +93,7 @@ namespace UnitySlotTower.Battle
             if (cabinet != null)
             {
                 cabinet.Settled += OnSettled;
+                cabinet.SpinCancelled += ResetAll;
                 cabinet.LineSwept += OnLineSwept;
             }
         }
@@ -102,6 +103,7 @@ namespace UnitySlotTower.Battle
             if (cabinet != null)
             {
                 cabinet.Settled -= OnSettled;
+                cabinet.SpinCancelled -= ResetAll;
                 cabinet.LineSwept -= OnLineSwept;
             }
 

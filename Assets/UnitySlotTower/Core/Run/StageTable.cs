@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Core.Data;
 
 namespace UnitySlotTower.Core.Run
@@ -18,7 +19,8 @@ namespace UnitySlotTower.Core.Run
     public sealed class StageDefinition
     {
         internal StageDefinition(int number, string mapId, WaveMode mode, string bossId, double enemyHpRate = 1,
-            string themeId = StageTable.DefaultTheme, string collapseMapId = null, int minMoney = 0)
+            string themeId = StageTable.DefaultTheme, string collapseMapId = null, int minMoney = 0,
+            double airHpRate = 1)
         {
             Number = number;
             MapId = mapId;
@@ -28,6 +30,7 @@ namespace UnitySlotTower.Core.Run
             ThemeId = themeId;
             CollapseMapId = collapseMapId;
             MinMoney = minMoney;
+            AirHpRate = airHpRate;
         }
 
         /// <summary>1から始まるステージ番号。</summary>
@@ -50,6 +53,12 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>開始時の所持金がこれより少なければここまで補う（spec 031 FR-009）。0 なら補わない。</summary>
         public int MinMoney { get; }
+
+        /// <summary>空中の敵の HP に、<see cref="EnemyHpRate"/> とは別に掛ける倍率（spec 039 FR-007）。air_hp_rate 列がなければ 1。</summary>
+        public double AirHpRate { get; }
+
+        /// <summary>この敵がこのステージで出るときの HP の倍率。</summary>
+        public double HpRateOf(EnemyDefinition enemy) => enemy.IsAir ? EnemyHpRate * AirHpRate : EnemyHpRate;
     }
 
     /// <summary>ステージの表（FR-101〜FR-104、plan 2.1）。ステージ番号で引く。</summary>
@@ -80,6 +89,9 @@ namespace UnitySlotTower.Core.Run
 
         /// <summary>開始時の所持金の下限の列（spec 031、省略可）。</summary>
         public const string MinMoneyColumn = "min_money";
+
+        /// <summary>空中の敵の HP の倍率の列（spec 039、省略可）。</summary>
+        public const string AirHpRateColumn = "air_hp_rate";
 
         /// <summary>theme 列がないときの舞台。</summary>
         public const string DefaultTheme = "city";
@@ -162,10 +174,16 @@ namespace UnitySlotTower.Core.Run
 
                 var collapse = table.HasColumn(CollapseMapColumn) ? row.Get(CollapseMapColumn) : NoCollapse;
                 var minMoney = table.HasColumn(MinMoneyColumn) ? row.GetInt(MinMoneyColumn) : 0;
+                var airHpRate = table.HasColumn(AirHpRateColumn) ? row.GetDouble(AirHpRateColumn) : 1;
+                if (!(airHpRate > 0))
+                {
+                    throw row.Error(AirHpRateColumn, $"空中の敵の HP の倍率は0より大きい: {airHpRate}");
+                }
+
                 var boss = row.Get("boss");
                 result._stages.Add(new StageDefinition(number, row.Get("map_id"), (WaveMode)modeIndex,
                     boss == NoBoss ? null : boss, hpRate, theme,
-                    collapse == NoCollapse ? null : collapse, minMoney));
+                    collapse == NoCollapse ? null : collapse, minMoney, airHpRate));
             }
 
             return result;

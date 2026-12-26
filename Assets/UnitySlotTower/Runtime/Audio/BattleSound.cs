@@ -59,6 +59,7 @@ namespace UnitySlotTower
                 slotCabinet.LeverRefused += OnReject;
                 slotCabinet.ReelStopped += OnReelStopped;
                 slotCabinet.Settled += OnSettled;
+                slotCabinet.SpinCancelled += OnSpinCancelled;
                 slotCabinet.LineSwept += OnLineSwept;
             }
 
@@ -94,6 +95,7 @@ namespace UnitySlotTower
                 slotCabinet.LeverRefused -= OnReject;
                 slotCabinet.ReelStopped -= OnReelStopped;
                 slotCabinet.Settled -= OnSettled;
+                slotCabinet.SpinCancelled -= OnSpinCancelled;
                 slotCabinet.LineSwept -= OnLineSwept;
             }
 
@@ -200,6 +202,11 @@ namespace UnitySlotTower
             {
                 GameAudio.Instance.StopLoop();
             }
+        }
+
+        private static void OnSpinCancelled()
+        {
+            if (GameAudio.Instance != null) GameAudio.Instance.StopLoop();
         }
 
         private static void OnSettled(int hits)

@@ -8,6 +8,9 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnitySlotTower.Battle;
+using UnitySlotTower.Core.Battle;
+using UnitySlotTower.Core.Slot;
+using UnitySlotTower.Slot;
 using UnitySlotTower.Flow;
 
 namespace UnitySlotTower.Tests.PlayMode.Flow
@@ -159,6 +162,9 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(_screen.Selected, Is.EqualTo(1));
             yield return Press(Key.RightArrow, () => _screen.Selected == 2);
             Assert.That(_screen.Selected, Is.EqualTo(2));
+            yield return Press(Key.RightArrow, () => _screen.Selected == 3);
+            Assert.That(_screen.Selected, Is.EqualTo(3));
+            yield return Press(Key.LeftArrow, () => _screen.Selected == 2);
             yield return Press(Key.LeftArrow, () => _screen.Selected == 1);
             Assert.That(_screen.Selected, Is.EqualTo(1));
             yield return Press(Key.Enter, () => _help.IsOpen);
@@ -170,6 +176,7 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
             Assert.That(_screen.Selected, Is.Zero, "板に戻ったときに再開を選んでいない");
             yield return Press(Key.DownArrow, () => _screen.Selected == 1);
             yield return Press(Key.RightArrow, () => _screen.Selected == 2);
+            yield return Press(Key.RightArrow, () => _screen.Selected == 3);
             yield return Press(Key.Enter, () => _quit.IsConfirmOpen);
             Assert.That(_quit.IsConfirmOpen, Is.True, "Enter でタイトルへの確認が出ない");
             _quit.CancelButton.onClick.Invoke();
@@ -178,6 +185,40 @@ namespace UnitySlotTower.Tests.PlayMode.Flow
 
             yield return Press(Key.Enter, () => !_battle.IsPaused);
             Assert.That(_battle.IsPaused, Is.False, "Enter で再開しない");
+        }
+
+        [UnityTest]
+        [Description("2026-12-26 ユーザー: 一時停止画面の やり直し で、いまのステージが開始時の所持金・コイン・強化で始まる。スロットが回っていても止まり、効果は出ない")]
+        public IEnumerator Retry_Restarts_The_Stage_Even_While_The_Reels_Spin()
+        {
+            var run = Object.FindAnyObjectByType<RunController>();
+            var cabinet = Object.FindAnyObjectByType<SlotCabinet>();
+            var state = run.State;
+            var start = (state.Life, state.Money.Coins, state.Coins.Coins, state.Upgrades.Level("sword"));
+            state.Money.Add(1000);
+            Assert.That(state.Upgrades.TryUpgrade("sword"), Is.EqualTo(UpgradeResult.Upgraded));
+            state.Coins.TrySpend(1);
+            cabinet.InputLocked = false;
+            cabinet.ForcedHits = new[] { new SlotLineHit(0, SlotSymbol.Red7) };
+            cabinet.LeverRect.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return null;
+            Assert.That(cabinet.IsSpinning, Is.True, "回り始めない");
+            var aligned = 0;
+            cabinet.Aligned += _ => aligned++;
+
+            yield return Pause();
+            var old = _battle.Run;
+            _screen.RetryButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That((_battle.Run != old, _battle.StageNumber, _battle.IsPaused, _screen.IsShown, cabinet.IsSpinning),
+                Is.EqualTo((true, 1, false, false, false)));
+            Assert.That((state.Life, state.Money.Coins, state.Coins.Coins, state.Upgrades.Level("sword")), Is.EqualTo(start));
+            Assert.That((_battle.Field.Units.Count, _battle.Field.Enemies.Count), Is.EqualTo((0, 0)));
+            Assert.That(Time.timeScale, Is.GreaterThan(0f));
+
+            yield return new WaitForSeconds(3f);
+            Assert.That(aligned, Is.Zero, "やめた回転の揃いが後から出た");
         }
 
         private IEnumerator Pause()

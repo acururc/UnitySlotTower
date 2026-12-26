@@ -82,6 +82,16 @@ namespace UnitySlotTower.Slot
             Render();
         }
 
+        /// <summary>回転をやめて、その停止位置をすぐ映す。</summary>
+        public void ResetTo(int stop)
+        {
+            IsSpinning = false;
+            _target = null;
+            _hasWindow = false;
+            _position = stop;
+            Render();
+        }
+
         public void StartSpin()
         {
             IsSpinning = true;

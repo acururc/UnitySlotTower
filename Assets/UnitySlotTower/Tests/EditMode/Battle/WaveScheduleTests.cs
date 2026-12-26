@@ -151,19 +151,19 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("FR-034 / FR-075: ステージ1（チュートリアル）以外の群れは3〜5体。重装1体は同じウェーブの3〜5体の群れの直後に続く。ボスは1体")]
-        public void Project_Groups_Have_Three_To_Five_Enemies_Except_Bosses()
+        [Description("FR-034 / FR-075・spec 039: ステージ1（チュートリアル）以外の群れは3〜6体。重装は5〜6体の群れか、同じウェーブの3〜5体の群れの直後の1体。ボスは1体")]
+        public void Project_Groups_Have_Three_To_Six_Enemies_Except_Bosses()
         {
             var waves = CsvParser.Parse(WaveSchedule.FileName, TablePaths.ReadAll()[WaveSchedule.FileName]);
             var wrong = waves.Rows
                 .Where(r => r.GetInt("stage") != 1)
                 .Where(r => r.GetBool("is_boss") ? r.GetInt("count") != 1 :
-                    r.Get("enemy_id") == "heavy" ? r.GetInt("count") != 1 || !waves.Rows.Any(group =>
+                    r.Get("enemy_id") == "heavy" && r.GetInt("count") < 5 ? r.GetInt("count") != 1 || !waves.Rows.Any(group =>
                         group.Get("stage") == r.Get("stage") && group.Get("wave") == r.Get("wave") &&
                         group.Get("enemy_id") == "melee" && group.GetInt("count") >= 3 && group.GetInt("count") <= 5 &&
                         System.Math.Abs(group.GetDouble("time") +
                             group.GetInt("count") * group.GetDouble("interval") - r.GetDouble("time")) < 0.0001) :
-                    r.GetInt("count") < 3 || r.GetInt("count") > 5)
+                    r.GetInt("count") < 3 || r.GetInt("count") > 6)
                 .Select(r => r.Line)
                 .ToArray();
 

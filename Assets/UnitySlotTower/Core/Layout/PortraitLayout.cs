@@ -46,6 +46,9 @@ namespace UnitySlotTower.Core.Layout
         /// <summary>戦闘カメラの領域の下で、閉じた札のつまみ（spec 021 FR-005）が重なる割合。</summary>
         public const double HudBottomInset = 0.06;
 
+        /// <summary>戦闘カメラの領域の下で、開いた札と所持金のつまみが重なる割合（2026-12-26、つまみの上端まで）。</summary>
+        public const double HudOpenBottomInset = 0.28;
+
         /// <summary>スロット筐体の上端（下からの割合。基準解像度で 720 px）。ここから戦闘の下端までが操作バー（240 px）。</summary>
         public const float SlotAreaTop = 0.375f;
 

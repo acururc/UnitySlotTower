@@ -57,6 +57,7 @@ namespace UnitySlotTower.Core.Battle
                 new SlotEffects(state.SlotRules, state.Rewards.SymbolRate))
             {
                 EnemyHpRate = stage.EnemyHpRate,
+                AirHpRate = stage.AirHpRate,
             };
             if (collapsedMap != null)
             {

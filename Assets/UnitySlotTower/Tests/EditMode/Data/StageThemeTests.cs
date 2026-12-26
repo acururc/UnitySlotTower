@@ -56,11 +56,11 @@ namespace UnitySlotTower.Tests.EditMode.Data
         [TestCase(1)]
         [TestCase(2)]
         [TestCase(3)]
-        [Description("spec 015 FR-031: ステージ5の飛行は1回3体まで、同じウェーブの次の飛行まで6秒以上あく")]
-        public void Stage_5_Air_Comes_In_Small_Spaced_Groups(int pattern)
+        [Description("spec 015 FR-031（spec 039 FR-007 で3体→6体）: ステージ5の飛行は1回6体まで、同じウェーブの次の飛行まで6秒以上あく")]
+        public void Stage_5_Air_Comes_In_Spaced_Groups(int pattern)
         {
             var air = Groups(5, pattern).Where(g => g.Enemy == "air").ToList();
-            Assert.That(air.All(g => g.Count <= 3), Is.True, "飛行の群れが4体以上");
+            Assert.That(air.All(g => g.Count <= 6), Is.True, "飛行の群れが7体以上");
             foreach (var wave in air.GroupBy(g => g.Wave))
             {
                 var times = wave.Select(g => g.Time).OrderBy(t => t).ToArray();

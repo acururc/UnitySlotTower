@@ -57,6 +57,7 @@ namespace UnitySlotTower.Slot
             cabinet.LeverPulled += OnPulled;
             cabinet.LeverRefused += OnRefused;
             cabinet.ReelStopped += OnStopped;
+            cabinet.SpinCancelled += OnCancelled;
         }
 
         private void OnDisable()
@@ -64,6 +65,7 @@ namespace UnitySlotTower.Slot
             cabinet.LeverPulled -= OnPulled;
             cabinet.LeverRefused -= OnRefused;
             cabinet.ReelStopped -= OnStopped;
+            cabinet.SpinCancelled -= OnCancelled;
         }
 
         private void OnPulled()
@@ -75,6 +77,11 @@ namespace UnitySlotTower.Slot
         private void OnRefused() => Press(RefusedDrop);
 
         private void OnStopped(int reel) => stopLights[reel].enabled = false;
+
+        private void OnCancelled()
+        {
+            foreach (var light in stopLights) light.enabled = false;
+        }
 
         private void Press(float amount)
         {

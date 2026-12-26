@@ -35,6 +35,9 @@ namespace UnitySlotTower.Core.Battle
 
         public const double DefaultBottomInset = PortraitLayout.HudBottomInset;
 
+        /// <summary>開いた札が重なる割合。上に空きがある分だけマップを上へずらし、手前の道をこの上に出す（2026-12-26）。</summary>
+        public const double DefaultOpenBottomInset = PortraitLayout.HudOpenBottomInset;
+
         /// <summary>マップの外側に足す余白（マス）。D-87（T368）で 0。</summary>
         public const double DefaultMargin = 0;
 
@@ -102,11 +105,13 @@ namespace UnitySlotTower.Core.Battle
         /// 列数×行数（マスの奥行き <paramref name="cellDepth"/>）のマップの四隅（外側に <paramref name="margin"/> の余白）が視野に入る最小の距離を、注視点をマップの中心にして求める。
         /// 上下は地面と <paramref name="height"/>、左右は地面と <paramref name="sideHeight"/> の高さで収める。
         /// 上下は画面の上 <paramref name="topInset"/>・下 <paramref name="bottomInset"/> の割合（HUD が重なる所）を除いた内側に収める。
+        /// そのあと、マスの大きさを変えずにカメラを下げ、手前の端を下 <paramref name="openBottomInset"/> の割合より上に出す（上が <paramref name="topInset"/> に当たるまで）。
         /// </summary>
         public static Pose Fit(int columns, int rows, double pitchDegrees = DefaultPitchDegrees,
             double verticalFovDegrees = DefaultVerticalFovDegrees, double aspect = DefaultAspect,
             double margin = DefaultMargin, double height = DefaultHeight, double sideHeight = DefaultSideHeight,
-            double topInset = DefaultTopInset, double bottomInset = DefaultBottomInset, double cellDepth = CellDepth)
+            double topInset = DefaultTopInset, double bottomInset = DefaultBottomInset, double cellDepth = CellDepth,
+            double openBottomInset = DefaultOpenBottomInset)
         {
             if (columns <= 0 || rows <= 0)
             {
@@ -138,7 +143,18 @@ namespace UnitySlotTower.Core.Battle
                 }
             }
 
-            return Pose.Create(distance, 0, pitchDegrees, verticalFovDegrees, aspect);
+            // カメラを画面の下向きに動かす量（どの点の深さも変わらないので、マスの大きさと左右の収まりはそのまま）。
+            double Depth(double y, double z) => -y * sin + z * cos + distance;
+            var lift = hz * sin - Depth(0, -hz) * tanV * (1 - 2 * openBottomInset);
+            foreach (var y in new[] { 0.0, height })
+            {
+                lift = Math.Min(lift, Depth(y, hz) * tanV * (1 - 2 * topInset) - (y * cos + hz * sin));
+            }
+
+            lift = Math.Max(0, lift);
+            // 注視点は床（y=0）に置くので、下へ動かした分を注視点の z と距離に分ける。
+            var targetZ = -lift / sin;
+            return Pose.Create(distance + targetZ * cos, targetZ, pitchDegrees, verticalFovDegrees, aspect);
         }
     }
 }

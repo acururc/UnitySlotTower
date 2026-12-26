@@ -54,6 +54,18 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             }
         }
 
+        [TestCase(12, 6)]
+        [Description("2026-12-26 ユーザー: 最終ステージの一番下の道が、開いた札と所持金のつまみに隠れない。マスの大きさは変わらない")]
+        public void Near_Road_Is_Above_The_Open_Cards(int columns, int rows)
+        {
+            var pose = BattleCameraFit.Fit(columns, rows);
+            var hz = rows * BattleCameraFit.CellDepth * 0.5;
+            Assert.That(pose.IsVisible(0, 0, -hz, 0, BattleCameraFit.DefaultOpenBottomInset), Is.True);
+
+            var old = BattleCameraFit.Fit(columns, rows, openBottomInset: 0);
+            Assert.That(RowWidth(pose, columns, -hz), Is.EqualTo(RowWidth(old, columns, -hz)).Within(1e-9));
+        }
+
         [TestCase(9, 4)]
         [TestCase(10, 5)]
         [TestCase(9, 6)]

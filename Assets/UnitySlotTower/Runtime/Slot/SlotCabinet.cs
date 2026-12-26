@@ -185,6 +185,9 @@ namespace UnitySlotTower.Slot
         /// <summary>3本とも止まって出目が決まった。揃ったライン数を渡す（0 ならハズレ、spec 014 FR-001）。揃いの通知より前に呼ぶ。</summary>
         public event Action<int> Settled;
 
+        /// <summary>回転か揃いの通知を途中でやめた（<see cref="CancelSpin"/>）。</summary>
+        public event Action SpinCancelled;
+
         /// <summary>回転中か、止まった後の揃いをまだ通知し終えていない。</summary>
         public bool IsSpinning => _machine != null && (_machine.IsSpinning || AnyReelSpinning() || _pendingHits.Count > 0);
 
@@ -402,6 +405,28 @@ namespace UnitySlotTower.Slot
                     LeverRefused?.Invoke();
                     break;
             }
+        }
+
+        /// <summary>
+        /// 回転も揃いの通知も途中でやめて、リールを最初の並びへ戻す（一時停止画面からのやり直し）。賭けたコインは返さない（呼ぶ側が戻す）。
+        /// </summary>
+        public void CancelSpin()
+        {
+            if (!IsSpinning)
+            {
+                return;
+            }
+
+            UseWallet(_wallet);
+            var start = InitialStops(_reels);
+            for (var i = 0; i < reels.Length; i++)
+            {
+                _stopAt[i] = null;
+                _stopPending[i] = false;
+                reels[i].ResetTo(start[i]);
+            }
+
+            SpinCancelled?.Invoke();
         }
 
         private void Update()

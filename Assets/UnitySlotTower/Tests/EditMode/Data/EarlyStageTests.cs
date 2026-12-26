@@ -109,47 +109,79 @@ namespace UnitySlotTower.Tests.EditMode.Data
         [TestCase(1)]
         [TestCase(2)]
         [TestCase(3)]
-        [Description("FR-008・FR-009: 所持金0で来ても ¥240 から始まり、戦士と盾は選べず、スロットなしでも弓を足していけば守り切れる")]
+        [Description("spec 039 AC-002: 所持金0・コイン0で来ても ¥860 から始まり、戦士と盾は選べず、弓を1段強化して足していけば守り切れる（詰みがない）")]
         public void Stage_3_Can_Be_Held_From_The_Minimum_Money(int pattern)
+        {
+            var (run, state) = StartStage3(pattern, 1, 0);
+            Assert.That((state.Money.Coins, run.Deployment.Select("sword"), run.Deployment.Select("tank")),
+                Is.EqualTo((860, SummonResult.NoTile, SummonResult.NoTile)));
+
+            Fight(run, int.MaxValue, true);
+            Assert.That(run.Phase, Is.EqualTo(WavePhase.Completed), $"守り切れない（残りライフ {state.Life}、残りの敵 {run.RemainingEnemies}）");
+        }
+
+        [Test]
+        [Description("spec 039 AC-002: 弓2体を置いて放置すると、弓を3段まで強化していても負ける")]
+        public void Stage_3_Is_Lost_With_Two_Idle_Archers([Values(1, 2, 3)] int pattern, [Values(1, 2, 3)] int level)
+        {
+            var (run, state) = StartStage3(pattern, level, 1000);
+            Fight(run, 2, false);
+            Assert.That(run.Phase, Is.EqualTo(WavePhase.GameOver), $"残りライフ {state.Life}");
+        }
+
+        private (BattleNodeRun Run, RunState State) StartStage3(int pattern, int archerLevel, int money)
         {
             var config = GameConfig.Load(Table(GameConfig.FileName));
             var units = UnitTable.Load(Table(UnitTable.FileName));
-            var ranges = UnitRanges.Load(Table(UnitRanges.FileName), units);
-            var rules = SlotRules.Load(Table(SlotRules.FileName));
-            var state = new RunState(config, UnitUpgradeTable.Load(Table(UnitUpgradeTable.FileName), units), rules);
+            var state = new RunState(config, UnitUpgradeTable.Load(Table(UnitUpgradeTable.FileName), units),
+                SlotRules.Load(Table(SlotRules.FileName)));
+            state.Money.Reset(99999);
+            for (var i = 1; i < archerLevel; i++) Assert.That(state.Upgrades.TryUpgrade("archer"), Is.EqualTo(UpgradeResult.Upgraded));
             state.AdvanceStage();
             state.AdvanceStage();
-            state.Money.Reset(0);
             var stage = Stage(3);
+            state.Money.Reset(money);
+            state.Coins.Reset(0);
             state.EnsureMoney(stage.MinMoney);
-            Assert.That(state.Money.Coins, Is.EqualTo(240));
-
             var map = Map(stage.MapId);
-            var run = new BattleNodeRun(config, units, ranges, state, stage, false, map,
-                new WaveProgress(Schedule(3, pattern, map), stage.Mode, config.WaveGapSeconds), new SeededRandom(1));
-            Assert.That((run.Deployment.Select("sword"), run.Deployment.Select("tank")), Is.EqualTo((SummonResult.NoTile, SummonResult.NoTile)));
-
-            var log = new List<string>();
-            run.Field.UnitFell += u => log.Add($"{run.Field.Tick / 60}秒 {u.Cell} の弓が倒れた");
-            run.Field.EnemyDefeated += (e, m, c) => log.Add($"{run.Field.Tick / 60}秒 撃破");
-            run.Field.BaseReached += c => log.Add($"{run.Field.Tick / 60}秒 到達");
-            for (var i = 0; i < 300 * SimulationClock.StepsPerSecond && run.Phase != WavePhase.Completed && run.Phase != WavePhase.GameOver; i++)
-            {
-                if (run.Phase == WavePhase.Fighting && i % 30 == 0) PlaceArcher(run, ranges);
-                run.Advance(1);
-            }
-
-            TestContext.WriteLine($"パターン {pattern}: 残りライフ {state.Life}、所持金 {state.Money.Coins}、弓 {run.Field.Units.Count}");
-            Assert.That(run.Phase, Is.EqualTo(WavePhase.Completed), $"守り切れない（残りライフ {state.Life}、残りの敵 {run.RemainingEnemies}、倒れずに残った弓 {run.Field.Units.Count}）{string.Join(" / ", log)}");
-            Assert.That(state.Life, Is.GreaterThanOrEqualTo(5), "スロットなしでは余裕がなさすぎる");
+            _ranges = UnitRanges.Load(Table(UnitRanges.FileName), units);
+            return (new BattleNodeRun(config, units, _ranges, state, stage, false, map,
+                new WaveProgress(Schedule(3, pattern, map), stage.Mode, config.WaveGapSeconds), new SeededRandom(1)), state);
         }
 
-        // 買えるなら、2本の経路のマスを一番多く射程に入れる空いた高台へ弓を置く（同じなら本拠地に近いほう: 合流する所に固める）。
+        private UnitRanges _ranges;
+
+        // 置けるだけ弓を置く（placeLimit 体まで）。upgradeFirst なら1体置いた後、先に1段強化してから足す。
+        private void Fight(BattleNodeRun run, int placeLimit, bool upgradeFirst)
+        {
+            var placed = 0;
+            for (var i = 0; i < 300 * SimulationClock.StepsPerSecond && run.Phase != WavePhase.Completed && run.Phase != WavePhase.GameOver; i++)
+            {
+                if (run.Phase == WavePhase.Fighting && i % 30 == 0 && placed < placeLimit)
+                {
+                    if (upgradeFirst && placed > 0 && run.Upgrades.Level("archer") == 1)
+                    {
+                        run.Deployment.Upgrade("archer");
+                    }
+                    else
+                    {
+                        var before = run.Field.Units.Count;
+                        PlaceArcher(run, _ranges);
+                        if (run.Field.Units.Count > before) placed++;
+                    }
+                }
+
+                run.Advance(1);
+            }
+        }
+
+        // 買えるなら、2本の経路のマスを一番多く射程に入れる空いた高台へ弓を置く（もう届いているマスは軽く数えて散らす。同じなら本拠地に近いほう）。
         private static void PlaceArcher(BattleNodeRun run, UnitRanges ranges)
         {
             if (run.Deployment.Select("archer") != SummonResult.Summoned) return;
             var route = run.Map.Paths.SelectMany(p => p.Cells).ToList();
-            var best = (Score: 0, Cell: default(GridPoint), Facing: Facing.Right);
+            var worth = route.Select(c => 1.0 / (1 + 0.5 * run.Field.Units.Count(u => u.RangeCells.Contains(c)))).ToList();
+            var best = (Score: 0.0, Cell: default(GridPoint), Facing: Facing.Right);
             for (var x = 0; x < run.Map.Width; x++)
             {
                 for (var y = 0; y < run.Map.Height; y++)
@@ -159,8 +191,8 @@ namespace UnitySlotTower.Tests.EditMode.Data
                     foreach (var facing in new[] { Facing.Right, Facing.Left, Facing.Up, Facing.Down })
                     {
                         var range = ranges.CellsFrom("archer", cell, facing);
-                        var score = route.Count(c => range.Contains(c));
-                        if (score > best.Score || (score == best.Score && x > best.Cell.X)) best = (score, cell, facing);
+                        var score = route.Select((c, i) => range.Contains(c) ? worth[i] : 0).Sum();
+                        if (score > best.Score + 1e-9 || (System.Math.Abs(score - best.Score) < 1e-9 && x > best.Cell.X)) best = (score, cell, facing);
                     }
                 }
             }

@@ -34,12 +34,13 @@ namespace UnitySlotTower.Editor.Setup
             var help = root?.GetComponentInChildren<HelpScreen>(true);
             var quit = help != null ? help.GetComponent<QuitToTitle>() : null;
             var battle = Object.FindAnyObjectByType<BattleController>();
+            var run = Object.FindAnyObjectByType<RunController>();
             var old = root?.Find(RootName);
             // Sound の Setup を再実行すると音量は Portrait Root の直下に作り直されるので、そちらを優先する（板の中の古いものは板と一緒に消える）。
             var volume = root != null ? root.Find("Sound Volume")?.GetComponent<SoundVolumePanel>() : null;
             if (volume == null && old != null) volume = old.GetComponentInChildren<SoundVolumePanel>(true);
             if (scene.name != GameSession.GameScene || root == null || band == null || help == null || help.OpenButton == null ||
-                quit == null || quit.HomeButton == null || battle == null || volume == null)
+                quit == null || quit.HomeButton == null || battle == null || run == null || volume == null)
             {
                 Debug.LogError("[SlotTower Setup] 帯・早見表・確認・音量のある Game シーンを開いてください。");
                 return;
@@ -77,18 +78,21 @@ namespace UnitySlotTower.Editor.Setup
             GuiKit.Frame(GuiKit.Child(board.transform, "Frame"), GuiKit.PlateFill, GuiKit.Blue, 3.5f, 44f, 14f);
 
             var resume = ButtonAt(board.transform, "Resume Button", Vector2.zero, Vector2.one);
+            var retry = ButtonAt(board.transform, "Retry Button", Vector2.zero, Vector2.one);
             var open = (RectTransform)help.OpenButton.transform;
             var home = (RectTransform)quit.HomeButton.transform;
             Place(open, board.transform, Vector2.zero, Vector2.one);
             Place(home, board.transform, Vector2.zero, Vector2.one);
             GuiKit.At(root, (RectTransform)resume.transform, 370f, 356f, 576f, 210f);
-            GuiKit.At(root, open, 370f, 600f, 276f, 150f);
-            GuiKit.At(root, home, 670f, 600f, 276f, 150f);
+            GuiKit.At(root, open, 370f, 600f, 176f, 150f);
+            GuiKit.At(root, (RectTransform)retry.transform, 570f, 600f, 176f, 150f);
+            GuiKit.At(root, home, 770f, 600f, 176f, 150f);
 
-            var frames = new GameObject[3];
-            var buttons = new[] { resume, help.OpenButton, quit.HomeButton };
+            var frames = new GameObject[4];
+            var buttons = new[] { resume, help.OpenButton, retry, quit.HomeButton };
             for (var i = 0; i < buttons.Length; i++) frames[i] = NeonButton(buttons[i], i == 0);
             GuiKit.ButtonMark(resume, "Play", 0.6f, Color.white);
+            GuiKit.ButtonMark(retry, "Retry", 0.62f, IconColor);
             GuiKit.ButtonMark(quit.HomeButton, "Home", 0.62f, IconColor, "House");
 
             var holder = (RectTransform)volume.transform;
@@ -102,6 +106,8 @@ namespace UnitySlotTower.Editor.Setup
             fields.FindProperty("battle").objectReferenceValue = battle;
             fields.FindProperty("help").objectReferenceValue = help;
             fields.FindProperty("quit").objectReferenceValue = quit;
+            fields.FindProperty("run").objectReferenceValue = run;
+            fields.FindProperty("retryButton").objectReferenceValue = retry;
             fields.FindProperty("panel").objectReferenceValue = panel.gameObject;
             fields.FindProperty("resumeButton").objectReferenceValue = resume;
             var frameList = fields.FindProperty("frames");
