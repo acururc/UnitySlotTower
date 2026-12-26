@@ -332,7 +332,6 @@ namespace UnitySlotTower.Editor.Setup
             var glow = UnlitMaterial(dir + "/Facility Cyan Light.mat", Cyan);
             var glowDim = UnlitMaterial(dir + "/Facility Cyan Light Dim.mat", Cyan * 0.55f);
             var enemyGlow = UnlitMaterial(dir + "/Facility Gate Light.mat", new Color(1f, 0.25f, 0.2f));
-            var enemyDim = UnlitMaterial(dir + "/Facility Gate Light Dim.mat", new Color(0.45f, 0.08f, 0.07f));
             var converted = new Dictionary<Material, Material>();
             System.Action<Transform, string, Vector3, float, float> kit = (root, name, offset, size, yaw) =>
                 Fit(root, SciFiFolder, name, offset, size, yaw, source => SciFiMaterial(dir, converted, source, glowDim));
@@ -477,7 +476,6 @@ namespace UnitySlotTower.Editor.Setup
             {
                 Lot(root, hullDark, 1, 1);
                 kit(root, "Door_Frame_SquareTall", new Vector3(0f, 0f, 0.05f), 0.95f, 0f);
-                Block(root, enemyDim, new Vector3(0f, 0.4f, 0.06f), new Vector3(0.6f, 0.78f, 0.02f), 0f);
                 Block(root, enemyGlow, new Vector3(0f, 0.86f, -0.02f), new Vector3(0.6f, 0.04f, 0.01f), 0f);
             });
             var goal = Prefab(dir + "/Facility Base.prefab", root =>
@@ -553,7 +551,6 @@ namespace UnitySlotTower.Editor.Setup
             var glow = UnlitMaterial(dir + "/Core Cyan Light.mat", Cyan * 0.85f);
             var glowDim = UnlitMaterial(dir + "/Core Cyan Light Dim.mat", Cyan * 0.4f);
             var enemyGlow = UnlitMaterial(dir + "/Core Gate Light.mat", new Color(1f, 0.25f, 0.2f));
-            var enemyDim = UnlitMaterial(dir + "/Core Gate Light Dim.mat", new Color(0.45f, 0.08f, 0.07f));
             var converted = new Dictionary<Material, Material>();
             var darkened = new Dictionary<Material, Material>();
             System.Action<Transform, string, Vector3, float, float> kit = (root, name, offset, size, yaw) =>
@@ -694,7 +691,6 @@ namespace UnitySlotTower.Editor.Setup
             {
                 Lot(root, rack, 1, 1);
                 kit(root, "Door_Frame_SquareTall", new Vector3(0f, 0f, 0.05f), 0.95f, 0f);
-                Block(root, enemyDim, new Vector3(0f, 0.4f, 0.06f), new Vector3(0.6f, 0.78f, 0.02f), 0f);
                 Block(root, enemyGlow, new Vector3(0f, 0.86f, -0.02f), new Vector3(0.6f, 0.04f, 0.01f), 0f);
                 Block(root, enemyGlow, new Vector3(0f, 0.005f, -0.35f), new Vector3(0.7f, 0.01f, 0.04f), 0f);
             });

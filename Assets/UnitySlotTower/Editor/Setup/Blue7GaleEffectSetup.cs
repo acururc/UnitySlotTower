@@ -10,7 +10,7 @@ namespace UnitySlotTower.Editor.Setup
 {
     /// <summary>
     /// spec 024: 開いている Game シーンに青7の疾風の演出（<see cref="Blue7GaleEffect"/>）とパーティクルを作る。
-    /// 作り方はバーの Setup（<see cref="BarPowerEffectSetup"/>）と同じ。足元の渦の絵は自作（<see cref="MagicCircleTextures.Blue7Swirl"/>）、ほかは Kenney を流用。
+    /// 作り方はバーの Setup（<see cref="BarPowerEffectSetup"/>）と同じ。絵は Kenney を流用。攻撃速度アップの目印（spec 040）の材質もここで作る。
     /// パーティクルの値はここが初期値で、作った後は Inspector で調整してよい（もう一度実行すると初期値に戻る）。何度実行しても同じ結果になる。
     /// </summary>
     internal static class Blue7GaleEffectSetup
@@ -43,7 +43,22 @@ namespace UnitySlotTower.Editor.Setup
             var glow = R.Material(shader, "Blue7 Gale Glow", "circle_05", additive: true);
             var streak = R.Material(shader, "Blue7 Gale Streak", "spark_04", additive: true);
             var wisp = R.Material(shader, "Blue7 Gale Wisp", "smoke_04", additive: true);
-            var swirlMaterial = MagicCircleTextures.Blue7Swirl(shader);
+            var ghostShader = Shader.Find("UnitySlotTower/Speed Ghost");
+            var actors = Object.FindAnyObjectByType<BattleActorsView>(FindObjectsInactive.Include);
+            if (ghostShader == null || actors == null)
+            {
+                Debug.LogError("[SlotTower Setup] 残像のシェーダーか味方の表示が見つからない。");
+                return;
+            }
+
+            var rim = GhostMaterial(ghostShader, "Blue7 Speed Rim", new Color(0.55f, 1.05f, 1.6f, 1f), UnityEngine.Rendering.CullMode.Front, 3001);
+            var ghost = GhostMaterial(ghostShader, "Blue7 Speed Ghost", new Color(0.12f, 0.55f, 1.2f, 0.5f), UnityEngine.Rendering.CullMode.Back, 3000);
+            // 体の形。色は塗らず、縁と残像を描かない所の印だけ付ける。
+            var mask = GhostMaterial(ghostShader, "Blue7 Speed Mask", Color.clear, UnityEngine.Rendering.CullMode.Back, 2900);
+            mask.SetFloat("_StencilComp", (float)UnityEngine.Rendering.CompareFunction.Always);
+            mask.SetFloat("_StencilPass", (float)UnityEngine.Rendering.StencilOp.Replace);
+            mask.SetFloat("_ColorMask", 0f);
+            mask.SetFloat("_DepthOffset", -1f);
 
             var scene = fieldView.gameObject.scene;
             foreach (var go in scene.GetRootGameObjects())
@@ -141,16 +156,8 @@ namespace UnitySlotTower.Editor.Setup
                 Flat(ps);
             });
 
-            // 足元の渦: 位置・大きさ・色・回転は実行時に毎フレーム入れる（放出はしない）。
-            var swirl = R.Create(root.transform, "Swirl", swirlMaterial, layer, 64, false, ps =>
-            {
-                var main = ps.main;
-                main.startLifetime = 100f;
-                Flat(ps);
-            });
-
-            // 渦から昇る筋。
-            var swirlStreaks = R.Create(root.transform, "Swirl Streaks", streak, layer, 600, false, ps =>
+            // 攻撃速度アップの間、味方の後ろへ流れる筋。
+            var speedStreaks = R.Create(root.transform, "Speed Streaks", streak, layer, 600, false, ps =>
             {
                 var main = ps.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
@@ -181,14 +188,36 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("whirlStreaks").objectReferenceValue = whirlStreaks;
             serialized.FindProperty("whirlPillar").objectReferenceValue = whirlPillar;
             serialized.FindProperty("whirlRing").objectReferenceValue = whirlRing;
-            serialized.FindProperty("swirl").objectReferenceValue = swirl;
-            serialized.FindProperty("swirlStreaks").objectReferenceValue = swirlStreaks;
+            serialized.FindProperty("speedStreaks").objectReferenceValue = speedStreaks;
+            serialized.FindProperty("actors").objectReferenceValue = actors;
+            serialized.FindProperty("rimMaterial").objectReferenceValue = rim;
+            serialized.FindProperty("ghostMaterial").objectReferenceValue = ghost;
+            serialized.FindProperty("maskMaterial").objectReferenceValue = mask;
             serialized.FindProperty("afterimages").objectReferenceValue = afterimages;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[SlotTower Setup] 青7の疾風の演出を作った（spec 024、レイヤー {LayerMask.LayerToName(layer)}）。");
+        }
+
+        private static Material GhostMaterial(Shader shader, string name, Color color, UnityEngine.Rendering.CullMode cull, int queue)
+        {
+            var path = $"Assets/UnitySlotTower/Art/VFX/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.shader = shader;
+            material.SetColor("_Color", color);
+            material.SetFloat("_Cull", (float)cull);
+            material.SetFloat("_ZWrite", 0f);
+            material.renderQueue = queue;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         // 地面に平らに置く（上から見た模様）。粒より下（奥）に描く。

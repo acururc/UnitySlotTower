@@ -592,7 +592,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("spec 024 AC-001・AC-002: 青7で風の筋 → 竜巻で攻撃速度アップ → 足元の渦と攻撃ごとの残像 → 切れて消え、部品が残らない。盤面の仮の矢印は出ない")]
+        [Description("spec 024 AC-001・AC-002: 青7で風の筋 → 竜巻で攻撃速度アップ → 体の青い縁・残像（spec 040 AC-002）と攻撃ごとの筋 → 切れて消え、部品が残らない。盤面の仮の矢印は出ない")]
         public IEnumerator Aligning_Blue7_Plays_The_Gale_And_Speeds_Up_Attacks()
         {
             yield return LoadGame();
@@ -615,9 +615,9 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
 
             Assert.That((gale.WhirlCount, _battle.Field.Effects.IsSpeedUp), Is.EqualTo((whirls + 1, true)), "竜巻が来ない・攻撃速度が上がらない");
             yield return null;
-            Assert.That((gale.IsGusting, gale.SwirlCount), Is.EqualTo((false, AliveUnits())), "竜巻の後も風の筋が続く・味方に渦が付かない");
+            Assert.That((gale.IsGusting, gale.MarkCount), Is.EqualTo((false, AliveUnits())), "竜巻の後も風の筋が続く・味方に目印が付かない");
 
-            // 効果の間は味方ごとに渦、攻撃ごとに残像。切れると渦が消え、部品が残らない（AC-002）。
+            // 効果の間は味方ごとに目印、攻撃ごとに筋。切れると目印が消え、部品が残らない（AC-002）。
             Select(null);
             var attacks = 0;
             var field = _battle.Field;
@@ -628,14 +628,14 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             until = Time.realtimeSinceStartup + (float)_cabinet.Rules.BlueSpeedSeconds + 15f;
             while (field.Effects.IsSpeedUp && Time.realtimeSinceStartup < until)
             {
-                Assert.That(gale.SwirlCount, Is.EqualTo(AliveUnits()), "渦の数が味方の数と合わない");
+                Assert.That(gale.MarkCount, Is.EqualTo(AliveUnits()), "目印の数が味方の数と合わない");
                 yield return null;
             }
 
             field.UnitAttacked -= Count;
             yield return null;
-            Assert.That((field.Effects.IsSpeedUp, gale.SwirlCount, gale.FadeCount, gale.AfterimageCount - afterimages >= attacks),
-                Is.EqualTo((false, 0, fades + 1, true)), $"攻撃速度アップが切れない・渦が残る・消えない・残像が攻撃の数（{attacks}）より少ない");
+            Assert.That((field.Effects.IsSpeedUp, gale.MarkCount, gale.FadeCount, gale.AfterimageCount - afterimages >= attacks),
+                Is.EqualTo((false, 0, fades + 1, true)), $"攻撃速度アップが切れない・目印が残る・消えない・残像が攻撃の数（{attacks}）より少ない");
             until = Time.realtimeSinceStartup + 6f;
             while (gale.IsPlaying && Time.realtimeSinceStartup < until)
             {

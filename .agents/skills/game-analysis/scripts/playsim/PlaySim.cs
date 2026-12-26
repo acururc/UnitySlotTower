@@ -267,6 +267,19 @@ static class PlaySim
         _units = UnitTable.Load(T(UnitTable.FileName));
         if (only == "search") { Search(n, a.Length > 3 ? int.Parse(a[3]) : 400); return; }
         if (only == "start") { Console.WriteLine("ステージ2だけ: 開始所持金 / コイン5枚で突破% / 0枚で突破%"); foreach (var mny in new[] { 0, 50, 100, 150, 200, 250, 300, 400, 500, 600 }) { string row = mny.ToString(); foreach (var cn in new[] { 5, 0 }) { var bestc = 0.0; var bc = 0; foreach (var cap in new[] { 3, 5, 8 }) { var g1 = Good().With(q => { q.Cap[2] = cap; q.Timing = "need"; q.NeedCount = 3; }); var ok = 0; Parallel.For(0, n, i => { if (Play(g1, (ulong)i + 1, 2, mny, cn).DiedAt == 0) System.Threading.Interlocked.Increment(ref ok); }); if (ok * 100.0 / n >= bestc) { bestc = ok * 100.0 / n; bc = cap; } } row += $"  {bestc:F0}%(上限{bc}体)"; } Console.WriteLine(row); } return; }
+        // stage6 など: そのステージだけを、強化の方針ごとに同じ所持金とコインで試す（マップやウェーブの変更前後を比べる）。
+        if (only.StartsWith("stage") && int.TryParse(only.Substring(5), out var one))
+        {
+            Console.WriteLine("方針 / 所持金 / 突破% / ライフの減り / 秒");
+            foreach (var up in new[] { "archer", "sword", "archer+buffer" })
+                foreach (var mny in new[] { 1500, 3000, 5000 })
+                {
+                    var g2 = Good().With(q => { q.Cap[one] = 8; q.Upgrade = up.Split('+'); q.FocusUpgrade = true; q.Bet = 3; });
+                    var rs = new Result[n]; Parallel.For(0, n, i => rs[i] = Play(g2, (ulong)i + 1, one, mny, 10));
+                    Console.WriteLine($"{up,-14} {mny,5} {rs.Count(x => x.DiedAt == 0) * 100.0 / n,4:F0}% {rs.Average(x => x.LifeLost[one]),5:F2} {rs.Average(x => x.Sec[one]),5:F0}");
+                }
+            return;
+        }
         if (only == "prof") { var sw = System.Diagnostics.Stopwatch.StartNew(); var g0 = Good(); var steps = 0.0; for (var i = 0; i < n; i++) { var x = Play(g0, (ulong)i + 1); steps += x.Sec.Sum(); Console.WriteLine($"{i} {sw.ElapsedMilliseconds}ms died{x.DiedAt} " + string.Join(" ", x.Sec.Skip(1).Select(v => v.ToString("F0"))) + " place" + PlaceMs); } Console.WriteLine($"game sec {steps:F0} cpu {Environment.ProcessorCount}"); return; }
         var P = new List<Policy> {
             Good().With(q => { q.Name = "基準";  }),

@@ -1,6 +1,7 @@
 # 実際の Core の戦闘コードを自動で遊ばせて、方針ごとのクリア率を出す（Unity Editor は起動しない）。
 # 例: pwsh -NoProfile -File .agents/skills/game-analysis/scripts/playsim/Run-PlaySim.ps1 -Runs 100 -Filter 基準
 #   -Filter start  … ステージ2を開始所持金ごとに試す   -Filter search -Seconds 50 … 方針の数値を探す（環境変数 UP=sword+archer で強化の順を固定）
+#   -Filter stage6 … そのステージだけを決まった所持金で試す（マップやウェーブの変更前後の比較用）
 #   -Tables <フォルダ> … 数値を変えた表の写しで試す（本物の表は書き換えない）
 param([int]$Runs = 100, [string]$Filter = '', [int]$Seconds = 50, [string]$Tables = '')
 $ErrorActionPreference = 'Stop'

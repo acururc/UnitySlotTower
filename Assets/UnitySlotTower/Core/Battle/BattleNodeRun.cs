@@ -102,6 +102,9 @@ namespace UnitySlotTower.Core.Battle
 
         public WavePhase Phase { get; private set; }
 
+        /// <summary>開始の演出の残りの秒数（表示用、spec 040 FR-005）。</summary>
+        public double IntroSecondsLeft => (double)_introStepsLeft / SimulationClock.StepsPerSecond;
+
         /// <summary>開始の演出の進み具合（0 から 1、表示用）。演出がなければ 1。</summary>
         public double IntroProgress => _introSteps == 0 ? 1d : 1d - (double)_introStepsLeft / _introSteps;
 

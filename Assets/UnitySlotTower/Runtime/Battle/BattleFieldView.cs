@@ -277,6 +277,7 @@ namespace UnitySlotTower.Battle
             _collapsed = false;
             BuildInside();
             FitCamera();
+            BuildRoads();
             BuildOuter();
         }
 
@@ -288,6 +289,7 @@ namespace UnitySlotTower.Battle
             ResetPathCues();
             _collapsed = true;
             BuildInside();
+            BuildRoads();
         }
 
         private void BuildInside()
@@ -305,6 +307,86 @@ namespace UnitySlotTower.Battle
             _bases.Clear();
             BuildTiles();
             BuildPaths();
+        }
+
+        private Transform _roadsRoot;
+        private readonly HashSet<GridPoint> _roadCells = new HashSet<GridPoint>();
+        // 画面の端を過ぎてからさらに離す距離（画面の幅・高さに対する割合。敵の体と HP ゲージが隠れるまで）。
+        private const float EntryMargin = 0.06f;
+        private const int MaxRoadCells = 14;
+
+        /// <summary>敵が入ってくる向き（出口のマスから見た画面の外の向き、ワールド）。最初の一歩の反対（spec 040 FR-005）。</summary>
+        public Vector3 EntryDirection(MapPath path) => transform.TransformDirection(OutwardOf(path, out _));
+
+        /// <summary>出口のマスの中心から、敵が映らなくなる所までの距離（マス）。</summary>
+        public float EntryCells(MapPath path)
+        {
+            var outward = OutwardOf(path, out var step);
+            var from = CellToLocal(path.Cells[0]) + Vector3.up * (path.IsAir ? airPathHeight : 0f);
+            const float interval = 0.25f;
+            for (var cells = 1f; cells < MaxRoadCells; cells += interval)
+            {
+                var view = battleCamera.WorldToViewportPoint(transform.TransformPoint(from + outward * (cells * step)));
+                if (view.x < -EntryMargin || view.x > 1f + EntryMargin || view.y > 1f + EntryMargin || view.y < -EntryMargin) return cells;
+            }
+
+            return MaxRoadCells;
+        }
+
+        // 画面の外への向き（ローカル）と、その向きの1マスの長さ。
+        private static Vector3 OutwardOf(MapPath path, out float step)
+        {
+            var x = path.Cells[0].X - path.Cells[1].X;
+            var y = path.Cells[0].Y - path.Cells[1].Y;
+            step = y != 0 ? CellDepth : 1f;
+            return new Vector3(x, 0f, -y);
+        }
+
+        // 出口のマスから伸ばす道の元になる経路。同じ出口に地上と飛行があれば地上。
+        private MapPath PathFrom(GridPoint spawn)
+        {
+            MapPath found = null;
+            foreach (var path in Map.Paths)
+            {
+                if (path.Cells[0].Equals(spawn) && (found == null || (found.IsAir && !path.IsAir))) found = path;
+            }
+
+            return found;
+        }
+
+        /// <summary>spec 040 FR-004: 出口の先に、映らなくなる所まで道の床を伸ばす。両脇は出口と同じ赤の細い線。</summary>
+        private void BuildRoads()
+        {
+            if (_roadsRoot != null) Destroy(_roadsRoot.gameObject);
+            _roadsRoot = new GameObject("Entry Roads").transform;
+            _roadsRoot.SetParent(transform, false);
+            _roadCells.Clear();
+            if (battleCamera == null) return;
+            foreach (var spawn in _exits.Keys)
+            {
+                var path = PathFrom(spawn);
+                if (path == null) continue;
+                var dx = path.Cells[0].X - path.Cells[1].X;
+                var dy = path.Cells[0].Y - path.Cells[1].Y;
+                var length = Mathf.CeilToInt(EntryCells(path)) + 1;
+                for (var i = 1; i <= length; i++)
+                {
+                    var point = new GridPoint(spawn.X + dx * i, spawn.Y + dy * i);
+                    if (Map.Contains(point) || !_roadCells.Add(point)) continue;
+                    var floor = CreateCube($"Road {point.X},{point.Y}", _roadsRoot, VariedTileColor(MapTile.Ground, point), false);
+                    floor.localScale = new Vector3(dx != 0 ? 1f : 0.94f, groundHeight, dx != 0 ? CellDepth - 0.06f : CellDepth);
+                    floor.localPosition = CellToLocal(point) + Vector3.down * (groundHeight * 0.5f);
+                    var material = TileMaterial(MapTile.Ground);
+                    if (material != null) floor.GetComponent<Renderer>().sharedMaterial = material;
+                    for (var side = -1; side <= 1; side += 2)
+                    {
+                        var edge = CreateCube("Road Edge", _roadsRoot, UnitySlotTower.Ui.UiStyle.Danger * 0.7f, false);
+                        edge.localScale = dx != 0 ? new Vector3(1f, 0.02f, 0.04f) : new Vector3(0.04f, 0.02f, CellDepth);
+                        edge.localPosition = CellToLocal(point) + new Vector3(dx != 0 ? 0f : side * 0.46f, 0.01f,
+                            dx != 0 ? side * (0.5f * CellDepth - 0.04f) : 0f);
+                    }
+                }
+            }
         }
 
         private StageCollapseEffect _collapse;
@@ -422,6 +504,8 @@ namespace UnitySlotTower.Battle
                 for (var x = minX; x <= maxX; x++)
                 {
                     if (x >= 0 && x < Map.Width && y >= 0 && y < Map.Height) continue;
+                    // 出口の先の道には何も置かない（spec 040 FR-004）。
+                    if (_roadCells.Contains(new GridPoint(x, y))) continue;
                     var dx = x < 0 ? -x : x >= Map.Width ? x - (Map.Width - 1) : 0;
                     var dy = y < 0 ? -y : y >= Map.Height ? y - (Map.Height - 1) : 0;
                     var d = Mathf.Max(dx, dy);
@@ -533,8 +617,9 @@ namespace UnitySlotTower.Battle
             return model;
         }
 
-        // マップの外の地面の上面（マスの立方体の下端より少し下）。
-        private float OuterGroundTop => -groundHeight - 0.01f - (_look != null ? _look.outerDrop : 0f);
+        // マップの外の地面の上面。マスの上面のすぐ下にして、床が画面の外まで続いて見えるようにする（spec 040 FR-006）。
+        // 屋上のように外が下にある舞台は、マスの立方体の下端より outerDrop だけ下。
+        private float OuterGroundTop => _look != null && _look.outerDrop > 0f ? -groundHeight - 0.01f - _look.outerDrop : -0.03f;
 
         /// <summary>高台の上面の高さ（地面の上面が 0、ローカル）。</summary>
         internal float HighTop => highGroundHeight - groundHeight;
@@ -743,7 +828,13 @@ namespace UnitySlotTower.Battle
             var surface = Mathf.Min(LocalTop(model), ModelBaseHeight);
             var stretch = tile == MapTile.HighGround && surface > 0f ? TileHeight(tile) / surface : 1f;
             // 奥行きはマスに合わせて伸ばす（spec 021 変更3）。
-            model.localScale = Vector3.Scale(prefab.transform.localScale, new Vector3(1f, stretch, CellDepth));
+            // 出口は敵が通り抜ける向きに回す（spec 040 FR-004）。横向きの出口は、回した後の奥行きになる側を伸ばす。
+            var exit = tile == MapTile.Spawn ? PathFrom(point) : null;
+            var sideways = exit != null && exit.Cells[0].X != exit.Cells[1].X;
+            if (exit != null)
+                model.localRotation = Quaternion.LookRotation(OutwardOf(exit, out _)) * prefab.transform.localRotation;
+            model.localScale = Vector3.Scale(prefab.transform.localScale,
+                sideways ? new Vector3(CellDepth, stretch, 1f) : new Vector3(1f, stretch, CellDepth));
             model.localPosition = CellToLocal(point) + Vector3.up * (top - surface * stretch);
             if (tile != MapTile.Goal || BaseTowerModels == null) return model.GetComponentsInChildren<Renderer>();
 

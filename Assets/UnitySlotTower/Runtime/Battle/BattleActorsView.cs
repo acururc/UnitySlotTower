@@ -242,6 +242,7 @@ namespace UnitySlotTower.Battle
             var frame = Time.frameCount;
             SyncUnits(field.Units, frame);
             SyncEnemies(field.Enemies, frame);
+            SyncWalkers(frame);
             UpdateShots();
         }
 
@@ -482,6 +483,100 @@ namespace UnitySlotTower.Battle
             }
         }
 
+        /// <summary>味方の体の描画部品と形（spec 040 FR-003 の残像が同じ形を描き足す）。</summary>
+        public bool TryGetBody(BattleUnit unit, out Transform body, out Mesh mesh)
+        {
+            body = null;
+            mesh = null;
+            if (!_units.TryGetValue(unit, out var actor) || !actor.Body.TryGetComponent<MeshFilter>(out var filter)) return false;
+            body = actor.Body.transform;
+            mesh = filter.sharedMesh;
+            return mesh != null;
+        }
+
+        // 出現の前に画面の外から歩いてくる、見た目だけの敵（spec 040 FR-005）。
+        private sealed class Walker
+        {
+            public Actor Actor;
+            public MapPath Path;
+            // 出口のマスまでの残りの距離（マス）と、出現までの残り秒。
+            public float Cells;
+            public double Seconds;
+            public int Seen;
+        }
+
+        private readonly Dictionary<WaveSpawn, Walker> _walkers = new Dictionary<WaveSpawn, Walker>();
+        private readonly List<WaveSpawn> _goneWalkers = new List<WaveSpawn>();
+        private readonly List<UpcomingSpawn> _upcoming = new List<UpcomingSpawn>();
+        private double _walkClock;
+        // 一番遅い敵が画面の端から出口まで歩く時間より長く先を見る。
+        private const double WalkerLookahead = 12;
+        // 予定がこれより大きく早まったら（全滅で次のウェーブが早まる）、今の場所から早足で間に合わせる。
+        private const double WalkerJump = 0.05;
+
+        /// <summary>画面の外から出口へ向かっている敵の数（テスト用）。</summary>
+        public int WalkerCount => _walkers.Count;
+
+        /// <summary>外から歩いてくる敵のうち、出口のマスに一番近いものの残りの距離（マス）。いなければ -1（テスト用）。</summary>
+        public float NearestWalkerCells
+        {
+            get
+            {
+                var nearest = -1f;
+                foreach (var walker in _walkers.Values)
+                    if (nearest < 0f || walker.Cells < nearest) nearest = walker.Cells;
+                return nearest;
+            }
+        }
+
+        private void SyncWalkers(int frame)
+        {
+            _upcoming.Clear();
+            var run = battle.Run;
+            var fighting = run != null && (run.Phase == WavePhase.Intro || run.Phase == WavePhase.Fighting);
+            var intro = run != null ? run.IntroSecondsLeft : 0d;
+            if (fighting) run.Field.Waves.CollectUpcoming(Math.Max(0d, WalkerLookahead - intro), _upcoming);
+            var clock = run != null ? (double)run.Field.Tick / Core.Simulation.SimulationClock.StepsPerSecond - intro : 0d;
+            var passed = clock - _walkClock;
+            _walkClock = clock;
+            foreach (var upcoming in _upcoming)
+            {
+                // ボスは登場の演出で現れる（spec 034）。
+                if (upcoming.Spawn.IsBoss) continue;
+                var seconds = upcoming.Seconds + intro;
+                var speed = (float)upcoming.Spawn.Enemy.MoveSpeed;
+                if (!_walkers.TryGetValue(upcoming.Spawn, out var walker))
+                {
+                    var cells = fieldView.EntryCells(upcoming.Spawn.Path);
+                    if (seconds > cells / speed) continue;
+                    walker = new Walker { Actor = CreateEnemy(upcoming.Spawn.Enemy), Path = upcoming.Spawn.Path, Cells = cells, Seconds = seconds };
+                    _walkers.Add(upcoming.Spawn, walker);
+                }
+                else if (walker.Seconds - seconds <= passed + WalkerJump && walker.Seconds > 0d)
+                {
+                    // 残り時間に比例して近づくので、出現の瞬間に出口のマスの中心に着く。
+                    walker.Cells *= Mathf.Clamp01((float)(seconds / walker.Seconds));
+                }
+
+                walker.Seconds = seconds;
+                walker.Seen = frame;
+                var step = walker.Path.Cells[0].Y != walker.Path.Cells[1].Y ? BattleFieldView.CellDepth : 1f;
+                var gate = walker.Path.Cells[0];
+                walker.Actor.Root.position = fieldView.PositionToWorld(gate.X, gate.Y, walker.Path.IsAir)
+                    + fieldView.EntryDirection(walker.Path) * (walker.Cells * step);
+                UpdateGauge(walker.Actor, 1, 1);
+            }
+
+            _goneWalkers.Clear();
+            foreach (var pair in _walkers)
+                if (pair.Value.Seen != frame) _goneWalkers.Add(pair.Key);
+            foreach (var spawn in _goneWalkers)
+            {
+                Destroy(_walkers[spawn].Actor.Root.gameObject);
+                _walkers.Remove(spawn);
+            }
+        }
+
         private void SyncEnemies(IReadOnlyList<BattleEnemy> enemies, int frame)
         {
             for (var i = 0; i < enemies.Count; i++)
@@ -494,7 +589,7 @@ namespace UnitySlotTower.Battle
 
                 if (!_enemies.TryGetValue(enemy, out var actor))
                 {
-                    actor = CreateEnemy(enemy);
+                    actor = CreateEnemy(enemy.Definition);
                     _enemies.Add(enemy, actor);
                 }
 
@@ -557,9 +652,8 @@ namespace UnitySlotTower.Battle
             return actor;
         }
 
-        private Actor CreateEnemy(BattleEnemy enemy)
+        private Actor CreateEnemy(EnemyDefinition definition)
         {
-            var definition = enemy.Definition;
             var root = new GameObject($"Enemy {definition.Id}").transform;
             root.SetParent(_enemyRoot, false);
 

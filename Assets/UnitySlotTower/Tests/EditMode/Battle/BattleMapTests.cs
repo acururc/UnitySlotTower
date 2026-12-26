@@ -67,7 +67,10 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             Assert.That(ground.Select(p => p.Cells.Last()).Distinct().Count(), Is.EqualTo(goalCount));
             if (id == "battle_d")
             {
-                Assert.That(ground.Select(p => p.Cells[0].X), Is.EquivalentTo(new[] { 0, map.Width - 1 }));
+                Assert.That(ground.Select(p => p.Cells[0].X), Is.EquivalentTo(new[] { 2, map.Width - 3 }));
+                // spec 040 FR-008: 上の端から出て、最初の一歩は真下（飛行も同じ）。
+                foreach (var path in map.Paths)
+                    Assert.That((path.Cells[0].Y, path.Cells[1].X - path.Cells[0].X, path.Cells[1].Y), Is.EqualTo((0, 0, 1)), path.Id);
                 Assert.That(ground[0].Cells.Last(), Is.EqualTo(ground[1].Cells.Last()));
             }
             else

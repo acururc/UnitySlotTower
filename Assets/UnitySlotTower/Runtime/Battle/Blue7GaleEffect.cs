@@ -11,15 +11,15 @@ namespace UnitySlotTower.Battle
     /// 青7の疾風の演出（spec 024 FR-001・FR-002）。<see cref="BarPowerEffect"/> と同じく 3D のフィールドの上のパーティクルを戦闘カメラで写す。
     /// 揃うと盤面を青い風の筋が横切り、味方の足元へ風が渦を巻いて集まる（溜め）。Core が攻撃速度アップを始めた瞬間
     /// （<see cref="BattleController.BlueSped"/>）に味方ごとに青い竜巻が巻き上がる（揺れなし）。
-    /// 攻撃速度アップの間は味方の足元に風の渦を回し、味方が攻撃する（<see cref="BattleController.UnitAttacked"/>）たびに
-    /// 攻撃した敵の向きへ青い残像の筋を出す。効果が切れたら渦を消す。時間は戦闘の時間（Time.deltaTime）。パーティクルは Setup（Build Blue7 Gale Effect）が作る。
+    /// 攻撃速度アップの間は味方の体の縁を青く光らせて後ろへ残像を流し（spec 040 FR-003）、味方が攻撃する（<see cref="BattleController.UnitAttacked"/>）たびに
+    /// 攻撃した敵の向きへ青い残像の筋を出す。効果が切れたら消す。時間は戦闘の時間（Time.deltaTime）。パーティクルは Setup（Build Blue7 Gale Effect）が作る。
     /// </summary>
     public sealed class Blue7GaleEffect : MonoBehaviour
     {
         // 竜巻が来ないとき（ステージが先に終わった）に溜めを止めるまでの、待ち時間を過ぎてからの余裕（秒）。
         private const float WhirlGrace = 0.5f;
 
-        // 渦の上限（味方の数）。
+        // 目印を付ける味方の数の上限。
         private const int MaxUnits = 64;
 
         [SerializeField] private SlotCabinet cabinet;
@@ -39,10 +39,9 @@ namespace UnitySlotTower.Battle
         [SerializeField] private ParticleSystem whirlPillar;
         [Tooltip("竜巻: 足元から地面に広がる輪。")]
         [SerializeField] private ParticleSystem whirlRing;
-        [Tooltip("効果中の足元の渦（味方に付いて動く、回る）。位置と大きさは実行時に毎フレーム入れる。")]
-        [SerializeField] private ParticleSystem swirl;
-        [Tooltip("効果中に渦から昇る風の筋。")]
-        [SerializeField] private ParticleSystem swirlStreaks;
+        [Tooltip("効果中に味方の後ろへ流れる速さの筋（spec 040 FR-003）。")]
+        [UnityEngine.Serialization.FormerlySerializedAs("swirlStreaks")]
+        [SerializeField] private ParticleSystem speedStreaks;
         [Tooltip("攻撃したときの残像の筋。")]
         [SerializeField] private ParticleSystem afterimages;
 
@@ -68,23 +67,28 @@ namespace UnitySlotTower.Battle
         [Tooltip("風の柱の幅と高さ（マス = 1）。")]
         [SerializeField] private Vector2 pillarSize = new Vector2(2f, 6f);
 
-        [Header("効果中")]
-        [Tooltip("足元の渦の大きさ（マス = 1）。")]
-        [SerializeField, Min(0f)] private float swirlSize = 1.8f;
-        [Tooltip("渦が回る速さ（度 / 秒）。")]
-        [SerializeField] private float swirlDegreesPerSecond = 540f;
-        [SerializeField] private Color swirlColor = new Color(0.35f, 0.75f, 1f, 0.85f);
-        [Tooltip("渦から昇る筋の数（毎秒、味方1体あたり）。続く効果なので控えめにして戦闘の邪魔をしない。")]
-        [SerializeField, Min(0f)] private float swirlStreaksPerSecond = 10f;
+        [Header("攻撃速度アップの目印（spec 040 FR-003）")]
+        [SerializeField] private BattleActorsView actors;
+        [Tooltip("体の縁（裏面だけを描く材質）と、残像（半透明）の材質、体の形の印だけを付ける材質（縁と残像が体に重ならないようにする）。Setup が入れる。")]
+        [SerializeField] private Material rimMaterial;
+        [SerializeField] private Material ghostMaterial;
+        [SerializeField] private Material maskMaterial;
+        [Tooltip("縁の太さ（ワールド）。")]
+        [SerializeField, Min(0f)] private float rimWidth = 0.06f;
+        [Tooltip("残像が流れて消えるまでの距離（マス）と秒数、同時に見える数。")]
+        [SerializeField, Min(0f)] private float ghostDistance = 0.85f;
+        [SerializeField, Min(0.05f)] private float ghostSeconds = 0.45f;
+        [SerializeField, Range(1, 6)] private int ghostCount = 3;
+        [Tooltip("後ろへ流れる筋の数（毎秒、味方1体あたり）。続く効果なので控えめにして戦闘の邪魔をしない。")]
+        [SerializeField, Min(0f)] private float speedStreaksPerSecond = 6f;
         [Tooltip("攻撃したときの残像の筋の数。")]
         [SerializeField, Min(0)] private int afterimagesPerAttack = 7;
 
-        private readonly ParticleSystem.Particle[] _swirlParticles = new ParticleSystem.Particle[MaxUnits];
-        private readonly Vector3[] _swirlPositions = new Vector3[MaxUnits];
         private readonly Vector3[] _gatherPositions = new Vector3[MaxUnits];
-        private int _swirlCount;
-        private bool _swirlShown;
-        private float _swirlAngle;
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private MaterialPropertyBlock _block;
+        private int _markCount;
+        private bool _marksShown;
         private float _streakDebt;
         private int _gusting;
         private int _expectedWhirls;
@@ -98,22 +102,22 @@ namespace UnitySlotTower.Battle
         /// <summary>攻撃で残像を出した回数（テスト用）。</summary>
         public int AfterimageCount { get; private set; }
 
-        /// <summary>効果が切れて渦が消えた回数（テスト用）。</summary>
+        /// <summary>効果が切れて目印が消えた回数（テスト用）。</summary>
         public int FadeCount { get; private set; }
 
         /// <summary>風の筋が盤面を横切っている（竜巻の前）。</summary>
         public bool IsGusting => _gusting > 0;
 
-        /// <summary>出ている足元の渦の数（攻撃速度アップの間だけ 0 より大きい）。</summary>
-        public int SwirlCount => _swirlShown ? _swirlCount : 0;
+        /// <summary>残像の目印が付いている味方の数（攻撃速度アップの間だけ 0 より大きい）。</summary>
+        public int MarkCount => _marksShown ? _markCount : 0;
 
-        /// <summary>演出中か（溜め・渦・残っている粒のどれか）。</summary>
-        public bool IsPlaying => IsGusting || _swirlShown || ActiveParticleCount > 0;
+        /// <summary>演出中か（溜め・目印・残っている粒のどれか）。</summary>
+        public bool IsPlaying => IsGusting || _marksShown || ActiveParticleCount > 0;
 
         /// <summary>出ている粒の数（テスト用。演出が終われば 0）。</summary>
         public int ActiveParticleCount =>
             Count(gustStreaks) + Count(gustWisps) + Count(gatherMotes) + Count(whirlStreaks) + Count(whirlPillar) + Count(whirlRing) +
-            Count(swirl) + Count(swirlStreaks) + Count(afterimages);
+            Count(speedStreaks) + Count(afterimages);
 
         private void OnEnable()
         {
@@ -131,11 +135,11 @@ namespace UnitySlotTower.Battle
             battle.NodeBegan -= OnNodeBegan;
         }
 
-        // 前のステージで来なかった竜巻を待たない。前のステージの渦は消す。
+        // 前のステージで来なかった竜巻を待たない。前のステージの目印は消す。
         private void OnNodeBegan()
         {
             _expectedWhirls = WhirlCount;
-            HideSwirl();
+            HideMarks();
         }
 
         private void OnAligned(SlotSymbol symbol)
@@ -342,83 +346,85 @@ namespace UnitySlotTower.Battle
             }
         }
 
-        // 攻撃速度アップの間は毎フレーム生きている味方に渦を置き、切れたら消す。
+        // 攻撃速度アップの間は毎フレーム生きている味方に目印を描き、切れたら消す。体の位置が決まった後に描く。
         private void LateUpdate()
         {
             var field = battle.Field;
-            var fast = field?.Effects != null && field.Effects.IsSpeedUp && fieldView.Map != null;
-            if (fast)
+            if (field?.Effects != null && field.Effects.IsSpeedUp && fieldView.Map != null)
             {
-                PlaceSwirl(field);
+                DrawMarks(field);
             }
-            else if (_swirlShown)
+            else if (_marksShown)
             {
                 FadeCount++;
-                for (var i = 0; i < _swirlCount; i++)
-                {
-                    Emit(swirlStreaks, _swirlPositions[i], Vector3.up * 2f);
-                }
-
-                HideSwirl();
+                HideMarks();
             }
         }
 
-        private void PlaceSwirl(Battlefield field)
+        private void DrawMarks(Battlefield field)
         {
-            _swirlCount = 0;
-            _swirlAngle = Mathf.Repeat(_swirlAngle + swirlDegreesPerSecond * Time.deltaTime, 360f);
+            _marksShown = true;
+            _markCount = 0;
+            _block ??= new MaterialPropertyBlock();
+            _streakDebt += speedStreaksPerSecond * Time.deltaTime;
+            var streaks = Mathf.FloorToInt(_streakDebt);
+            _streakDebt -= streaks;
             foreach (var unit in field.Units)
             {
-                if (_swirlCount >= MaxUnits)
+                if (!unit.IsAlive || _markCount >= MaxUnits) continue;
+                _markCount++;
+                if (!actors.TryGetBody(unit, out var body, out var mesh)) continue;
+                var back = -Forward(unit.Facing);
+                var bounds = mesh.bounds;
+                var matrix = body.localToWorldMatrix;
+
+                Draw(maskMaterial, mesh, matrix, 1f);
+
+                // 残像: 向きの反対へ流れながら薄れる写しを、等しい間隔でずらして並べる。
+                for (var i = 0; i < ghostCount; i++)
                 {
-                    break;
+                    var age = Mathf.Repeat(Time.time / ghostSeconds + (float)i / ghostCount + _markCount * 0.37f, 1f);
+                    Draw(ghostMaterial, mesh, Matrix4x4.Translate(back * (ghostDistance * (0.15f + 0.85f * age))) * matrix, (1f - age) * (1f - age));
                 }
 
-                if (!unit.IsAlive)
+                // 縁: 少し大きい写しの裏面だけを描くと、体のまわりだけが光って見える。
+                var size = Vector3.Scale(bounds.size, body.lossyScale);
+                var grow = new Vector3(Grow(size.x), Grow(size.y), Grow(size.z));
+                var rim = matrix * Matrix4x4.Translate(bounds.center) * Matrix4x4.Scale(grow) * Matrix4x4.Translate(-bounds.center);
+                Draw(rimMaterial, mesh, rim, 0.85f + 0.15f * Mathf.Sin(Time.time * 9f));
+
+                var side = Vector3.Cross(Vector3.up, back);
+                for (var i = 0; i < streaks; i++)
                 {
-                    continue;
+                    var from = body.TransformPoint(bounds.center) + side * UnityEngine.Random.Range(-0.3f, 0.3f)
+                        + Vector3.up * UnityEngine.Random.Range(-0.2f, 0.3f) + back * 0.2f;
+                    Emit(speedStreaks, from, back * UnityEngine.Random.Range(2.5f, 4f));
                 }
-
-                var position = fieldView.CellTopToWorld(unit.Cell) + Vector3.up * 0.05f;
-                var breath = 1f + 0.08f * Mathf.Sin(Time.time * 9f + _swirlCount * 1.3f);
-                _swirlPositions[_swirlCount] = position;
-                _swirlParticles[_swirlCount] = new ParticleSystem.Particle
-                {
-                    position = position,
-                    startSize = swirlSize * breath,
-                    rotation = _swirlCount * 47f - _swirlAngle,
-                    startColor = swirlColor,
-                    startLifetime = 100f,
-                    remainingLifetime = 100f,
-                };
-                _swirlCount++;
-            }
-
-            if (!swirl.isPlaying)
-            {
-                swirl.Play();
-            }
-
-            swirl.SetParticles(_swirlParticles, _swirlCount);
-            _swirlShown = true;
-
-            // 渦から昇る筋。
-            _streakDebt += swirlStreaksPerSecond * _swirlCount * Time.deltaTime;
-            for (; _streakDebt >= 1f && _swirlCount > 0; _streakDebt -= 1f)
-            {
-                var at = _swirlPositions[UnityEngine.Random.Range(0, _swirlCount)];
-                var angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                var out1 = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                var tangent = new Vector3(-out1.z, 0f, out1.x);
-                Emit(swirlStreaks, at + out1 * 0.45f + Vector3.up * 0.1f, Vector3.up * UnityEngine.Random.Range(2f, 3.2f) + tangent * 2.5f);
             }
         }
 
-        private void HideSwirl()
+        private float Grow(float size) => size > 0.001f ? 1f + 2f * rimWidth / size : 1f;
+
+        private void Draw(Material material, Mesh mesh, Matrix4x4 matrix, float alpha)
         {
-            swirl.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            _swirlShown = false;
-            _swirlCount = 0;
+            var color = material.GetColor(ColorId);
+            color.a *= alpha;
+            _block.SetColor(ColorId, color);
+            Graphics.RenderMesh(new RenderParams(material) { layer = gameObject.layer, matProps = _block }, mesh, 0, matrix);
+        }
+
+        private Vector3 Forward(Facing facing) => facing switch
+        {
+            Facing.Down => -fieldView.transform.forward,
+            Facing.Left => -fieldView.transform.right,
+            Facing.Up => fieldView.transform.forward,
+            _ => fieldView.transform.right,
+        };
+
+        private void HideMarks()
+        {
+            _marksShown = false;
+            _markCount = 0;
             _streakDebt = 0f;
         }
 

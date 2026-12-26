@@ -82,6 +82,37 @@ namespace UnitySlotTower.Core.Battle
             _step++;
         }
 
+        /// <summary>
+        /// これから <paramref name="seconds"/> 秒以内に出る出現を <paramref name="upcoming"/> に足す（spec 040 FR-005、見た目だけに使う）。進行は変えない。
+        /// 次のウェーブは、決まった時刻か、全滅からの間隔で始まる時刻（全滅しているとき）の早いほうで数える。
+        /// </summary>
+        public void CollectUpcoming(double seconds, List<UpcomingSpawn> upcoming)
+        {
+            for (var i = 0; i < StartedWaves; i++) CollectWave(i, _emitted[i], _startStep[i], seconds, upcoming);
+            if (StartedWaves < WaveCount && NextStart() is { } start) CollectWave(StartedWaves, 0, Math.Max(start, _step), seconds, upcoming);
+        }
+
+        private void CollectWave(int wave, int from, long start, double seconds, List<UpcomingSpawn> upcoming)
+        {
+            var spawns = Schedule.Waves[wave].Spawns;
+            for (var i = from; i < spawns.Count; i++)
+            {
+                var left = Math.Max(0d, start + StepsOf(spawns[i].Time) - _step) / SimulationClock.StepsPerSecond;
+                if (left > seconds) break;
+                upcoming.Add(new UpcomingSpawn(spawns[i], left));
+            }
+        }
+
+        // 次のウェーブが始まるステップ。まだ決まらない（全滅を待っている）なら null。
+        private long? NextStart()
+        {
+            if (StartedWaves == 0) return _step;
+            long? start = Mode == WaveMode.Timed ? _startStep[StartedWaves - 1] + StepsOf(Schedule.Waves[StartedWaves].StartAfter) : null;
+            if (_clearSince < 0) return start;
+            var cleared = _clearSince + _gapSteps;
+            return start < cleared ? start : cleared;
+        }
+
         private bool ShouldStartNext(int enemiesOnField)
         {
             if (AllStartedEmitted() && enemiesOnField == 0)
@@ -126,5 +157,18 @@ namespace UnitySlotTower.Core.Battle
 
         private static long StepsOf(double seconds) =>
             (long)Math.Round(seconds * SimulationClock.StepsPerSecond);
+    }
+
+    /// <summary>これから出る敵と、出るまでの秒数（spec 040 FR-005）。</summary>
+    public readonly struct UpcomingSpawn
+    {
+        public UpcomingSpawn(WaveSpawn spawn, double seconds)
+        {
+            Spawn = spawn;
+            Seconds = seconds;
+        }
+
+        public WaveSpawn Spawn { get; }
+        public double Seconds { get; }
     }
 }

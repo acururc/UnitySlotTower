@@ -41,6 +41,31 @@ namespace UnitySlotTower.Tests.EditMode.Battle
             return emitted;
         }
 
+        [TestCase(WaveMode.Timed)]
+        [TestCase(WaveMode.Clear)]
+        [Description("spec 040 AC-004: 予定（CollectUpcoming）の時刻は実際の出現と同じで、読んでも進行は変わらない")]
+        public void Upcoming_Spawns_Match_What_Appears_Without_Changing_The_Progress(WaveMode mode)
+        {
+            // 3ステップ目に全滅し、間隔（1秒）の後にウェーブ2が来る。
+            static int Field(int step, int count) => step < 3 ? 1 : 0;
+            var expected = Drive(Create(mode), 400, Field);
+            var progress = Create(mode);
+            var upcoming = new List<UpcomingSpawn>();
+            var emitted = new List<(int step, string enemy)>();
+            for (var step = 0; step < 400; step++)
+            {
+                upcoming.Clear();
+                progress.CollectUpcoming(0.5, upcoming);
+                // 全滅が分かった後の予定だけを比べる（全滅の前は、早まる分をまだ知らない）。
+                var next = expected.Where(e => e.step >= step && e.step <= step + Second / 2 && (e.step == 0 || step > 3))
+                    .Select(e => (e.enemy, e.step - step));
+                Assert.That(upcoming.Select(u => (u.Spawn.Enemy.Id, (int)System.Math.Round(u.Seconds * Second))), Is.EqualTo(next), $"step {step}");
+                emitted.AddRange(Drive(progress, 1, (s, _) => Field(s, 0), step));
+            }
+
+            Assert.That(emitted, Is.EqualTo(expected));
+        }
+
         [Test]
         [Description("FR-102, FR-103: clear では、ウェーブ1の敵が盤上に残っている間はウェーブ2が来ない")]
         public void Clear_Mode_Waits_While_Enemies_Remain()

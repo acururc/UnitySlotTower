@@ -214,8 +214,10 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
             Assert.That((_battle.IsShowingVictory, _battle.Field.Tick, _battle.IsPaused, _battle.BattleSpeed),
                 Is.EqualTo((true, tick, false, speed)), "勝利の帯の間に戦闘か操作が進んだ");
             var summary = _battle.Run.Summary;
+            static string Net(int value, string unit) => value > 0 ? $"+{unit}{value}" : value < 0 ? $"-{unit}{-value}" : $"{unit}0";
             Assert.That(intro.SummaryText, Is.EqualTo(
-                $"-{summary.CoinsSpent} +{summary.CoinsGained} -¥{summary.MoneySpent} +¥{summary.MoneyGained} -{summary.LifeLost} {summary.Life}"),
+                $"{Net(summary.MoneyGained - summary.MoneySpent, "¥")} +¥{summary.MoneyGained} -¥{summary.MoneySpent} " +
+                $"{Net(summary.CoinsGained - summary.CoinsSpent, "")} +{summary.CoinsGained} -{summary.CoinsSpent} {summary.Life} -{summary.LifeLost}"),
                 "簡易リザルトの数字がステージの出入りと違う");
             Assert.That(intro.VictoryTap.isActiveAndEnabled, Is.True, "盤面のタップ先が出ない");
             yield return new WaitForSecondsRealtime(BattlePresentationTiming.VictoryBand);
