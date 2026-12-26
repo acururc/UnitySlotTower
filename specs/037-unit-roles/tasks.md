@@ -5,4 +5,4 @@
 - [x] T003 (FR-006) 見本 A〜C — `Artifacts/design/037-unit-roles/mock.png`
 - [x] T004 (FR-006) 見本は B、弓の HP は今の実装のまま（2026-12-25 ユーザー、spec D4）
 - [x] T005 (FR-006、AC-004) B を実装 — PlayMode `UnitPlacementInputTests` 19/19（2026-12-25）。Editor 画像 `Artifacts/design/037-unit-roles/final/`（git 管理外）は 2026-12-25 にユーザーがOK
-- [ ] T006 PlayMode 全件は 2026-12-25 に 116/119。失敗は既知の `TextModeTests` 2件と、クレジットの作者名（spec 036）を知らなかった `ScreenTextTests` 1件（テストに例外を足して 3/3）。残りはユーザーの通しプレイ
+- [x] T006 PlayMode 全件は 2026-12-25 に 116/119。失敗は既知の `TextModeTests` 2件と、クレジットの作者名（spec 036）を知らなかった `ScreenTextTests` 1件（テストに例外を足して 3/3）。ユーザーの通しプレイは 2026-12-26 に完了（負けなし。強化は弓→バフの順。出た指摘は spec 039 へ）
