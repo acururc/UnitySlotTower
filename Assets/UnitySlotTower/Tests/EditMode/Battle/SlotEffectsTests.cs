@@ -222,15 +222,37 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         }
 
         [Test]
-        [Description("AC-109: 停止中に出た敵も止まっている")]
-        public void Enemies_Spawned_While_Stopped_Stay_Still()
+        [Description("spec 004 FR-004: 白7は凍った瞬間に出ている敵だけを止め、停止中に出た敵は進む。次の白7では止まる")]
+        public void White_Stops_Only_Enemies_Already_On_The_Field()
         {
-            var field = Create("0.5,melee,S1,g,0\n");
+            var field = Create("0,melee,S1,g,0\n0.5,melee,S1,g,0\n");
+            field.Advance(1);
+            var at = field.Enemies[0].Distance;
 
             field.ApplySlot(SlotSymbol.White7);
-            field.Advance(180);
+            field.Advance(60);
+            var first = (field.Enemies.Count, field.Enemies[0].Distance == at, field.Enemies[1].Distance > 0,
+                field.IsStopped(field.Enemies[0]), field.IsStopped(field.Enemies[1]));
+            field.Advance(120);
+            field.ApplySlot(SlotSymbol.White7);
+            var second = field.Enemies[1].Distance;
+            field.Advance(60);
 
-            Assert.That((field.Enemies.Count, field.Enemies[0].Distance), Is.EqualTo((1, 0.0)));
+            Assert.That((first, field.Enemies[1].Distance == second), Is.EqualTo(((2, true, true, true, false), true)));
+        }
+
+        [Test]
+        [Description("spec 006 FR-004: 黄7の毒は沼が弾けた瞬間に出ている敵だけに入り、毒の間に出た敵の HP は減らない")]
+        public void Yellow_Poisons_Only_Enemies_Already_On_The_Field()
+        {
+            var field = Create("0,quaker,S1,g,0\n0.5,quaker,S1,g,0\n");
+            field.Advance(1);
+
+            field.ApplySlot(SlotSymbol.Yellow7);
+            field.Advance(120);
+
+            Assert.That((field.Enemies.Count, field.Enemies[0].Hp, field.Enemies[1].Hp, field.IsPoisoned(field.Enemies[1])),
+                Is.EqualTo((2, 100000 - 8000, 100000, false)));
         }
 
         [Test]
@@ -239,11 +261,13 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         {
             var field = Create("0,ranged,S1,g,0\n");
             var tank = Place(field, "tank", 1, 0);
+            field.Advance(1);
+            var (hp, distance) = (tank.Hp, field.Enemies[0].Distance);
 
             field.ApplySlot(SlotSymbol.White7);
             field.Advance(180);
 
-            Assert.That((tank.Hp, field.Enemies[0].Distance), Is.EqualTo((tank.MaxHp, 0.0)));
+            Assert.That((tank.Hp, field.Enemies[0].Distance), Is.EqualTo((hp, distance)));
         }
 
         [Test]
@@ -265,6 +289,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         public void Yellow_Poisons_For_Its_Duration()
         {
             var field = Create("0,quaker,S1,g,0\n");
+            field.Advance(1);
             field.ApplySlot(SlotSymbol.Yellow7);
 
             field.Advance(299);
@@ -281,12 +306,14 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         public void Poison_Works_While_Stopped()
         {
             var field = Create("0,melee,S1,g,0\n");
+            field.Advance(1);
+            var distance = field.Enemies[0].Distance;
             field.ApplySlot(SlotSymbol.White7);
             field.ApplySlot(SlotSymbol.Yellow7);
 
             field.Advance(180);
 
-            Assert.That((field.Enemies[0].Hp, field.Enemies[0].Distance), Is.EqualTo((1000 - 120, 0.0)));
+            Assert.That((field.Enemies[0].Hp, field.Enemies[0].Distance), Is.EqualTo((1000 - 120, distance)));
         }
 
         [Test]
@@ -294,6 +321,7 @@ namespace UnitySlotTower.Tests.EditMode.Battle
         public void Enemy_Killed_By_Poison_Drops()
         {
             var field = Create("0,rich,S1,g,0\n");
+            field.Advance(1);
             field.ApplySlot(SlotSymbol.Yellow7);
 
             field.Advance(59);

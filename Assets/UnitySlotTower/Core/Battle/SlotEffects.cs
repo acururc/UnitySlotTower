@@ -240,11 +240,16 @@ namespace UnitySlotTower.Core.Battle
             return gained;
         }
 
+        /// <summary>停止・毒が始まった回数。始まった時点で出現していた敵を見分ける（<see cref="Battlefield.IsStopped"/>）。</summary>
+        internal int StopCount { get; private set; }
+        internal int PoisonCount { get; private set; }
+
         /// <summary>停止を始める（長さは倍率倍）。効果中なら長さを最初に戻す（ふつうは抽選で外れるので起きない）。</summary>
         public void StartStop(double rate = 1)
         {
             StopSteps = Scale(_baseStopSteps, rate);
             StopStepsLeft = StopSteps;
+            StopCount++;
         }
 
         /// <summary>
@@ -282,6 +287,7 @@ namespace UnitySlotTower.Core.Battle
             _poisonRate = rate;
             PoisonStepsLeft = PoisonSteps;
             _poisonTickCount = 0;
+            PoisonCount++;
         }
 
         /// <summary>

@@ -245,7 +245,7 @@ namespace UnitySlotTower.Battle
             _shake.Shake(shakeSeconds, shakeAmplitude);
         }
 
-        // 停止の間は毎フレーム生きている敵に氷の塊を置き、停止が切れたら砕く。
+        // 停止の間は毎フレーム、止まっている敵に氷の塊を置き、停止が切れたら砕く。
         private void LateUpdate()
         {
             var field = battle.Field;
@@ -273,7 +273,7 @@ namespace UnitySlotTower.Battle
                     break;
                 }
 
-                if (!enemy.IsAlive)
+                if (!enemy.IsAlive || !field.IsStopped(enemy))
                 {
                     continue;
                 }

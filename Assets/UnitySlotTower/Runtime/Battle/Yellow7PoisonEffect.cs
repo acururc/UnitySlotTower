@@ -372,7 +372,7 @@ namespace UnitySlotTower.Battle
             }
         }
 
-        // 毒の間は毎フレーム生きている敵にオーラを置き、毒が切れたら消す。
+        // 毒の間は毎フレーム、毒を受けている敵にオーラを置き、毒が切れたら消す。
         private void LateUpdate()
         {
             var field = battle.Field;
@@ -406,7 +406,7 @@ namespace UnitySlotTower.Battle
                     break;
                 }
 
-                if (!enemy.IsAlive)
+                if (!enemy.IsAlive || !field.IsPoisoned(enemy))
                 {
                     continue;
                 }

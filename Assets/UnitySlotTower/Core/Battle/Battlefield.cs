@@ -265,6 +265,15 @@ namespace UnitySlotTower.Core.Battle
             }
         }
 
+        /// <summary>白7で止まっている敵。凍りついた瞬間に出現していた敵だけで、停止中に出た敵は止まらない（spec 004 FR-004）。</summary>
+        public bool IsStopped(BattleEnemy enemy) => Effects != null && Effects.IsStopped && enemy.StopsBefore < Effects.StopCount;
+
+        /// <summary>黄7の毒を受けている敵。沼が弾けた瞬間に出現していた敵だけで、毒の間に出た敵は受けない（spec 006 FR-004）。</summary>
+        public bool IsPoisoned(BattleEnemy enemy) => Effects != null && Effects.IsPoisoned && CaughtByPoison(enemy);
+
+        // 最後の毒のダメージは残り時間が 0 になったステップに入るので、ダメージの判定では残り時間を見ない。
+        private bool CaughtByPoison(BattleEnemy enemy) => enemy.PoisonsBefore < Effects.PoisonCount;
+
         private void StrikeRed(double rate)
         {
             DamageAllEnemies(Effects.RedHpRate(rate));
@@ -292,11 +301,11 @@ namespace UnitySlotTower.Core.Battle
         /// 生きている敵全員（空中を含む）に防御を無視した最大 HP の割合のダメージ（ボスは弱める、最低1、spec 011 FR-021）。
         /// 撃破とドロップは <see cref="RemoveDefeatedEnemies"/>。
         /// </summary>
-        private void DamageAllEnemies(double hpRate)
+        private void DamageAllEnemies(double hpRate, bool poisonedOnly = false)
         {
             foreach (var enemy in _enemies)
             {
-                if (enemy.IsAlive)
+                if (enemy.IsAlive && (!poisonedOnly || CaughtByPoison(enemy)))
                 {
                     enemy.TakeDamage(Effects.HpRateDamage(enemy, hpRate));
                 }
@@ -361,7 +370,7 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>
         /// 1 ステップごとに 出現 → 移動（ゴール到着で退場・ライフ減少） → 敵の攻撃 → HP0 の味方の消滅 → 味方の行動
         /// → 毒 → 待っている赤7 → HP0 の敵の消滅（ドロップ） の順で処理し、出目の効果の残り時間を1ステップ減らす。
-        /// 停止中（白7）は移動と敵の攻撃を飛ばす。ゲームオーバーになったら残りのステップは進めない。
+        /// 停止した敵（白7、<see cref="IsStopped"/>）は移動と攻撃を飛ばす。ゲームオーバーになったら残りのステップは進めない。
         /// 見せ場のウェーブ（<see cref="WaveDefinition.SlotShowcase"/>）を出し終わったステップの後は、<see cref="ReleaseShowcase"/> まで進めない（spec 011 FR-031）。
         /// </summary>
         public void Advance(int steps)
@@ -375,19 +384,16 @@ namespace UnitySlotTower.Core.Battle
                 }
 
                 Spawn();
-                // 停止中の敵は進まず攻撃もしない（範囲攻撃と間隔の消化も止まる、E-27）。停止中に出た敵も止まる。
-                if (Effects == null || !Effects.IsStopped)
-                {
-                    Move();
-                    Attack();
-                }
+                // 停止した敵は進まず攻撃もしない（範囲攻撃と間隔の消化も止まる、E-27）。停止中に出た敵は止まらない。
+                Move();
+                Attack();
 
                 RemoveFallenUnits();
                 Act();
                 // 毒は停止中も減る（E-27）。出目の効果の残り時間はここで1ステップ減る。
                 if (Effects != null && Effects.Step())
                 {
-                    DamageAllEnemies(Effects.PoisonHpRate);
+                    DamageAllEnemies(Effects.PoisonHpRate, true);
                     PoisonTicked?.Invoke();
                 }
 
@@ -660,7 +666,8 @@ namespace UnitySlotTower.Core.Battle
                     AreaCooldownSteps = StepsOf(spawn.Enemy.AreaInterval),
                     IsBoss = spawn.IsBoss,
                     FromShowcase = showcase && !_showcaseDisabled,
-
+                    StopsBefore = Effects?.StopCount ?? 0,
+                    PoisonsBefore = Effects?.PoisonCount ?? 0,
                 });
                 EnemySpawned?.Invoke(spawn.Path);
             }
@@ -671,7 +678,7 @@ namespace UnitySlotTower.Core.Battle
         {
             foreach (var enemy in _enemies)
             {
-                if (enemy.BlockedBy != null)
+                if (enemy.BlockedBy != null || IsStopped(enemy))
                 {
                     continue;
                 }
@@ -747,6 +754,11 @@ namespace UnitySlotTower.Core.Battle
         {
             foreach (var enemy in _enemies)
             {
+                if (IsStopped(enemy))
+                {
+                    continue;
+                }
+
                 if (enemy.Definition.HasAreaAttack)
                 {
                     AreaAttack(enemy);

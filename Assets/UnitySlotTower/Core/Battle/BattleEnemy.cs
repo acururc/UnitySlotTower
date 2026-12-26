@@ -31,6 +31,10 @@ namespace UnitySlotTower.Core.Battle
         /// <summary>ステージ1の見せ場の群れ（spec 015 FR-005）。倒しても所持金もコインも落とさない。</summary>
         public bool FromShowcase { get; internal set; }
 
+        /// <summary>出現した時点までに白7の停止・黄7の毒が始まった回数。後から始まった効果だけがこの敵に効く（<see cref="Battlefield.IsStopped"/>）。</summary>
+        internal int StopsBefore { get; set; }
+        internal int PoisonsBefore { get; set; }
+
         /// <summary>出現口から進んだ距離（マス）。</summary>
         public double Distance { get; private set; }
 

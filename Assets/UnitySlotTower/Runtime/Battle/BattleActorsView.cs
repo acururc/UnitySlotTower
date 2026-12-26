@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnitySlotTower.Core.Battle;
 using UnitySlotTower.Ui;
 
@@ -627,6 +628,10 @@ namespace UnitySlotTower.Battle
             fill.localPosition = new Vector3(0f, 0f, -FillForward);
             UseGaugeMaterial(back);
             UseGaugeMaterial(fill);
+            // 減った中身は左へ寄るので、画面の左側では下地よりカメラから遠くなり、距離の順では下地の裏に隠れる。
+            // 1本のゲージを1組にし、組の中は必ず下地 → 中身の順に描く。
+            gauge.gameObject.AddComponent<SortingGroup>();
+            fill.GetComponent<Renderer>().sortingOrder = 1;
             return new Actor { Root = root, Gauge = gauge, Fill = fill, BodyTop = top,
                 Body = body.GetComponent<Renderer>(), BodyColor = bodyColor };
         }
