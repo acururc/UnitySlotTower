@@ -90,13 +90,17 @@ namespace UnitySlotTower.Core.Battle
         private readonly List<WaveDefinition> _waves = new List<WaveDefinition>();
         private readonly List<WaveSpawn> _spawns = new List<WaveSpawn>();
 
-        private WaveSchedule(int stage)
+        private WaveSchedule(int stage, int pattern)
         {
             Stage = stage;
+            Pattern = pattern;
         }
 
         /// <summary>stages.csv のステージ番号。</summary>
         public int Stage { get; }
+
+        /// <summary>出現のパターン（1 から、spec 019 FR-305）。</summary>
+        public int Pattern { get; }
 
         /// <summary>ウェーブの番号の順。</summary>
         public IReadOnlyList<WaveDefinition> Waves => _waves;
@@ -114,7 +118,7 @@ namespace UnitySlotTower.Core.Battle
         public static WaveSchedule Load(CsvTable table, int stage, BattleMap map, EnemyTable enemies,
             CsvTable stageWaves = null, int pattern = 1)
         {
-            var schedule = new WaveSchedule(stage);
+            var schedule = new WaveSchedule(stage, pattern);
             var hasWave = table.HasColumn(WaveColumn);
             var hasCount = table.HasColumn(CountColumn);
             var hasInterval = table.HasColumn(IntervalColumn);

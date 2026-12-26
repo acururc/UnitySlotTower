@@ -28,6 +28,8 @@ namespace UnitySlotTower.Tests.PlayMode
             // 勝利の帯はタップを待たずに閉じる（タップを見るテストだけ false）。
             BattleController.AutoContinueVictory = true;
             // 報酬の3択（spec 019）は既定で出さず、出現はパターン1に固定する。3択を見るテストは自分で切り替えて戻す。
+            // プレイの記録（spec 038）は残さない。見るテストだけ一時フォルダで動かす。
+            PlayRecorder.Disabled = true;
             RunController.SkipRewardChoice = true;
             RunController.RandomOverride = new FirstChoiceRandom();
             _editorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -42,6 +44,7 @@ namespace UnitySlotTower.Tests.PlayMode
         {
             BattleController.SkipShowcase = false;
             BattleController.AutoContinueVictory = false;
+            PlayRecorder.Disabled = false;
             RunController.SkipRewardChoice = false;
             RunController.RandomOverride = null;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorBehavior;

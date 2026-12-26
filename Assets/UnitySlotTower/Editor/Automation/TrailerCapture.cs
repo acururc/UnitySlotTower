@@ -311,6 +311,7 @@ namespace UnitySlotTower.Editor.Automation
         private static IEnumerator Load(ulong seed)
         {
             BattleController.SkipShowcase = true;
+            PlayRecorder.Disabled = true;
             RunController.RandomOverride = new SeededRandom(seed);
             SlotCabinet.RandomOverride = new SeededRandom(seed + 100);
             UnityEngine.Random.InitState((int)seed);

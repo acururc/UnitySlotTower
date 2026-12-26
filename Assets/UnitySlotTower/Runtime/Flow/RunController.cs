@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnitySlotTower.Battle;
 using UnitySlotTower.Core.Run;
@@ -37,6 +38,11 @@ namespace UnitySlotTower.Flow
         /// <summary>ゲーム1回分の状態。Start まで null。</summary>
         public RunState State { get; private set; }
 
+        // プレイの記録（spec 038）。記録しないとき（自動テスト・撮影）は null。
+        private PlayRecorder _recorder;
+        private IReadOnlyList<RunReward> _choices;
+        private bool _retrying;
+
         /// <summary>ステージを始めた（引数はステージの番号）。</summary>
         public event Action<int> StageBegan;
 
@@ -59,6 +65,7 @@ namespace UnitySlotTower.Flow
                 slotCabinet.WeightBonus = State.Rewards.WeightBonus;
                 State.SymbolWeight = slotCabinet.DrawWeight;
                 battle.NodeCompleted += OnStageCompleted;
+                _recorder = PlayRecorder.Attach(gameObject, battle, slotCabinet, State);
                 BeginStage();
             }
             catch (Exception e)
@@ -90,11 +97,13 @@ namespace UnitySlotTower.Flow
                 return;
             }
 
+            _choices = choices;
             rewardScreen.Open(choices, State.Rewards, OnRewardChosen);
         }
 
         private void OnRewardChosen(RunReward reward)
         {
+            if (_recorder != null) _recorder.RewardChosen(_choices, reward);
             State.ApplyReward(reward);
             AdvanceStage();
         }
@@ -112,6 +121,7 @@ namespace UnitySlotTower.Flow
         public void RetryStage()
         {
             State.RestoreStageStart();
+            _retrying = true;
             BeginStage();
         }
 
@@ -121,6 +131,8 @@ namespace UnitySlotTower.Flow
             State.EnsureMoney(battle.MinMoney(State.StageIndex));
             State.RecordStageStart();
             battle.BeginStage(State);
+            if (_recorder != null) _recorder.StageStarted(_retrying);
+            _retrying = false;
             StageBegan?.Invoke(State.StageIndex);
         }
     }
