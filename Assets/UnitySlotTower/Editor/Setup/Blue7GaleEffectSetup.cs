@@ -43,22 +43,15 @@ namespace UnitySlotTower.Editor.Setup
             var glow = R.Material(shader, "Blue7 Gale Glow", "circle_05", additive: true);
             var streak = R.Material(shader, "Blue7 Gale Streak", "spark_04", additive: true);
             var wisp = R.Material(shader, "Blue7 Gale Wisp", "smoke_04", additive: true);
-            var ghostShader = Shader.Find("UnitySlotTower/Speed Ghost");
+            var boltShader = Shader.Find("UnitySlotTower/Bolt Mark");
             var actors = Object.FindAnyObjectByType<BattleActorsView>(FindObjectsInactive.Include);
-            if (ghostShader == null || actors == null)
+            if (boltShader == null || actors == null)
             {
-                Debug.LogError("[SlotTower Setup] 残像のシェーダーか味方の表示が見つからない。");
+                Debug.LogError("[SlotTower Setup] 稲妻のシェーダーか味方の表示が見つからない。");
                 return;
             }
 
-            var rim = GhostMaterial(ghostShader, "Blue7 Speed Rim", new Color(0.55f, 1.05f, 1.6f, 1f), UnityEngine.Rendering.CullMode.Front, 3001);
-            var ghost = GhostMaterial(ghostShader, "Blue7 Speed Ghost", new Color(0.12f, 0.55f, 1.2f, 0.5f), UnityEngine.Rendering.CullMode.Back, 3000);
-            // 体の形。色は塗らず、縁と残像を描かない所の印だけ付ける。
-            var mask = GhostMaterial(ghostShader, "Blue7 Speed Mask", Color.clear, UnityEngine.Rendering.CullMode.Back, 2900);
-            mask.SetFloat("_StencilComp", (float)UnityEngine.Rendering.CompareFunction.Always);
-            mask.SetFloat("_StencilPass", (float)UnityEngine.Rendering.StencilOp.Replace);
-            mask.SetFloat("_ColorMask", 0f);
-            mask.SetFloat("_DepthOffset", -1f);
+            var bolt = BoltMaterial(boltShader);
 
             var scene = fieldView.gameObject.scene;
             foreach (var go in scene.GetRootGameObjects())
@@ -156,17 +149,6 @@ namespace UnitySlotTower.Editor.Setup
                 Flat(ps);
             });
 
-            // 攻撃速度アップの間、味方の後ろへ流れる筋。
-            var speedStreaks = R.Create(root.transform, "Speed Streaks", streak, layer, 600, false, ps =>
-            {
-                var main = ps.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.28f, 0.42f);
-                main.startColor = new Color(0.7f, 0.92f, 1f, 0.9f);
-                R.Fade(ps, Pale, Deep, 0.1f);
-                Stretch(ps, 0.08f, 2f);
-            });
-
             // 攻撃の残像の筋: 敵の向きへ速く伸びる。
             var afterimages = R.Create(root.transform, "Afterimages", streak, layer, 600, false, ps =>
             {
@@ -188,11 +170,8 @@ namespace UnitySlotTower.Editor.Setup
             serialized.FindProperty("whirlStreaks").objectReferenceValue = whirlStreaks;
             serialized.FindProperty("whirlPillar").objectReferenceValue = whirlPillar;
             serialized.FindProperty("whirlRing").objectReferenceValue = whirlRing;
-            serialized.FindProperty("speedStreaks").objectReferenceValue = speedStreaks;
             serialized.FindProperty("actors").objectReferenceValue = actors;
-            serialized.FindProperty("rimMaterial").objectReferenceValue = rim;
-            serialized.FindProperty("ghostMaterial").objectReferenceValue = ghost;
-            serialized.FindProperty("maskMaterial").objectReferenceValue = mask;
+            serialized.FindProperty("boltMaterial").objectReferenceValue = bolt;
             serialized.FindProperty("afterimages").objectReferenceValue = afterimages;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -201,9 +180,9 @@ namespace UnitySlotTower.Editor.Setup
             Debug.Log($"[SlotTower Setup] 青7の疾風の演出を作った（spec 024、レイヤー {LayerMask.LayerToName(layer)}）。");
         }
 
-        private static Material GhostMaterial(Shader shader, string name, Color color, UnityEngine.Rendering.CullMode cull, int queue)
+        private static Material BoltMaterial(Shader shader)
         {
-            var path = $"Assets/UnitySlotTower/Art/VFX/{name}.mat";
+            const string path = "Assets/UnitySlotTower/Art/VFX/Blue7 Bolt Mark.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
@@ -211,12 +190,6 @@ namespace UnitySlotTower.Editor.Setup
                 AssetDatabase.CreateAsset(material, path);
             }
 
-            material.shader = shader;
-            material.SetColor("_Color", color);
-            material.SetFloat("_Cull", (float)cull);
-            material.SetFloat("_ZWrite", 0f);
-            material.renderQueue = queue;
-            EditorUtility.SetDirty(material);
             return material;
         }
 

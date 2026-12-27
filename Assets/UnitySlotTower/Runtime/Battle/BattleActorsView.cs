@@ -483,15 +483,13 @@ namespace UnitySlotTower.Battle
             }
         }
 
-        /// <summary>味方の体の描画部品と形（spec 040 FR-003 の残像が同じ形を描き足す）。</summary>
-        public bool TryGetBody(BattleUnit unit, out Transform body, out Mesh mesh)
+        /// <summary>出ている味方の体の大きさと位置（目印を体のまわりに描く演出用）。</summary>
+        public bool TryGetBodyBounds(BattleUnit unit, out Bounds bounds)
         {
-            body = null;
-            mesh = null;
-            if (!_units.TryGetValue(unit, out var actor) || !actor.Body.TryGetComponent<MeshFilter>(out var filter)) return false;
-            body = actor.Body.transform;
-            mesh = filter.sharedMesh;
-            return mesh != null;
+            bounds = default;
+            if (!_units.TryGetValue(unit, out var actor) || !actor.Body.TryGetComponent<Renderer>(out var body)) return false;
+            bounds = body.bounds;
+            return true;
         }
 
         // 出現の前に画面の外から歩いてくる、見た目だけの敵（spec 040 FR-005）。

@@ -11,7 +11,7 @@ namespace UnitySlotTower.Battle
     /// 青7の疾風の演出（spec 024 FR-001・FR-002）。<see cref="BarPowerEffect"/> と同じく 3D のフィールドの上のパーティクルを戦闘カメラで写す。
     /// 揃うと盤面を青い風の筋が横切り、味方の足元へ風が渦を巻いて集まる（溜め）。Core が攻撃速度アップを始めた瞬間
     /// （<see cref="BattleController.BlueSped"/>）に味方ごとに青い竜巻が巻き上がる（揺れなし）。
-    /// 攻撃速度アップの間は味方の体の縁を青く光らせて後ろへ残像を流し（spec 040 FR-003）、味方が攻撃する（<see cref="BattleController.UnitAttacked"/>）たびに
+    /// 攻撃速度アップの間は味方の体のまわりで小さな稲妻を光らせ（spec 040 FR-003）、味方が攻撃する（<see cref="BattleController.UnitAttacked"/>）たびに
     /// 攻撃した敵の向きへ青い残像の筋を出す。効果が切れたら消す。時間は戦闘の時間（Time.deltaTime）。パーティクルは Setup（Build Blue7 Gale Effect）が作る。
     /// </summary>
     public sealed class Blue7GaleEffect : MonoBehaviour
@@ -21,6 +21,10 @@ namespace UnitySlotTower.Battle
 
         // 目印を付ける味方の数の上限。
         private const int MaxUnits = 64;
+
+        // 味方1体の稲妻の数と、1回の周期のうち光っている割合。
+        private const int BoltsPerUnit = 3;
+        private const float BoltShown = 0.6f;
 
         [SerializeField] private SlotCabinet cabinet;
         [SerializeField] private BattleController battle;
@@ -39,9 +43,6 @@ namespace UnitySlotTower.Battle
         [SerializeField] private ParticleSystem whirlPillar;
         [Tooltip("竜巻: 足元から地面に広がる輪。")]
         [SerializeField] private ParticleSystem whirlRing;
-        [Tooltip("効果中に味方の後ろへ流れる速さの筋（spec 040 FR-003）。")]
-        [UnityEngine.Serialization.FormerlySerializedAs("swirlStreaks")]
-        [SerializeField] private ParticleSystem speedStreaks;
         [Tooltip("攻撃したときの残像の筋。")]
         [SerializeField] private ParticleSystem afterimages;
 
@@ -69,18 +70,13 @@ namespace UnitySlotTower.Battle
 
         [Header("攻撃速度アップの目印（spec 040 FR-003）")]
         [SerializeField] private BattleActorsView actors;
-        [Tooltip("体の縁（裏面だけを描く材質）と、残像（半透明）の材質、体の形の印だけを付ける材質（縁と残像が体に重ならないようにする）。Setup が入れる。")]
-        [SerializeField] private Material rimMaterial;
-        [SerializeField] private Material ghostMaterial;
-        [SerializeField] private Material maskMaterial;
-        [Tooltip("縁の太さ（ワールド）。")]
-        [SerializeField, Min(0f)] private float rimWidth = 0.06f;
-        [Tooltip("残像が流れて消えるまでの距離（マス）と秒数、同時に見える数。")]
-        [SerializeField, Min(0f)] private float ghostDistance = 0.85f;
-        [SerializeField, Min(0.05f)] private float ghostSeconds = 0.45f;
-        [SerializeField, Range(1, 6)] private int ghostCount = 3;
-        [Tooltip("後ろへ流れる筋の数（毎秒、味方1体あたり）。続く効果なので控えめにして戦闘の邪魔をしない。")]
-        [SerializeField, Min(0f)] private float speedStreaksPerSecond = 6f;
+        [Tooltip("稲妻の材質。Setup が入れる。")]
+        [SerializeField] private Material boltMaterial;
+        [Tooltip("稲妻の高さ（ワールド）と、体の端からの離れ。")]
+        [SerializeField, Min(0f)] private float boltSize = 0.55f;
+        [SerializeField, Min(0f)] private float boltGap = 0.14f;
+        [Tooltip("1本が光ってから次に光るまでの秒数。3本が少しずつずれて光る。")]
+        [SerializeField, Min(0.05f)] private float boltSeconds = 0.5f;
         [Tooltip("攻撃したときの残像の筋の数。")]
         [SerializeField, Min(0)] private int afterimagesPerAttack = 7;
 
@@ -89,7 +85,7 @@ namespace UnitySlotTower.Battle
         private MaterialPropertyBlock _block;
         private int _markCount;
         private bool _marksShown;
-        private float _streakDebt;
+        private Mesh _boltMesh;
         private int _gusting;
         private int _expectedWhirls;
 
@@ -108,7 +104,7 @@ namespace UnitySlotTower.Battle
         /// <summary>風の筋が盤面を横切っている（竜巻の前）。</summary>
         public bool IsGusting => _gusting > 0;
 
-        /// <summary>残像の目印が付いている味方の数（攻撃速度アップの間だけ 0 より大きい）。</summary>
+        /// <summary>稲妻の目印が付いている味方の数（攻撃速度アップの間だけ 0 より大きい）。</summary>
         public int MarkCount => _marksShown ? _markCount : 0;
 
         /// <summary>演出中か（溜め・目印・残っている粒のどれか）。</summary>
@@ -117,7 +113,7 @@ namespace UnitySlotTower.Battle
         /// <summary>出ている粒の数（テスト用。演出が終われば 0）。</summary>
         public int ActiveParticleCount =>
             Count(gustStreaks) + Count(gustWisps) + Count(gatherMotes) + Count(whirlStreaks) + Count(whirlPillar) + Count(whirlRing) +
-            Count(speedStreaks) + Count(afterimages);
+            Count(afterimages);
 
         private void OnEnable()
         {
@@ -366,66 +362,106 @@ namespace UnitySlotTower.Battle
             _marksShown = true;
             _markCount = 0;
             _block ??= new MaterialPropertyBlock();
-            _streakDebt += speedStreaksPerSecond * Time.deltaTime;
-            var streaks = Mathf.FloorToInt(_streakDebt);
-            _streakDebt -= streaks;
+            if (_boltMesh == null) _boltMesh = CreateBolt();
+            var view = fieldView.BattleCamera.transform;
             foreach (var unit in field.Units)
             {
                 if (!unit.IsAlive || _markCount >= MaxUnits) continue;
                 _markCount++;
-                if (!actors.TryGetBody(unit, out var body, out var mesh)) continue;
-                var back = -Forward(unit.Facing);
-                var bounds = mesh.bounds;
-                var matrix = body.localToWorldMatrix;
+                if (!actors.TryGetBodyBounds(unit, out var bounds)) continue;
 
-                Draw(maskMaterial, mesh, matrix, 1f);
-
-                // 残像: 向きの反対へ流れながら薄れる写しを、等しい間隔でずらして並べる。
-                for (var i = 0; i < ghostCount; i++)
+                // 体の左右（画面で見た端）に3本。順に光り、光るたびに高さと傾きを変える。
+                var e = bounds.extents;
+                var halfWidth = Extent(e, view.right);
+                var halfHeight = Extent(e, view.up);
+                var front = bounds.center - view.forward * Extent(e, view.forward);
+                for (var i = 0; i < BoltsPerUnit; i++)
                 {
-                    var age = Mathf.Repeat(Time.time / ghostSeconds + (float)i / ghostCount + _markCount * 0.37f, 1f);
-                    Draw(ghostMaterial, mesh, Matrix4x4.Translate(back * (ghostDistance * (0.15f + 0.85f * age))) * matrix, (1f - age) * (1f - age));
-                }
-
-                // 縁: 少し大きい写しの裏面だけを描くと、体のまわりだけが光って見える。
-                var size = Vector3.Scale(bounds.size, body.lossyScale);
-                var grow = new Vector3(Grow(size.x), Grow(size.y), Grow(size.z));
-                var rim = matrix * Matrix4x4.Translate(bounds.center) * Matrix4x4.Scale(grow) * Matrix4x4.Translate(-bounds.center);
-                Draw(rimMaterial, mesh, rim, 0.85f + 0.15f * Mathf.Sin(Time.time * 9f));
-
-                var side = Vector3.Cross(Vector3.up, back);
-                for (var i = 0; i < streaks; i++)
-                {
-                    var from = body.TransformPoint(bounds.center) + side * UnityEngine.Random.Range(-0.3f, 0.3f)
-                        + Vector3.up * UnityEngine.Random.Range(-0.2f, 0.3f) + back * 0.2f;
-                    Emit(speedStreaks, from, back * UnityEngine.Random.Range(2.5f, 4f));
+                    var time = Time.time / boltSeconds + (float)i / BoltsPerUnit + _markCount * 0.37f;
+                    var turn = Mathf.Floor(time);
+                    var age = time - turn;
+                    if (age > BoltShown) continue;
+                    var seed = turn * 7.13f + i * 3.71f + _markCount * 1.93f;
+                    var side = i == 1 ? 1f : i == 0 ? -1f : Hash(seed + 5f) < 0.5f ? -1f : 1f;
+                    var height = Mathf.Lerp(-0.6f, 0.9f, Hash(seed));
+                    var scale = boltSize * Mathf.Lerp(0.8f, 1.1f, Hash(seed + 1f));
+                    var at = front + view.right * (side * (halfWidth + boltGap)) + view.up * (halfHeight * height);
+                    var rotation = view.rotation * Quaternion.Euler(0f, 0f, -side * Mathf.Lerp(5f, 35f, Hash(seed + 2f)));
+                    // 光った直後に一度またたいてから消える。
+                    var alpha = age < 0.08f || age > 0.16f ? 1f - Mathf.InverseLerp(BoltShown * 0.6f, BoltShown, age) : 0.35f;
+                    _block.SetColor(ColorId, new Color(1f, 1f, 1f, alpha));
+                    Graphics.RenderMesh(new RenderParams(boltMaterial) { layer = gameObject.layer, matProps = _block }, _boltMesh, 0,
+                        Matrix4x4.TRS(at, rotation, new Vector3(side * scale, scale, scale)));
                 }
             }
         }
 
-        private float Grow(float size) => size > 0.001f ? 1f + 2f * rimWidth / size : 1f;
+        private static float Extent(Vector3 extents, Vector3 axis) =>
+            Mathf.Abs(axis.x) * extents.x + Mathf.Abs(axis.y) * extents.y + Mathf.Abs(axis.z) * extents.z;
 
-        private void Draw(Material material, Mesh mesh, Matrix4x4 matrix, float alpha)
+        private static float Hash(float seed) => Mathf.Repeat(Mathf.Sin(seed * 12.9898f) * 43758.547f, 1f);
+
+        // 高さ 1 の稲妻。奥から順に、ぼけた青い光・青い縁・白い芯。
+        private static Mesh CreateBolt()
         {
-            var color = material.GetColor(ColorId);
-            color.a *= alpha;
-            _block.SetColor(ColorId, color);
-            Graphics.RenderMesh(new RenderParams(material) { layer = gameObject.layer, matProps = _block }, mesh, 0, matrix);
+            var shape = new[]
+            {
+                new Vector2(0.09f, 0.5f), new Vector2(-0.24f, -0.07f), new Vector2(-0.03f, -0.07f),
+                new Vector2(-0.13f, -0.5f), new Vector2(0.25f, 0.12f), new Vector2(0.04f, 0.12f),
+            };
+            var n = shape.Length;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var colors = new System.Collections.Generic.List<Color>();
+            var triangles = new System.Collections.Generic.List<int>();
+            var glow = new Color(0.15f, 0.6f, 1f, 0.55f);
+            AddRing(0.06f, glow);
+            AddRing(0.2f, new Color(glow.r, glow.g, glow.b, 0f));
+            for (var i = 0; i < n; i++)
+            {
+                var next = (i + 1) % n;
+                triangles.AddRange(new[] { i, next, n + i, next, n + next, n + i });
+            }
+
+            AddRing(0.06f, new Color(0.25f, 0.75f, 1f, 1f));
+            Fill(2 * n);
+            AddRing(0f, new Color(0.95f, 1f, 1f, 1f));
+            Fill(3 * n);
+            var mesh = new Mesh { name = "Bolt Mark", hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(vertices);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            return mesh;
+
+            // 形を外へ grow だけ広げた輪郭。
+            void AddRing(float grow, Color color)
+            {
+                for (var i = 0; i < n; i++)
+                {
+                    var before = (shape[i] - shape[(i + n - 1) % n]).normalized;
+                    var after = (shape[(i + 1) % n] - shape[i]).normalized;
+                    var a = new Vector2(before.y, -before.x);
+                    var b = new Vector2(after.y, -after.x);
+                    var miter = (a + b).normalized;
+                    vertices.Add(shape[i] + miter * (grow / Mathf.Max(0.5f, Vector2.Dot(miter, a))));
+                    colors.Add(color);
+                }
+            }
+
+            void Fill(int start)
+            {
+                foreach (var k in new[] { 0, 1, 2, 0, 2, 5, 2, 3, 4, 2, 4, 5 }) triangles.Add(start + k);
+            }
         }
 
-        private Vector3 Forward(Facing facing) => facing switch
+        private void OnDestroy()
         {
-            Facing.Down => -fieldView.transform.forward,
-            Facing.Left => -fieldView.transform.right,
-            Facing.Up => fieldView.transform.forward,
-            _ => fieldView.transform.right,
-        };
+            if (_boltMesh != null) Destroy(_boltMesh);
+        }
 
         private void HideMarks()
         {
             _marksShown = false;
             _markCount = 0;
-            _streakDebt = 0f;
         }
 
         private static void Emit(ParticleSystem system, Vector3 position, Vector3 velocity) =>

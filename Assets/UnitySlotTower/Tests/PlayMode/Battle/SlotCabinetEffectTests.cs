@@ -592,7 +592,7 @@ namespace UnitySlotTower.Tests.PlayMode.Battle
         }
 
         [UnityTest]
-        [Description("spec 024 AC-001・AC-002: 青7で風の筋 → 竜巻で攻撃速度アップ → 体の青い縁・残像（spec 040 AC-002）と攻撃ごとの筋 → 切れて消え、部品が残らない。盤面の仮の矢印は出ない")]
+        [Description("spec 024 AC-001・AC-002: 青7で風の筋 → 竜巻で攻撃速度アップ → 体のまわりの稲妻（spec 040 AC-002）と攻撃ごとの筋 → 切れて消え、部品が残らない。盤面の仮の矢印は出ない")]
         public IEnumerator Aligning_Blue7_Plays_The_Gale_And_Speeds_Up_Attacks()
         {
             yield return LoadGame();

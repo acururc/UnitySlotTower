@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Blue7 Speed Ghost
-  m_Shader: {fileID: 4800000, guid: 1e3346e5511020b498e8303e8b0c2aec, type: 3}
+  m_Name: Blue7 Bolt Mark
+  m_Shader: {fileID: 4800000, guid: 90898ed88d3474e45af9715812263ec7, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 3000
+  m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -24,14 +24,8 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats:
-    - _ColorMask: 15
-    - _Cull: 2
-    - _DepthOffset: 0
-    - _StencilComp: 6
-    - _StencilPass: 0
-    - _ZWrite: 0
+    m_Floats: []
     m_Colors:
-    - _Color: {r: 0.12, g: 0.55, b: 1.2, a: 0.5}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
