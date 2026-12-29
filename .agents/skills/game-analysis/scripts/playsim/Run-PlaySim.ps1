@@ -2,6 +2,7 @@
 # 例: pwsh -NoProfile -File .agents/skills/game-analysis/scripts/playsim/Run-PlaySim.ps1 -Runs 100 -Filter 基準
 #   -Filter start  … ステージ2を開始所持金ごとに試す   -Filter search -Seconds 50 … 方針の数値を探す（環境変数 UP=sword+archer で強化の順を固定）
 #   -Filter stage6 … そのステージだけを決まった所持金で試す（マップやウェーブの変更前後の比較用）
+#   -Filter human … 人の記録のステージ開始時の状態から、賭け方・強化1段・同じ費用の強化を比べる
 #   -Tables <フォルダ> … 数値を変えた表の写しで試す（本物の表は書き換えない）
 param([int]$Runs = 100, [string]$Filter = '', [int]$Seconds = 50, [string]$Tables = '')
 $ErrorActionPreference = 'Stop'

@@ -45,7 +45,7 @@ static class PlaySim
     static BattleMap Map(string id) => BattleMap.Load(id, _maps.GetOrAdd(id, k => File.ReadAllText(Path.Combine(_dir, "maps", k + ".csv"))), T("map_paths.csv"));
     static readonly Facing[] Faces = { Facing.Right, Facing.Left, Facing.Up, Facing.Down };
 
-    static Result Play(Policy p, ulong seed, int from = 1, int money = -1, int coins = 0)
+    static Result Play(Policy p, ulong seed, int from = 1, int money = -1, int coins = 0, string levels = "")
     {
         var cfg = GameConfig.Load(T(GameConfig.FileName)); var units = UnitTable.Load(T(UnitTable.FileName));
         var ranges = UnitRanges.Load(T(UnitRanges.FileName), units); var upg = UnitUpgradeTable.Load(T(UnitUpgradeTable.FileName), units);
@@ -57,6 +57,7 @@ static class PlaySim
         machine.WeightBonus = state.Rewards.WeightBonus; state.SymbolWeight = machine.Weight;
         var rnd = new SeededRandom(seed * 15485863 + 3); var res = new Result();
         if (from > 1) { while (state.StageIndex < from) state.AdvanceStage(); state.Money.Reset(money); state.Coins.Reset(coins); }
+        foreach (var lv in levels.Split(' ', StringSplitOptions.RemoveEmptyEntries)) { var kv = lv.Split(':'); while (state.Upgrades.Level(kv[0]) < int.Parse(kv[1])) state.Upgrades.GrantLevel(kv[0]); }
         for (var s = from; s <= (money >= 0 ? from : stages.Count); s++)
         {
             res.Reached[s] = true;
@@ -261,6 +262,28 @@ static class PlaySim
         for (var i = 0; i < 1000000 && clock.Elapsed.TotalSeconds < iter; i++) { var q = Mutate(best, g); if (lockUp != null) { q.Upgrade = best.Upgrade; q.FocusUpgrade = true; } if (Fit(q, n / 4) < quick - .6) continue; var v = Fit(q, n); done++; if (v >= bf) { if (v > bf) Console.WriteLine($"{i} {v:F2} {Show(q)}"); bf = v; best = q; quick = Fit(best, n / 4); } } var w = 0; Parallel.For(0, 100, i => { if (Play(best, (ulong)(i + 5001)).Clear) System.Threading.Interlocked.Increment(ref w); }); Console.WriteLine($"full evals {done}  別の100周でのクリア {w}%");
     }
 
+    static void Human(int n)
+    {
+        var baseP = Good().With(q => { for (var i = 1; i < 9; i++) q.Cap[i] = 8; q.Thr = .194; q.Cover = .58; q.BlockBase = .05; q.Sat = 10.3; q.Buff = .48; q.BlockCells = 4.2; q.Upgrade = new string[0]; q.Bet = 3; q.NeedCount = 6; });
+        var at = new (int s, int money, int coins, string lv)[] { (3, 1180, 19, "archer:2"), (4, 800, 27, "archer:3 buffer:2"), (5, 1060, 32, "archer:4 buffer:2"), (6, 2300, 30, "archer:4 buffer:2"), (7, 3235, 30, "archer:4 buffer:3"), (8, 1835, 35, "archer:5 buffer:4") };
+        void Row(string name, Policy p, int s, int money, int coins, string lv)
+        {
+            var rs = new Result[n]; Parallel.For(0, n, i => rs[i] = Play(p, (ulong)i + 1, s, money, coins, lv));
+            Console.WriteLine($"{s} {name,-34} 突破{rs.Count(x => x.DiedAt == 0) * 100.0 / n,4:F0}%  ライフ減{rs.Average(x => x.LifeLost[s]),5:F2}  回転{rs.Average(x => x.Spins[s]),5:F1}  残コイン{rs.Average(x => x.CoinsEnd[s]),5:F1}  残¥{rs.Average(x => x.MoneyEnd[s]),6:F0}");
+        }
+        Console.WriteLine("## 賭け方（強化は足さない）");
+        foreach (var x in at) { foreach (var (nm, bet, tm) in new[] { ("回さない", 0, "need"), ("1枚ため", 1, "need"), ("3枚ため", 3, "need"), ("3枚すぐ", 3, "asap") }) Row(nm, baseP.With(q => { q.Bet = bet; q.Timing = tm; }), x.s, x.money, x.coins, x.lv); }
+        Console.WriteLine("## 強化を1段だけ無料で足す（3枚ため）");
+        foreach (var x in at) foreach (var u in new[] { "sword", "tank", "archer", "buffer" })
+        {
+            var now = x.lv.Split(' ').Select(v => v.Split(':')).ToDictionary(v => v[0], v => int.Parse(v[1])); now.TryGetValue(u, out var l); l = Math.Max(1, l) + 1; if (l > 5) continue; now[u] = l;
+            Row("+" + u + l, baseP, x.s, x.money, x.coins, string.Join(" ", now.Select(v => v.Key + ":" + v.Value)));
+        }
+        Console.WriteLine("## ほぼ同じ費用の組み合わせ（3枚ため）");
+        foreach (var lv in new[] { "archer:4 buffer:2", "archer:3 sword:3", "archer:3 buffer:3", "archer:4 sword:2", "archer:4 tank:2", "archer:2 sword:4" }) foreach (var s in new[] { 5, 6 }) Row(lv, baseP, s, 1500, 30, lv);
+        foreach (var lv in new[] { "archer:5 buffer:4", "archer:5 sword:4", "archer:5 tank:4", "archer:4 buffer:4 sword:3", "archer:4 sword:4 buffer:3", "archer:3 sword:5 buffer:3" }) foreach (var s in new[] { 7, 8 }) Row(lv, baseP, s, 1835, 30, lv);
+    }
+
     static void Main(string[] a)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8; _dir = a[0]; var n = int.Parse(a[1]); var only = a.Length > 2 ? a[2] : "";
@@ -280,6 +303,8 @@ static class PlaySim
                 }
             return;
         }
+        // human: 人の記録（spec 038、2026-12-26 の2周目）のステージ開始時の状態から、賭け方・強化1段・同じ費用の強化の組み合わせを比べる。
+        if (only == "human") { Human(n); return; }
         if (only == "prof") { var sw = System.Diagnostics.Stopwatch.StartNew(); var g0 = Good(); var steps = 0.0; for (var i = 0; i < n; i++) { var x = Play(g0, (ulong)i + 1); steps += x.Sec.Sum(); Console.WriteLine($"{i} {sw.ElapsedMilliseconds}ms died{x.DiedAt} " + string.Join(" ", x.Sec.Skip(1).Select(v => v.ToString("F0"))) + " place" + PlaceMs); } Console.WriteLine($"game sec {steps:F0} cpu {Environment.ProcessorCount}"); return; }
         var P = new List<Policy> {
             Good().With(q => { q.Name = "基準";  }),
