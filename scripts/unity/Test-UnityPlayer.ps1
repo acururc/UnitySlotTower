@@ -1,17 +1,19 @@
 [CmdletBinding()]
 param([string]$PlayerPath = 'Builds/Windows/UnitySlotTower.exe', [int]$TimeoutSeconds = 90, [switch]$ShowWindow,
     [ValidateRange(64, 7680)][int]$Width = 1280, [ValidateRange(64, 4320)][int]$Height = 720,
-    [ValidatePattern('^[A-Za-z0-9_]*$')][string]$Scene = '')
+    [ValidatePattern('^[A-Za-z0-9_]*$')][string]$Scene = '', [ValidateSet('', 'Battle', 'Entrances')][string]$Tour = '')
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if (-not [IO.Path]::IsPathRooted($PlayerPath)) { $PlayerPath = Join-Path $projectRoot $PlayerPath }
 if (-not (Test-Path -LiteralPath $PlayerPath)) { throw "Player does not exist: $PlayerPath" }
-$runDirectory = Join-Path $projectRoot ('Artifacts/Automation/Player/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+$runDirectory = Join-Path $projectRoot ('Artifacts/Automation/Player/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + "-$PID")
 New-Item -ItemType Directory -Path $runDirectory -Force | Out-Null
 $screenshot = Join-Path $runDirectory 'player.png'
 $playerLog = Join-Path $runDirectory 'player.log'
 $windowStyle = if ($ShowWindow) { 'Normal' } else { 'Hidden' }
-$playerArguments = @('-screen-fullscreen','0','-screen-width',"$Width",'-screen-height',"$Height",'-logFile',('"' + $playerLog + '"'),'-automationScreenshot',('"' + $screenshot + '"'))
+$playerArguments = @('-screen-fullscreen','0','-screen-width',"$Width",'-screen-height',"$Height",'-logFile',('"' + $playerLog + '"'),$(if ($Tour) { '-automationTour' } else { '-automationScreenshot' }),('"' + $screenshot + '"'))
+# Optional: play through part of the game (PlayerTour). The parts are independent and can run at the same time.
+if ($Tour -eq 'Entrances') { $playerArguments += '-automationTourEntrances' }
 # Optional: start from another build scene (by name) so it can be captured, e.g. -Scene Game for the battle field.
 if ($Scene) { $playerArguments += @('-automationScene', $Scene) }
 $player = Start-Process -FilePath $PlayerPath -ArgumentList $playerArguments -WorkingDirectory (Split-Path $PlayerPath) -WindowStyle $windowStyle -PassThru
